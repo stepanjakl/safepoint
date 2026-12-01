@@ -1,11 +1,8 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
-import { AgentationToolbar } from '@/components/dev/agentation-toolbar';
-import { DesignControls } from '@/components/dev/design-controls';
 import { DEFAULT_EDGE_PRESET } from '@/components/dev/design-preferences';
 import { DesignPreferencesScript } from '@/components/dev/design-preferences-script';
-import { StyleInspector } from '@/components/dev/style-inspector';
 import { QueryProvider } from '@/components/trpc/provider';
 import { DevicePixelScript } from '@/components/ui/device-pixel-script';
 import { DEFAULT_MONO, DEFAULT_THEME } from '@/lib/ui/typography';
@@ -17,6 +14,12 @@ export const metadata: Metadata = {
   description:
     'Safepoint helps people review changes proposed by an AI agent before those changes reach real systems.',
 };
+
+async function DevTools() {
+  if (process.env.NODE_ENV !== 'development') return null;
+  const tools = await import('@/components/dev/dev-tools');
+  return <tools.DevTools />;
+}
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -41,9 +44,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to review
         </a>
         <QueryProvider>{children}</QueryProvider>
-        <DesignControls />
-        <StyleInspector />
-        <AgentationToolbar />
+        <DevTools />
       </body>
     </html>
   );
