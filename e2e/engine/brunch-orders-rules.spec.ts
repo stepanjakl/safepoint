@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 import { definitionSetSchema, SCOPE_MISMATCH } from '@/lib/engine/types';
@@ -8,6 +7,7 @@ import { DRAFTING_MODELS } from '@/lib/models';
 
 import { mockRules, rulesReply } from '../support/rules';
 import { mockProcedure } from '../support/trpc';
+import { seriousViolations } from '../support/axe';
 
 const frozen = definitionSetSchema.parse(
   JSON.parse(readFileSync('e2e/fixtures/brunch-orders-rules.json', 'utf8')),
@@ -120,10 +120,7 @@ test('the calculations and checks of the instructions, with examples to confirm'
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(redraft).toBeFocused();
 
-  const violations = (
-    await new AxeBuilder({ page }).include('ol.thread').analyze()
-  ).violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  expect(violations.map((v) => v.id)).toEqual([]);
+  expect(await seriousViolations(page, 'ol.thread')).toEqual([]);
 });
 
 test('a run keeps its selected model when it drafts after a reload', async ({
@@ -496,10 +493,7 @@ test('a rule’s debug drawer opens from its card and gives focus back', async (
   await expect(drawer.getByText('8 % 8 == 0')).toBeVisible();
   await expect(drawer.getByText('Holds', { exact: true })).toBeVisible();
 
-  const violations = (
-    await new AxeBuilder({ page }).include('[role="dialog"]').analyze()
-  ).violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  expect(violations.map((v) => v.id)).toEqual([]);
+  expect(await seriousViolations(page, '[role="dialog"]')).toEqual([]);
 
   await page.keyboard.press('Escape');
   await expect(drawer).toHaveCount(0);

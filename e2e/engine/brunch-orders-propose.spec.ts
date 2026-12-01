@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import type { Calculation } from '@/lib/engine/calculate';
@@ -17,6 +16,7 @@ import { mockDecisions } from '../support/kept-decisions';
 import { asKeptRulebook, seedKeptRulebooks } from '../support/kept-runs';
 import { rulesReply } from '../support/rules';
 import { mockProcedure } from '../support/trpc';
+import { seriousViolations } from '../support/axe';
 
 const fixture = (name: string) =>
   JSON.parse(readFileSync(`e2e/fixtures/${name}`, 'utf8')) as unknown;
@@ -511,10 +511,7 @@ test('a person decides every record, then writes what Apply shows and can undo i
   for (const one of sent.filter((one) => one.path === 'preview'))
     expect(one.input).toEqual(run);
 
-  const violations = (
-    await new AxeBuilder({ page }).include('ol.thread').analyze()
-  ).violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  expect(violations.map((v) => v.id)).toEqual([]);
+  expect(await seriousViolations(page, 'ol.thread')).toEqual([]);
 });
 
 test('the applied rules button opens the Rules tab from the keyboard', async ({

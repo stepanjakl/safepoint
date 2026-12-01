@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 import { capturedRead } from '@/lib/engine/captured.fixture';
@@ -22,6 +21,7 @@ import { SUBJECT } from '@/lib/processes/brunch-orders/data';
 
 import { mockRules, noRules, rulesReply } from '../support/rules';
 import { mockProcedure } from '../support/trpc';
+import { seriousViolations } from '../support/axe';
 
 const proposed = profileOf(capturedRead(), SUBJECT.data);
 
@@ -88,11 +88,6 @@ const openRules = async (page: Page) => {
   return page.getByRole('region', { name: 'The data’s columns' });
 };
 
-const serious = async (page: Page, include: string) =>
-  (await new AxeBuilder({ page }).include(include).analyze()).violations
-    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
-    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`);
-
 test('the columns that need an answer come first, and drafting waits for a confirmed profile', async ({
   page,
 }) => {
@@ -144,7 +139,7 @@ test('the columns that need an answer come first, and drafting waits for a confi
   await expect(
     others.getByRole('combobox', { name: 'Type of category.margin_floor_pct' }),
   ).toBeVisible();
-  expect(await serious(page, 'section[aria-labelledby]')).toEqual([]);
+  expect(await seriousViolations(page, 'section[aria-labelledby]')).toEqual([]);
 
   const doesNotApply = questions
     .getByRole('group', { name: 'Where max order units is blank' })

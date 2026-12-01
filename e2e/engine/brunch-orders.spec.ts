@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import type { inferRouterOutputs } from '@trpc/server';
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import type { Calculation } from '@/lib/engine/calculate';
 import { definitionSetSchema, type Proposal } from '@/lib/engine/types';
@@ -11,11 +10,7 @@ import type { AppRouter } from '@/server/api/root';
 import { asKeptRulebook, call, seedKeptRulebooks } from '../support/kept-runs';
 import { rulesReply } from '../support/rules';
 import { mockProcedure } from '../support/trpc';
-
-const serious = async (page: Page, include: string) =>
-  (await new AxeBuilder({ page }).include(include).analyze()).violations
-    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
-    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`);
+import { seriousViolations } from '../support/axe';
 
 test.use({
   deviceScaleFactor: 2,
@@ -183,7 +178,7 @@ test('a run shows its instructions, reads the sheet and keeps the read', async (
   await expect(
     stock.getByRole('columnheader', { name: 'on_hand' }),
   ).toBeVisible();
-  expect(await serious(page, '[role="dialog"]')).toEqual([]);
+  expect(await seriousViolations(page, '[role="dialog"]')).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(drawer).toHaveCount(0);
   await expect(view).toBeFocused();
@@ -197,7 +192,7 @@ test('a run shows its instructions, reads the sheet and keeps the read', async (
   await page.keyboard.press('Escape');
   await expect(drawer).toHaveCount(0);
   await expect(salesRow).toBeFocused();
-  expect(await serious(page, 'ol.thread')).toEqual([]);
+  expect(await seriousViolations(page, 'ol.thread')).toEqual([]);
 
   await page.reload();
   await page

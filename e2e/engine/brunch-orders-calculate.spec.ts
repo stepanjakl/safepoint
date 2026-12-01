@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 import type { Calculation, CrossCheck } from '@/lib/engine/calculate';
@@ -14,6 +13,7 @@ import {
 } from '../support/kept-runs';
 import { rulesReply, type RulesKept } from '../support/rules';
 import { mockProcedure } from '../support/trpc';
+import { seriousViolations } from '../support/axe';
 
 const accepted = definitionSetSchema.parse(
   JSON.parse(readFileSync('e2e/fixtures/brunch-orders-accepted.json', 'utf8')),
@@ -256,10 +256,7 @@ test('every value worked out for every record, cross-checked by the model', asyn
   await expect(table.getByRole('rowheader')).toHaveCount(1);
   await expect(table.getByRole('rowheader', { name: /^AV-RR/ })).toBeVisible();
 
-  const violations = (
-    await new AxeBuilder({ page }).include('ol.thread').analyze()
-  ).violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  expect(violations.map((v) => v.id)).toEqual([]);
+  expect(await seriousViolations(page, 'ol.thread')).toEqual([]);
 });
 
 test('the Rules tab shows the accepted rulebook, read-only', async ({
