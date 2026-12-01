@@ -24,7 +24,7 @@ import { ProcessSheetActions } from '@/components/app-shell/process/process-shee
 import { StepLink } from '@/components/app-shell/thread/thread-step';
 import { FromModel, Step } from '@/components/engine/rules-parts';
 import { ModelSelect } from '@/components/engine/rules/model-select';
-import { Lede, Outcome, plural } from '@/components/engine/trial-parts';
+import { Lede, Outcome } from '@/components/engine/trial-parts';
 import { AlertBox } from '@/components/ui/alert-box';
 import { Button } from '@/components/ui/button';
 import { FilterTabs } from '@/components/ui/filter-tabs';
@@ -61,6 +61,7 @@ import type { AppRouter } from '@/server/api/root';
 
 import { ModelLimits } from './model-limits';
 import { StaleRules } from './stale-rules';
+import { plural } from '@/lib/ui/plural';
 
 type CalculateAnswer = inferRouterOutputs<AppRouter>['calculate']['get'];
 

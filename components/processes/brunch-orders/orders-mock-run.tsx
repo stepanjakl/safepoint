@@ -82,6 +82,8 @@ import {
   ordersRunStatus,
   stoppedFlag,
 } from './orders-progress';
+import { prefersReducedMotion } from '@/lib/ui/motion';
+import { plural } from '@/lib/ui/plural';
 
 const AT = '2026-11-06T11:49:00.000Z';
 const MOCK_READ_ID = 'mock-captured-read';
@@ -536,9 +538,7 @@ export function OrdersMockRun({
   const [prevHasRead, setPrevHasRead] = useState(hasRead);
   if (prevHasRead !== hasRead) {
     setPrevHasRead(hasRead);
-    setRevealingRead(
-      hasRead && !matchMedia('(prefers-reduced-motion: reduce)').matches,
-    );
+    setRevealingRead(hasRead && !prefersReducedMotion());
   }
 
   const totalProposals = Object.keys(proposalData.proposal.records).length;
@@ -547,7 +547,7 @@ export function OrdersMockRun({
   if (prevProposeKey !== stage.key) {
     setPrevProposeKey(stage.key);
     if (stage.key === 'propose-review') {
-      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reduced = prefersReducedMotion();
       setProposedShown(reduced ? totalProposals : 1);
     } else {
       setProposedShown(totalProposals);
@@ -909,7 +909,7 @@ export function OrdersMockRun({
           ? debug
             ? 'Not cross-checked'
             : calculated
-              ? `${calculated.total} ${calculated.total === 1 ? 'value' : 'values'} worked out`
+              ? `${plural(calculated.total, 'value')} worked out`
               : step.label
           : calculated.agreed === calculated.total
             ? `All ${calculated.total} match the model`
@@ -919,7 +919,7 @@ export function OrdersMockRun({
             ? 'Proposing…'
             : !proposed?.proposedAt
               ? 'Not proposed'
-              : `${proposed.total} ${proposed.total === 1 ? 'item' : 'items'}`
+              : plural(proposed.total, 'item')
           : step.id === 'apply' && canApply
             ? effectiveApplied?.status === 'verified'
               ? 'Written'

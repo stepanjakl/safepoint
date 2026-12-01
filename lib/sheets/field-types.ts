@@ -27,7 +27,7 @@ export type Interpreted = {
   issue?: string;
 };
 
-const isBlank = (raw: unknown) =>
+export const isBlank = (raw: unknown) =>
   raw === undefined || raw === null || raw === '';
 
 const DAY = 86_400_000;

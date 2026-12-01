@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 import type { SwapDirection } from '@/components/app-shell/drawer-aside';
+import { prefersReducedMotion } from '@/lib/ui/motion';
 
 export function useAsidePanel<View>({
   initial,
@@ -50,7 +51,7 @@ export function useAsidePanel<View>({
     opener.current = null;
     returnTo.current = target;
     requestAnimationFrame(() => target?.focus());
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (prefersReducedMotion()) {
       finishExit();
       return;
     }

@@ -27,6 +27,7 @@ import {
   type Verdict,
 } from './types';
 import { applies, stepsFor } from './working';
+import { isBlank } from '@/lib/sheets/field-types';
 
 function numbersOf(
   owner: DefinitionProcess,
@@ -178,7 +179,6 @@ type CiteProblem = DistributiveOmit<
   Extract<AnswerProblem, { kind: 'no-tab' | 'no-column' | 'no-row' | 'blank' }>,
   'key'
 >;
-const blank = (raw: unknown) => raw === undefined || raw === null || raw === '';
 const keyColumnOf = (data: DataShape, resource: string) =>
   data.records.tabs.includes(resource)
     ? data.records.key
@@ -204,10 +204,10 @@ function cellCited(
     row: {
       index: cite.row - 1,
       key:
-        keyAt < 0 || blank(values[keyAt]) ? undefined : String(values[keyAt]),
+        keyAt < 0 || isBlank(values[keyAt]) ? undefined : String(values[keyAt]),
     },
   });
-  return blank(values[column]) ? { kind: 'blank', cell } : cell;
+  return isBlank(values[column]) ? { kind: 'blank', cell } : cell;
 }
 
 function problemSentences(

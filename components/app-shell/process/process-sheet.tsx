@@ -45,6 +45,7 @@ import {
   useScreenSettled,
 } from '@/components/ui/screen-settled';
 import { TAB_PACE, useSwap } from '@/components/ui/swap';
+import { watchScrollBox } from '@/components/ui/edge-scroll';
 import { motionTime } from '@/lib/ui/motion-time';
 
 const TAB_MOTION = (): 'fade' => 'fade';
@@ -413,7 +414,7 @@ function useVerticalScrollFade<T extends HTMLElement>() {
     const update = () => {
       const room = element.scrollHeight - element.clientHeight;
       const scrollable = room > 0.5;
-      toggleDataAttribute(element, 'data-runs-scrollable', scrollable);
+      element.toggleAttribute('data-runs-scrollable', scrollable);
       if (scrollable) {
         const head = element.querySelector('.sheet-head');
         const headHeight = head instanceof HTMLElement ? head.offsetHeight : 0;
@@ -431,42 +432,16 @@ function useVerticalScrollFade<T extends HTMLElement>() {
         element.style.removeProperty('--runs-view-height');
         element.style.removeProperty('--runs-scroll-y');
       }
-      toggleDataAttribute(
-        element,
+      element.toggleAttribute(
         'data-fade-top',
         scrollable && element.scrollTop > 0.5,
       );
-      toggleDataAttribute(
-        element,
+      element.toggleAttribute(
         'data-fade-bottom',
         scrollable && element.scrollTop < room - 0.5,
       );
     };
 
-    const resize = new ResizeObserver(update);
-    const watch = () => {
-      resize.disconnect();
-      resize.observe(element);
-      for (const child of element.children) resize.observe(child);
-    };
-    const children = new MutationObserver(() => {
-      watch();
-      update();
-    });
-    children.observe(element, { childList: true });
-    watch();
-    update();
-
-    element.addEventListener('scroll', update, { passive: true });
-    return () => {
-      resize.disconnect();
-      children.disconnect();
-      element.removeEventListener('scroll', update);
-    };
+    return watchScrollBox(element, update);
   }, []);
-}
-
-function toggleDataAttribute(element: HTMLElement, name: string, on: boolean) {
-  if (on) element.setAttribute(name, '');
-  else element.removeAttribute(name);
 }

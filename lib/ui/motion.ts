@@ -32,3 +32,6 @@ export function pacedDuration(
     Math.max(min || 0, Math.abs(distance) * (pace || 0)),
   );
 }
+
+export const prefersReducedMotion = () =>
+  matchMedia('(prefers-reduced-motion: reduce)').matches;

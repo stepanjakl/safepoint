@@ -4,6 +4,7 @@ import {
   type RunTrigger,
 } from '@/lib/shell/model';
 import type { AnswerProblem, ProposalEvent } from '@/lib/engine/types';
+import { plural } from '@/lib/ui/plural';
 
 export type ModelRunStage =
   | 'starting'
@@ -47,9 +48,6 @@ export type ModelRunFacts = {
 const ORDER: ModelRunStage[] = [...MODEL_RUN_MAIN_LINE, 'intervention'];
 const reached = (stage: ModelRunStage, from: ModelRunStage) =>
   stage !== 'stopped' && ORDER.indexOf(stage) >= ORDER.indexOf(from);
-
-const plural = (count: number, one: string, other = `${one}s`) =>
-  `${count} ${count === 1 ? one : other}`;
 
 export function subjectFromTab(
   tabName: string | undefined,

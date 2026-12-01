@@ -40,6 +40,7 @@ import {
   DURATION_TAB_LEAVE,
   EASE_OUT_EMPHASIZED,
   EASE_OUT_QUAD,
+  prefersReducedMotion,
 } from '@/lib/ui/motion';
 import { motionTime } from '@/lib/ui/motion-time';
 import type {
@@ -93,7 +94,7 @@ import {
   SourceHead,
   SourceOpenLink,
 } from '@/components/app-shell/sources/source-head';
-import { plural } from '@/components/engine/trial-parts';
+import { plural } from '@/lib/ui/plural';
 
 export type OutputWrite = {
   id: string;
@@ -182,9 +183,7 @@ export function ModelRunThread({
   if (prevReadId !== nextReadId) {
     setPrevReadId(nextReadId);
     setRevealingRead(
-      nextReadId !== null &&
-        arrivals.watched &&
-        !matchMedia('(prefers-reduced-motion: reduce)').matches,
+      nextReadId !== null && arrivals.watched && !prefersReducedMotion(),
     );
   }
 

@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 
-import { plural } from '@/components/engine/trial-parts';
 import type { Definition, DefinitionSet } from '@/lib/engine/types';
 import { motionTime } from '@/lib/ui/motion-time';
+import { plural } from '@/lib/ui/plural';
 
 const QUOTA =
   'Out of quota: gemini-3.5-flash-lite until 14:20, gemini-3.1-flash-lite until 14:20. Choose a model of another family, or try again later.';

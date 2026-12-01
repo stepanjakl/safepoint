@@ -1,5 +1,9 @@
 import type { DataShape } from './subject';
-import { interpretCell, type FieldType } from '@/lib/sheets/field-types';
+import {
+  interpretCell,
+  isBlank,
+  type FieldType,
+} from '@/lib/sheets/field-types';
 
 import type { KeptRead } from './records';
 import { profileFingerprint } from './fingerprint';
@@ -16,7 +20,6 @@ export const declaredType = (
   path: string = header,
 ): FieldType | undefined => data.types[path] ?? data.types[header];
 
-const blank = (raw: unknown) => raw === undefined || raw === null || raw === '';
 const words = (name: string) => name.replaceAll('_', ' ');
 
 function inferred(cells: unknown[]): FieldType | null {
@@ -54,8 +57,8 @@ export function profileOf(read: KeptRead, data: DataShape): DataProfile {
         blanks: false,
       };
       for (const row of body) {
-        if (blank(row[at])) continue;
-        if (blank(row[i])) entry.blanks = true;
+        if (isBlank(row[at])) continue;
+        if (isBlank(row[i])) entry.blanks = true;
         else entry.cells.push(row[i]);
       }
       seen.set(column, entry);

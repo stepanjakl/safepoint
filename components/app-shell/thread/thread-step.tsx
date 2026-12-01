@@ -1,6 +1,6 @@
 'use client';
 
-import { pacedDuration } from '@/lib/ui/motion';
+import { pacedDuration, prefersReducedMotion } from '@/lib/ui/motion';
 import { SEVERITY } from '@/components/ui/pill';
 import {
   createContext,
@@ -104,9 +104,6 @@ export function RunningRing() {
     </svg>
   );
 }
-
-const prefersReducedMotion = () =>
-  matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function SegmentedRing({
   count,

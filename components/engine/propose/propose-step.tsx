@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   JUST_ASKED_MS,
@@ -17,8 +17,7 @@ import { useTRPC } from '@/components/trpc/provider';
 import { AlertBox } from '@/components/ui/alert-box';
 import { Reveal } from '@/components/ui/reveal';
 import { Button } from '@/components/ui/button';
-import { asReviewed as reviewed } from '@/lib/engine/reviewed';
-import type { Proposal } from '@/lib/engine/types';
+import { proposalAsReviewed } from '@/lib/engine/reviewed';
 import type { DefinitionSubject } from '@/lib/engine/subject';
 import {
   DRAFTING_MODELS,
@@ -119,7 +118,10 @@ export function ProposeStep({
   const current = answer?.kind === 'proposal' ? answer : null;
   if (current && current !== last) setLast(current);
   const shown = current ?? last;
-  const proposal = asReviewed(shown?.proposal ?? null, evaluation);
+  const proposal = useMemo(
+    () => proposalAsReviewed(shown?.proposal ?? null, evaluation),
+    [shown, evaluation],
+  );
   const running = shown?.progress?.running ?? false;
   const [checking, setChecking] = useState(0);
   const [spoken, setSpoken] = useState<{
@@ -200,7 +202,7 @@ export function ProposeStep({
     report.current(
       progressOf(
         heldOn(current?.proposal?.at),
-        asReviewed(current?.proposal ?? null, evaluation),
+        proposalAsReviewed(current?.proposal ?? null, evaluation),
         current?.progress?.running ?? false,
         proposalFailed,
       ),
@@ -438,20 +440,4 @@ export function ProposeStep({
       {table}
     </div>
   );
-}
-
-function asReviewed(
-  proposal: Proposal | null,
-  evaluation: Evaluation,
-): Proposal | null {
-  if (!proposal || evaluation === 'rules') return proposal;
-  return {
-    ...proposal,
-    records: Object.fromEntries(
-      Object.entries(proposal.records).map(([key, record]) => [
-        key,
-        reviewed(record, evaluation),
-      ]),
-    ),
-  };
 }

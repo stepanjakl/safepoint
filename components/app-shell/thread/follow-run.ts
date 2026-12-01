@@ -2,11 +2,9 @@
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { StepStatus } from '@/lib/shell/model';
+import { prefersReducedMotion } from '@/lib/ui/motion';
 
 const BOTTOM_THRESHOLD_PX = 24;
-
-const reducedMotion = () =>
-  matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function scrollerOf(element: Element | null): HTMLElement | null {
   for (
@@ -184,7 +182,7 @@ export function useFollowRun(
   const catchUp = () => {
     pinned.current = false;
     offerPending.current = false;
-    const smooth = !reducedMotion();
+    const smooth = !prefersReducedMotion();
     catchingUp.current = true;
     const current = list.current?.querySelector<HTMLElement>(
       ':scope > [data-current]',

@@ -14,12 +14,9 @@ import {
   readAndKeep,
 } from '@/server/storage/reads/run-reads';
 
-import { gatedProcedure, limited, router } from '../trpc';
+import { failed, gatedProcedure, limited, router } from '../trpc';
 
 const { definitions, reads } = rulebookProcess().runs;
-
-const said = (error: unknown, otherwise: string) =>
-  error instanceof Error ? error.message : otherwise;
 
 function requireSheetEnv() {
   const missing = missingSheetEnv();
@@ -35,11 +32,7 @@ async function keptOrRefuse(id: string) {
   try {
     kept = await keptRead(reads, id);
   } catch (error) {
-    throw new TRPCError({
-      code: 'INTERNAL_SERVER_ERROR',
-      message: said(error, 'The read cannot be read.'),
-      cause: error,
-    });
+    throw failed(error, 'The read cannot be read.', 'INTERNAL_SERVER_ERROR');
   }
   if (!kept) throw new TRPCError({ code: 'NOT_FOUND', message: READ_GONE });
   return kept;
@@ -81,11 +74,7 @@ export const readRouter = router({
       try {
         return summaryOf(await readAndKeep(reads, input.source, input.runId));
       } catch (error) {
-        throw new TRPCError({
-          code: 'BAD_GATEWAY',
-          message: said(error, 'The read failed.'),
-          cause: error,
-        });
+        throw failed(error, 'The read failed.');
       }
     }),
 
@@ -96,11 +85,7 @@ export const readRouter = router({
     try {
       return await captureRead(reads);
     } catch (error) {
-      throw new TRPCError({
-        code: 'BAD_GATEWAY',
-        message: said(error, 'The read failed.'),
-        cause: error,
-      });
+      throw failed(error, 'The read failed.');
     }
   }),
 });

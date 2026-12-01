@@ -10,6 +10,7 @@ import { useTRPC } from '@/components/trpc/provider';
 import { Glyph } from '@/components/ui/glyph';
 import { MorphingText } from '@/components/ui/morphing-text';
 import { WorkingMark } from '@/components/ui/working-mark';
+import { plural } from '@/lib/ui/plural';
 
 const REFRESH_MS = 20_000;
 
@@ -33,7 +34,7 @@ export function ProcessRunsBadge({
   const { waiting, working } = runsTally(runs.data);
   if (!waiting && !working) return null;
   const label = waiting
-    ? `${name}: ${waiting} ${waiting === 1 ? 'run waits' : 'runs wait'} for you`
+    ? `${name}: ${plural(waiting, 'run waits', 'runs wait')} for you`
     : `${name}: a run is working`;
   return (
     <span

@@ -21,6 +21,7 @@ import { ProcessContentTransition } from './process-content-transition';
 import type { ProcessTab } from './process-tab-store';
 import { ProcessTitle } from './process-title';
 import { Assistant } from '@/components/app-shell/assistant/assistant';
+import { plural } from '@/lib/ui/plural';
 
 const MENU =
   'flex items-center gap-1 max-shell:pe-2 shell:flex-none shell:rounded-full shell:p-1';
@@ -53,9 +54,6 @@ const STATE_DOT = {
   stale: 'bg-header-button-dot-caution',
   unavailable: 'bg-header-button-dot-blocked',
 } as const;
-
-const plural = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
 
 function ProcessMenu({
   version,

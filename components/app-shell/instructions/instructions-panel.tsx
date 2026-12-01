@@ -22,6 +22,7 @@ import { SECTION } from '@/components/app-shell/process/panel-parts';
 import { useRunSelection } from '@/components/app-shell/runs/run-selection';
 import { liveRange, useInstructions } from './instructions-store';
 import { TextDiff } from './text-diff';
+import { plural } from '@/lib/ui/plural';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -115,11 +116,7 @@ export function InstructionsPanel({
                 version={version.version}
                 state={version === current ? 'current' : null}
                 when={liveRange(versions, index)}
-                runs={
-                  count === 0
-                    ? 'No runs'
-                    : `${count} ${count === 1 ? 'run' : 'runs'}`
-                }
+                runs={count === 0 ? 'No runs' : plural(count, 'run')}
                 open={showing === version.version}
                 onPress={() => onShowVersion(version.version)}
               />
@@ -675,7 +672,7 @@ function DraftSummary({
 }) {
   const paragraphs = summary?.diff.paragraphs.length ?? 0;
   const touched = summary?.diff.paragraphsChanged ?? 0;
-  const strip = `${touched} of ${paragraphs} ${paragraphs === 1 ? 'paragraph' : 'paragraphs'} changed`;
+  const strip = `${touched} of ${plural(paragraphs, 'paragraph')} changed`;
   return (
     <div className="flex min-w-0 items-center gap-5">
       <span
@@ -773,7 +770,7 @@ function DraftCount({
   value: number;
 }) {
   const reduceMotion = useReducedMotion();
-  const label = `${value} ${value === 1 ? 'word' : 'words'} ${kind}`;
+  const label = `${plural(value, 'word')} ${kind}`;
   return (
     <Tooltip label={label} placement="bottom">
       <motion.span

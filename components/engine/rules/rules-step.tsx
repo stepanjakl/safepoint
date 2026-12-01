@@ -43,7 +43,7 @@ import {
   DRAFT_POLL_MS,
   type RulesReply,
 } from '@/components/engine/rules/rules-queries';
-import { Lede, plural, saidBy } from '@/components/engine/trial-parts';
+import { Lede, saidBy } from '@/components/engine/trial-parts';
 import { AlertBox } from '@/components/ui/alert-box';
 import { Reveal } from '@/components/ui/reveal';
 import { Button } from '@/components/ui/button';
@@ -63,6 +63,7 @@ import {
   type DefinitionSet,
   type DraftProgress,
 } from '@/lib/engine/types';
+import { plural } from '@/lib/ui/plural';
 
 export type RulesProgress = {
   approved: number;

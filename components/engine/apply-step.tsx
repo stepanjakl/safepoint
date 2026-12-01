@@ -5,7 +5,7 @@ import type { inferRouterOutputs } from '@trpc/server';
 import { useEffect, useRef, useState } from 'react';
 
 import type { RunProcessId } from '@/components/app-shell/runs/kept-runs';
-import { Lede, plural, saidBy } from '@/components/engine/trial-parts';
+import { Lede, saidBy } from '@/components/engine/trial-parts';
 import { useTRPC } from '@/components/trpc/provider';
 import { AlertBox } from '@/components/ui/alert-box';
 import { Button } from '@/components/ui/button';
@@ -32,6 +32,7 @@ import type { AppRouter } from '@/server/api/root';
 
 import { WriteControls, writePreviewNote } from './write-controls';
 import type { Decision } from './propose/types';
+import { plural } from '@/lib/ui/plural';
 
 type Replies = inferRouterOutputs<AppRouter>['application'];
 type ApplyReply = Replies['preview'] | Replies['write'] | Replies['undo'];

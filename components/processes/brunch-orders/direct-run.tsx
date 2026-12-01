@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { inferRouterOutputs } from '@trpc/server';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   useRunSelection,
@@ -35,8 +35,8 @@ import { useDecisions } from '@/components/engine/propose/use-decisions';
 import { needsPerson } from '@/components/engine/propose/verdict';
 import { useTRPC } from '@/components/trpc/provider';
 import { AlertBox } from '@/components/ui/alert-box';
-import { asReviewed as reviewed } from '@/lib/engine/reviewed';
-import type { Application, Proposal } from '@/lib/engine/types';
+import { proposalAsReviewed } from '@/lib/engine/reviewed';
+import type { Application } from '@/lib/engine/types';
 import { SHEET_USE, SUBJECT } from '@/lib/processes/brunch-orders/data';
 import type { ProcessSummary, RunTrigger } from '@/lib/shell/model';
 import {
@@ -49,26 +49,14 @@ import { SOURCE_KINDS, sourceById } from '@/lib/sources/model';
 import { motionTime } from '@/lib/ui/motion-time';
 import type { AppRouter } from '@/server/api/root';
 
+import { DirectMockRun } from './direct-mock-run';
+import { prefersReducedMotion } from '@/lib/ui/motion';
+
 const POLL_MS = 2000;
 type ApplyReplies = inferRouterOutputs<AppRouter>['application'];
 type ApplyReply =
   ApplyReplies['preview'] | ApplyReplies['write'] | ApplyReplies['undo'];
 type Preview = Extract<ApplyReply, { kind: 'preview' }>;
-
-function asReviewed(proposal: Proposal | null): Proposal | null {
-  if (!proposal) return null;
-  return {
-    ...proposal,
-    records: Object.fromEntries(
-      Object.entries(proposal.records).map(([key, record]) => [
-        key,
-        reviewed(record, 'model'),
-      ]),
-    ),
-  };
-}
-
-import { DirectMockRun } from './direct-mock-run';
 
 export function DirectOrdersRun({ process }: { process: ProcessSummary }) {
   const selection = useRunSelection();
@@ -111,8 +99,7 @@ function DirectThread({
   const [startingBeat, setStartingBeat] = useState(
     () =>
       !reopened &&
-      (typeof matchMedia === 'undefined' ||
-        !matchMedia('(prefers-reduced-motion: reduce)').matches),
+      (typeof matchMedia === 'undefined' || !prefersReducedMotion()),
   );
   useEffect(() => {
     if (!startingBeat) return;
@@ -188,7 +175,10 @@ function DirectThread({
   if (currentProposal && currentProposal !== lastProposal)
     setLastProposal(currentProposal);
   const shown = currentProposal ?? lastProposal;
-  const proposal = asReviewed(shown?.proposal ?? null);
+  const proposal = useMemo(
+    () => proposalAsReviewed(shown?.proposal ?? null, 'model'),
+    [shown],
+  );
   const proposing = shown?.progress?.running ?? false;
 
   const autoProposed = useRef(false);

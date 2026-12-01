@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type Ref } from 'react';
 
 import { DecisionButton } from '@/components/engine/decision-button';
-import { Code, dateTime, plural } from '@/components/engine/trial-parts';
+import { Code, dateTime } from '@/components/engine/trial-parts';
 import { Button } from '@/components/ui/button';
 import { ChoiceGroup } from '@/components/ui/choice-group';
 import {
@@ -24,6 +24,7 @@ import type {
   ProfileColumn,
   ProfileState,
 } from '@/lib/engine/types';
+import { plural } from '@/lib/ui/plural';
 
 const CHOOSABLE = ['whole_number', 'decimal', 'yes_no', 'text'] as const;
 type Choosable = (typeof CHOOSABLE)[number];

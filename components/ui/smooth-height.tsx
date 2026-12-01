@@ -3,7 +3,7 @@
 import { useEffectEvent, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 import { cx } from '@/lib/ui/cx';
-import { pacedDuration } from '@/lib/ui/motion';
+import { pacedDuration, prefersReducedMotion } from '@/lib/ui/motion';
 
 export const SMOOTH_HEIGHT_ANIMATION_ID = 'smooth-height';
 
@@ -46,7 +46,7 @@ export function SmoothHeight({
       if (
         start === undefined ||
         Math.abs(height - start) < 1 ||
-        matchMedia('(prefers-reduced-motion: reduce)').matches
+        prefersReducedMotion()
       ) {
         if (!isHeld()) reportSettled();
         return;

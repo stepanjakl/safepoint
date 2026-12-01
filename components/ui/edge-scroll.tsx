@@ -5,6 +5,28 @@ import { useCallback } from 'react';
 const MAX_SPEED = 1.2;
 const MIN_SHARE = 0.12;
 
+export function watchScrollBox(element: HTMLElement, update: () => void) {
+  const resize = new ResizeObserver(update);
+  const watch = () => {
+    resize.disconnect();
+    resize.observe(element);
+    for (const child of element.children) resize.observe(child);
+  };
+  const children = new MutationObserver(() => {
+    watch();
+    update();
+  });
+  children.observe(element, { childList: true });
+  watch();
+  update();
+  element.addEventListener('scroll', update, { passive: true });
+  return () => {
+    resize.disconnect();
+    children.disconnect();
+    element.removeEventListener('scroll', update);
+  };
+}
+
 export function useEdgeScroll<T extends HTMLElement>() {
   return useCallback((element: T | null) => {
     if (!element) return;
@@ -15,14 +37,12 @@ export function useEdgeScroll<T extends HTMLElement>() {
     const update = () => {
       const room = element.scrollWidth - element.clientWidth;
       const scrollable = room > 0.5;
-      toggle(element, 'data-edge-scrollable', scrollable);
-      toggle(
-        element,
+      element.toggleAttribute('data-edge-scrollable', scrollable);
+      element.toggleAttribute(
         'data-fade-start',
         scrollable && element.scrollLeft > 0.5,
       );
-      toggle(
-        element,
+      element.toggleAttribute(
         'data-fade-end',
         scrollable && element.scrollLeft < room - 0.5,
       );
@@ -61,37 +81,16 @@ export function useEdgeScroll<T extends HTMLElement>() {
       else if (!frame) frame = requestAnimationFrame(step);
     };
 
-    const resize = new ResizeObserver(update);
-    const watch = () => {
-      resize.disconnect();
-      resize.observe(element);
-      for (const child of element.children) resize.observe(child);
-    };
-    const children = new MutationObserver(() => {
-      watch();
-      update();
-    });
-    children.observe(element, { childList: true });
-    watch();
-    update();
-
-    element.addEventListener('scroll', update, { passive: true });
+    const unwatch = watchScrollBox(element, update);
     element.addEventListener('pointermove', onPointerMove);
     element.addEventListener('pointerleave', stop);
     element.addEventListener('pointerdown', stop);
     return () => {
       stop();
-      resize.disconnect();
-      children.disconnect();
-      element.removeEventListener('scroll', update);
+      unwatch();
       element.removeEventListener('pointermove', onPointerMove);
       element.removeEventListener('pointerleave', stop);
       element.removeEventListener('pointerdown', stop);
     };
   }, []);
-}
-
-function toggle(element: HTMLElement, name: string, on: boolean) {
-  if (on) element.setAttribute(name, '');
-  else element.removeAttribute(name);
 }

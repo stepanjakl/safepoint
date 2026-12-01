@@ -43,11 +43,10 @@ import {
 import { SourceDrawer } from './source-drawer';
 import { SourceHead, SourceOpenLink } from './source-head';
 import { useSources, type SourceEntry } from './source-queries';
+import { plural } from '@/lib/ui/plural';
 
 const capitalise = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1);
-const count = (n: number, one: string, many = `${one}s`) =>
-  `${n} ${n === 1 ? one : many}`;
 
 const BAND = 'box-content min-h-10';
 const HEAD = DATA_TABLE_HEADING;
@@ -539,7 +538,7 @@ function ResourceList({
             <button
               type="button"
               className={OPENS}
-              aria-label={`${name}, ${count(found.rows, 'row')}, ${count(found.columns.length, 'column')}. View its data.`}
+              aria-label={`${name}, ${plural(found.rows, 'row')}, ${plural(found.columns.length, 'column')}. View its data.`}
               onClick={() => view(name)}
             >
               <span

@@ -7,12 +7,12 @@ import {
   WORKING_RESTING as RESTING,
 } from '@/components/ui/working-mark';
 import { useRunShown } from './run-readiness';
+import { prefersReducedMotion } from '@/lib/ui/motion';
 
 export function useWorkingFavicon(working: boolean) {
   const active = useRunShown() && working;
   useEffect(() => {
-    if (!active || matchMedia('(prefers-reduced-motion: reduce)').matches)
-      return;
+    if (!active || prefersReducedMotion()) return;
     const link = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
     if (!link) return;
     const original = link.href;

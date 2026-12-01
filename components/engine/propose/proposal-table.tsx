@@ -32,6 +32,7 @@ import { madeNow } from './made-now';
 import { ProposalRow } from './proposal-row';
 import type { Calculated, Decision, ProposalField, CheckReply } from './types';
 import { VERDICT, needsPerson } from './verdict';
+import { plural } from '@/lib/ui/plural';
 
 type Showing = 'all' | 'need' | 'decided';
 
@@ -370,7 +371,7 @@ export function ProposalTable({
                           }}
                         >
                           <MorphingText
-                            text={`Decide ${needYou.length} more ${needYou.length === 1 ? 'record' : 'records'} to continue.`}
+                            text={`Decide ${plural(needYou.length, 'more record', 'more records')} to continue.`}
                           />
                         </motion.p>
                       ) : null}

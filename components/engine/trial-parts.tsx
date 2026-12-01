@@ -163,6 +163,3 @@ export function dateTime(iso: string) {
     timeZone: 'Europe/London',
   }).format(new Date(iso));
 }
-
-export const plural = (count: number, one: string, many = `${one}s`) =>
-  `${count} ${count === 1 ? one : many}`;

@@ -17,6 +17,7 @@ import {
 import {
   WEEKDAYS,
   interpretCell,
+  isBlank,
   type FieldType,
   type Weekday,
 } from '@/lib/sheets/field-types';
@@ -46,8 +47,6 @@ export type Row = Record<string, unknown>;
 
 export const cel = (value: unknown) =>
   typeof value === 'number' && Number.isInteger(value) ? BigInt(value) : value;
-
-const blank = (raw: unknown) => raw === undefined || raw === null || raw === '';
 
 export const sourceOf = (data: DataShape) => sourceTermsOf(data.source);
 
@@ -106,7 +105,7 @@ function keyed(
       row: { index: row, key: id },
     });
   body.forEach((row, index) => {
-    if (blank(row[at])) return;
+    if (isBlank(row[at])) return;
     const id = String(row[at]);
     const twice = rows.has(id);
     if (twice)
@@ -116,7 +115,7 @@ function keyed(
     const record: Row = {};
     names.forEach((column, i) => {
       const raw = row[i];
-      if (blank(raw)) return;
+      if (isBlank(raw)) return;
       const typing = typeOf(column);
       if (!typing) {
         record[column] = cel(raw);

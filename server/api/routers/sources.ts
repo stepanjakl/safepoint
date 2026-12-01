@@ -12,7 +12,7 @@ import {
   sourceValues,
 } from '@/server/storage/reads/source-reads';
 
-import { gatedProcedure, limited, router } from '../trpc';
+import { failed, gatedProcedure, limited, router } from '../trpc';
 
 const sourceInput = z.strictObject({ source: z.string() });
 
@@ -21,9 +21,6 @@ function known(source: string): SourceId {
     throw new TRPCError({ code: 'NOT_FOUND', message: 'No such source.' });
   return source;
 }
-
-const said = (error: unknown, otherwise: string) =>
-  error instanceof Error ? error.message : otherwise;
 
 export const sourcesRouter = router({
   summary: gatedProcedure
@@ -38,11 +35,11 @@ export const sourcesRouter = router({
       try {
         values = await sourceValues(source, input.read);
       } catch (error) {
-        throw new TRPCError({
-          code: 'INTERNAL_SERVER_ERROR',
-          message: said(error, 'The read could not be read.'),
-          cause: error,
-        });
+        throw failed(
+          error,
+          'The read could not be read.',
+          'INTERNAL_SERVER_ERROR',
+        );
       }
       if (!values)
         throw new TRPCError({
@@ -66,11 +63,7 @@ export const sourcesRouter = router({
       try {
         return await readSource(source);
       } catch (error) {
-        throw new TRPCError({
-          code: 'BAD_GATEWAY',
-          message: said(error, 'The read failed.'),
-          cause: error,
-        });
+        throw failed(error, 'The read failed.');
       }
     }),
 });

@@ -9,6 +9,7 @@ import { ProfileSettings } from './profile-settings';
 import { visitorPalette } from '@/lib/shell/visitor-orb';
 import { Tooltip } from '@/components/ui/tooltip';
 import { ICON_BUTTON, MENU_RAIL, MenuIcon, RAIL_CELL } from './menu-parts';
+import { prefersReducedMotion } from '@/lib/ui/motion';
 
 const AVATAR_COLORS = ['#0d9488', '#22d3ee', '#0284c7', '#3f3f46', '#5eead4'];
 
@@ -17,10 +18,7 @@ function spinProfileOrb(
   gradient: HTMLSpanElement,
   edge: HTMLSpanElement,
 ) {
-  if (
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    orb.getAnimations().length > 0
-  ) {
+  if (prefersReducedMotion() || orb.getAnimations().length > 0) {
     return;
   }
 

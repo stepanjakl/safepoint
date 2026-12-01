@@ -58,6 +58,8 @@ import {
   ordersRunStatus,
   stoppedFlag,
 } from './orders-progress';
+import { prefersReducedMotion } from '@/lib/ui/motion';
+import { plural } from '@/lib/ui/plural';
 
 const PREFETCH_FRESH_MS = 10_000;
 
@@ -282,7 +284,7 @@ function OrdersThread({
           ? debug
             ? 'Not cross-checked'
             : calculated
-              ? `${calculated.total} ${calculated.total === 1 ? 'value' : 'values'} worked out`
+              ? `${plural(calculated.total, 'value')} worked out`
               : step.label
           : calculated.agreed === calculated.total
             ? `All ${calculated.total} match the model`
@@ -292,7 +294,7 @@ function OrdersThread({
             ? 'Proposing…'
             : !proposed?.proposedAt
               ? 'Not proposed'
-              : `${proposed.total} ${proposed.total === 1 ? 'item' : 'items'}`
+              : plural(proposed.total, 'item')
           : step.id === 'apply' && canApply
             ? applied?.status === 'verified'
               ? 'Written'
@@ -390,11 +392,7 @@ function OrdersThread({
                   onRevealed={() => setRevealingReadId(null)}
                   automatic={!debug}
                   onRead={(next) => {
-                    setRevealingReadId(
-                      matchMedia('(prefers-reduced-motion: reduce)').matches
-                        ? null
-                        : next.id,
-                    );
+                    setRevealingReadId(prefersReducedMotion() ? null : next.id);
                     setTaken(next);
                     selection.record(kept.id, { readId: next.id }).catch(() => {
                       setTaken(null);

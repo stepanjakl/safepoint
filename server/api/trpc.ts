@@ -139,9 +139,13 @@ export const limited = (
     return next();
   });
 
-export const failed = (error: unknown) =>
+export const failed = (
+  error: unknown,
+  otherwise = 'Failed.',
+  code: TRPCError['code'] = 'BAD_GATEWAY',
+) =>
   new TRPCError({
-    code: 'BAD_GATEWAY',
-    message: error instanceof Error ? error.message : 'Failed.',
+    code,
+    message: error instanceof Error ? error.message : otherwise,
     cause: error,
   });

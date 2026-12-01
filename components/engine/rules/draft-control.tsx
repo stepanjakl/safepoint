@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 
 import { ModelLimits } from '@/components/engine/model-limits';
 import { ModelSelect } from '@/components/engine/rules/model-select';
-import { plural } from '@/components/engine/trial-parts';
+
 import { Button } from '@/components/ui/button';
 import {
   GEMINI_FIND,
@@ -14,6 +14,7 @@ import {
   type DraftingModel,
   type ModelPlan,
 } from '@/lib/models';
+import { plural } from '@/lib/ui/plural';
 
 export function DraftControl({
   kept,

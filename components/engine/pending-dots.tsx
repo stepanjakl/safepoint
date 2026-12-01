@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type CSSProperties } from 'react';
+import { prefersReducedMotion } from '@/lib/ui/motion';
 
 export type Pending = {
   id: string;
@@ -95,9 +96,7 @@ export function PendingDots({
   }, [key]);
 
   if (!pending.length) return null;
-  const reduced =
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = typeof window !== 'undefined' && prefersReducedMotion();
   return (
     <nav
       ref={nav}

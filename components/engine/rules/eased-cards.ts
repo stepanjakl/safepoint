@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { prefersReducedMotion } from '@/lib/ui/motion';
 
 const easing = new WeakMap<HTMLElement, object>();
 
@@ -65,7 +66,7 @@ export function useEasedCards(
     const ol = list.current;
     if (!ol) return;
     const cards = [...ol.children] as HTMLElement[];
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = prefersReducedMotion();
     const moves: { card: HTMLElement; from: number; to: number }[] = [];
     for (const card of cards) {
       const body = card.children[1] as HTMLElement | undefined;

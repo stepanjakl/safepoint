@@ -12,7 +12,7 @@ import { StatusLabel, type Tone } from '@/components/ui/status-label';
 import { runDay, runTime } from '@/lib/shell/run-time';
 import { CHANGED_SINCE_READ } from '@/lib/engine/apply-block';
 import type { Application } from '@/lib/engine/types';
-import { plural } from './trial-parts';
+import { plural } from '@/lib/ui/plural';
 
 export type HeldWriteCheck = { id: string; key: string; check: string };
 
