@@ -169,9 +169,13 @@ Content that appears or disappears in place (a status line, an alert, a
 loader, a box of controls) opens height first and then fades in, with
 `Reveal` (`components/ui/reveal.tsx`); never mount it with a jump.
 
-A comment in a stylesheet earns its place only by preventing a specific wrong
-edit: a measured constraint, a browser behaviour, or a cross-file dependency.
-Two lines. Longer reasoning goes in `docs/interface/STYLING-SYSTEM.md`, not in the CSS.
+Source carries no comments. Names and small functions say what code does; a
+reason that would stop a wrong edit (a measured constraint, a browser
+behaviour, a cross-file dependency) goes in the guide for that part of the
+system, such as `docs/interface/STYLING-SYSTEM.md`. The only comments kept are
+tool directives (`eslint-disable`, `@ts-expect-error`, `prettier-ignore`,
+bundler hints) and the generated-role markers `pnpm colors:custom` writes
+between.
 
 `pnpm dev` runs webpack, not Turbopack, on purpose: only webpack gives each rule
 a source map to its own stylesheet and lets `tools/postcss-light-dark` fold
