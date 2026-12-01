@@ -58,8 +58,6 @@ export const lineSuggestionSchema = z
       });
   });
 
-export type LineSuggestion = z.infer<typeof lineSuggestionSchema>;
-
 export function buildLinePreview(
   scenario: ScenarioEvidencePack,
   sku: Sku,
@@ -206,54 +204,4 @@ export function buildLinePreview(
     ...(localText ? [{ name: 'Optional local text', value: localText }] : []),
   ];
   return { sku, productName: catalogue.productName, input, sources };
-}
-
-export type LinePreview = ReturnType<typeof buildLinePreview>;
-
-export function inspectLineSuggestion(
-  output: unknown,
-  preview: LinePreview,
-): { suggestion: LineSuggestion | null; issues: string[] } {
-  const parsed = lineSuggestionSchema.safeParse(output);
-  if (!parsed.success) {
-    return {
-      suggestion: null,
-      issues: parsed.error.issues.map(
-        ({ path, message }) => `${path.join('.') || 'suggestion'}: ${message}`,
-      ),
-    };
-  }
-  const issues: string[] = [];
-  if (parsed.data.sku !== preview.sku) {
-    issues.push(`Expected ${preview.sku}, received ${parsed.data.sku}.`);
-  }
-  const known = new Set([
-    preview.input.campaign.evidenceId,
-    preview.input.candidate.evidenceId,
-    preview.input.product.evidenceId,
-    preview.input.demand.evidenceId,
-    preview.input.supply.evidenceId,
-    preview.input.supplier.evidenceId,
-    preview.input.channels.evidenceId,
-    preview.input.rules.evidenceId,
-    ...preview.input.notes.map(({ evidenceId }) => evidenceId),
-    ...(preview.input.localText ? [preview.input.localText.evidenceId] : []),
-  ]);
-  const unknownRefs = [
-    ...new Set([
-      ...parsed.data.evidenceRefs,
-      ...parsed.data.gateAssessments.flatMap(
-        ({ evidenceRefs }) => evidenceRefs,
-      ),
-    ]),
-  ].filter((id) => !known.has(id));
-  if (unknownRefs.length > 0) {
-    issues.push(`Unknown evidence references: ${unknownRefs.join(', ')}.`);
-  }
-  if (
-    new Set(parsed.data.evidenceRefs).size !== parsed.data.evidenceRefs.length
-  ) {
-    issues.push('Evidence references contain duplicates.');
-  }
-  return { suggestion: issues.length === 0 ? parsed.data : null, issues };
 }

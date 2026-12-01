@@ -131,28 +131,6 @@ export function needsAttention(link: SystemLink): boolean {
   return link.freshness !== undefined && link.freshness.state !== 'fresh';
 }
 
-export function worstFreshness(
-  links: SystemLink[],
-): Exclude<Freshness['state'], 'fresh'> | null {
-  const needing = links.filter(needsAttention);
-  if (needing.length === 0) return null;
-  return needing.some((link) => link.freshness?.state === 'unavailable')
-    ? 'unavailable'
-    : 'stale';
-}
-
-const ATTENTION_RANK: Record<Freshness['state'], number> = {
-  unavailable: 0,
-  stale: 1,
-  fresh: 2,
-};
-
-export function byAttention(a: SystemLink, b: SystemLink): number {
-  const rank = (link: SystemLink) =>
-    link.freshness ? ATTENTION_RANK[link.freshness.state] : 2;
-  return rank(a) - rank(b);
-}
-
 function ageLabel(ms: number): string {
   const minutes = Math.floor(ms / 60_000);
   if (minutes < 60) return `${Math.max(minutes, 1)}m ago`;

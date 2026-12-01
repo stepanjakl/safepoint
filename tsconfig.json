@@ -1,11 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "esnext"
-    ],
+    "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -25,9 +21,7 @@
       }
     ],
     "paths": {
-      "@/*": [
-        "./*"
-      ]
+      "@/*": ["./*"]
     }
   },
   "include": [
@@ -38,18 +32,8 @@
     ".next/dev/types/**/*.ts",
     ".next-e2e/types/**/*.ts",
     ".next-e2e/dev/types/**/*.ts",
-    ".next-e2e-propose-fade/types/**/*.ts",
-    ".next-e2e-propose-fade/dev/types/**/*.ts",
-    ".next/prod/types/**/*.ts",
-    ".next/prod/dev/types/**/*.ts",
-    ".next-e2e/row-sequence/types/**/*.ts",
-    ".next-e2e/row-sequence/dev/types/**/*.ts",
-    ".next-e2e/runs-motion/types/**/*.ts",
-    ".next-e2e/runs-motion/dev/types/**/*.ts",
     ".next-cleanup-build/types/**/*.ts",
     ".next-cleanup-build/dev/types/**/*.ts"
   ],
-  "exclude": [
-    "node_modules"
-  ]
+  "exclude": ["node_modules"]
 }

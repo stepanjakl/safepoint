@@ -47,10 +47,6 @@ export const supplierFactSchema = z.discriminatedUnion('field', [
     quote: z.string().trim().min(1).max(500),
   }),
 ]);
-export const extractedFactsSchema = z.strictObject({
-  claims: z.array(supplierFactSchema).max(3),
-  uncertainties: z.array(z.string().max(300)).max(5),
-});
 export type SupplierFact = z.infer<typeof supplierFactSchema>;
 export type ConfirmedFacts = Partial<{
   fundingStatus: 'confirmed' | 'unverified' | 'not_offered';
@@ -68,7 +64,7 @@ export const confirmedFactsSchema = z.strictObject({
     .optional(),
 });
 
-export function inspectConfirmedClaims({
+function inspectConfirmedClaims({
   input,
   confirmedFacts,
   confirmedClaims,
@@ -301,7 +297,7 @@ export const localSimulationSchema = z.strictObject({
   ),
 });
 
-export const localReviewSnapshotSchema = z.strictObject({
+const localReviewSnapshotSchema = z.strictObject({
   kind: z.literal('review'),
   checkerVersion: z.literal('promotion-review-v2').optional(),
   reviewedAt: z.iso.datetime(),

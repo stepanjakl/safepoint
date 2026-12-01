@@ -5,10 +5,10 @@ import { severityRank } from '@/lib/prototype/review/plan-contract';
 import { DeltaValue } from './delta';
 import { dispositionGlyph } from './markers';
 
-export const DISCLOSURE = 'disclosure border-rule-faint border-b';
-export const SUMMARY =
+const DISCLOSURE = 'disclosure border-rule-faint border-b';
+const SUMMARY =
   'control-wash rounded-control focus-visible:bg-surface-hover -mx-2 flex min-h-12 cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1 px-2 py-3.5 text-dense [&>span]:text-muted [&>span]:ml-auto [&>span]:text-meta';
-export const DISCLOSURE_BODY = 'pb-5 pl-5.5 text-dense leading-relaxed';
+const DISCLOSURE_BODY = 'pb-5 pl-5.5 text-dense leading-relaxed';
 const RECORD = 'mt-5 scroll-mt-6 [&>h4]:mb-1 [&>h4]:[font-weight:550]';
 
 export function ReviewItemDetail({

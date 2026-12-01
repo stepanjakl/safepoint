@@ -145,12 +145,3 @@ export function DeltaValue({
       );
   }
 }
-
-export function DeltaRow({ delta }: { delta: LabelledDelta }) {
-  return (
-    <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
-      <span className="text-muted text-dense">{delta.label}</span>
-      <DeltaValue delta={delta} />
-    </div>
-  );
-}

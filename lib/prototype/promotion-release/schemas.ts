@@ -54,7 +54,7 @@ const evidenceMetadataShape = {
   observedAt: utcTimestampSchema,
 };
 
-export const promotionBriefSchema = z.strictObject({
+const promotionBriefSchema = z.strictObject({
   ...fixtureHeaderShape,
   evidenceId: evidenceIdSchema,
   sourceLabel: shortTextSchema,
@@ -83,7 +83,7 @@ export const promotionBriefSchema = z.strictObject({
     .length(27),
 });
 
-export const shortlistProvenanceSchema = z.strictObject({
+const shortlistProvenanceSchema = z.strictObject({
   ...fixtureHeaderShape,
   records: z
     .array(
@@ -100,7 +100,7 @@ export const shortlistProvenanceSchema = z.strictObject({
     .length(27),
 });
 
-export const cataloguePricebookSchema = z.strictObject({
+const cataloguePricebookSchema = z.strictObject({
   ...fixtureHeaderShape,
   records: z
     .array(
@@ -144,12 +144,12 @@ const unavailableDemandRecordSchema = z.strictObject({
   reason: shortTextSchema,
 });
 
-export const demandEvidenceRecordSchema = z.discriminatedUnion('kind', [
+const demandEvidenceRecordSchema = z.discriminatedUnion('kind', [
   availableDemandRecordSchema,
   unavailableDemandRecordSchema,
 ]);
 
-export const demandEvidenceSchema = z.strictObject({
+const demandEvidenceSchema = z.strictObject({
   ...fixtureHeaderShape,
   records: z.array(demandEvidenceRecordSchema).length(27),
 });
@@ -174,17 +174,17 @@ const unavailableSupplyRecordSchema = z.strictObject({
   reason: shortTextSchema,
 });
 
-export const supplyPositionRecordSchema = z.discriminatedUnion('kind', [
+const supplyPositionRecordSchema = z.discriminatedUnion('kind', [
   availableSupplyRecordSchema,
   unavailableSupplyRecordSchema,
 ]);
 
-export const supplyPositionSchema = z.strictObject({
+const supplyPositionSchema = z.strictObject({
   ...fixtureHeaderShape,
   records: z.array(supplyPositionRecordSchema).length(27),
 });
 
-export const supplierTermsSchema = z.strictObject({
+const supplierTermsSchema = z.strictObject({
   ...fixtureHeaderShape,
   records: z
     .array(
@@ -258,7 +258,7 @@ const operationalNoteRecordSchema = z
     }
   });
 
-export const operationalNotesSchema = z
+const operationalNotesSchema = z
   .strictObject({
     ...fixtureHeaderShape,
     records: z.array(operationalNoteRecordSchema),
@@ -287,7 +287,7 @@ const channelSchema = z.strictObject({
   endsAt: utcTimestampSchema.nullable(),
 });
 
-export const channelStateSchema = z.strictObject({
+const channelStateSchema = z.strictObject({
   ...fixtureHeaderShape,
   records: z
     .array(
@@ -300,7 +300,7 @@ export const channelStateSchema = z.strictObject({
     .length(27),
 });
 
-export const policyRulesSchema = z.strictObject({
+const policyRulesSchema = z.strictObject({
   ...fixtureHeaderShape,
   evidenceId: evidenceIdSchema,
   sourceLabel: shortTextSchema,
@@ -337,7 +337,7 @@ export const gateAssessmentSchema = z.strictObject({
   evidenceRefs: z.array(evidenceIdSchema).min(1).max(12),
 });
 
-export const proposedReleaseSchema = z.strictObject({
+const proposedReleaseSchema = z.strictObject({
   promotionalSellingPricePence: positiveIntegerSchema,
   startsAt: utcTimestampSchema,
   endsAt: utcTimestampSchema,
@@ -357,7 +357,7 @@ export const proposedReleaseSchema = z.strictObject({
     .max(6),
 });
 
-export const promotionLineAssessmentSchema = z
+const promotionLineAssessmentSchema = z
   .strictObject({
     sku: skuSchema,
     agentRecommendation: z.enum(['release', 'adjust', 'hold', 'exclude']),
@@ -425,7 +425,7 @@ export const promotionReleasePlanSchema = z
     });
   });
 
-export const gateObligationSchema = z.strictObject({
+const gateObligationSchema = z.strictObject({
   gate: gateSchema,
   obligation: z.enum(['required', 'advisory', 'not_applicable']),
   reason: explanationSchema,

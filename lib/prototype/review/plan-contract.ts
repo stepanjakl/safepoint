@@ -96,18 +96,6 @@ function coerceUnknownKind(value: unknown): unknown {
 
 const labelShape = { label: z.string().min(1) };
 
-export const deltaSchema = z.preprocess(
-  coerceUnknownKind,
-  z.discriminatedUnion('kind', [
-    scalarDeltaSchema,
-    categoricalDeltaSchema,
-    createDeltaSchema,
-    destroyDeltaSchema,
-    setDeltaSchema,
-    opaqueDeltaSchema,
-  ]),
-);
-
 export const labelledDeltaSchema = z.preprocess(
   coerceUnknownKind,
   z.discriminatedUnion('kind', [
@@ -119,8 +107,6 @@ export const labelledDeltaSchema = z.preprocess(
     opaqueDeltaSchema.extend(labelShape),
   ]),
 );
-
-export type Delta = z.infer<typeof deltaSchema>;
 export type LabelledDelta = z.infer<typeof labelledDeltaSchema>;
 
 export const effectSchema = z.strictObject({

@@ -12,7 +12,6 @@ import {
   type LabelledDelta,
   type Reason,
 } from './plan-contract';
-import { reviewDetailSchema } from './contracts';
 
 function dispositionFor(detail: LineDetail): Disposition {
   if (
@@ -121,103 +120,5 @@ export function presentPromotionPlan(replay: ReviewedReplay) {
     reasons: [...reasons.values()],
     effects,
     status: { kind: 'preview' },
-  });
-}
-
-export function presentPromotionDetail(
-  line: ReviewLine,
-  detail: LineDetail,
-  revision: string,
-) {
-  const disposition = dispositionFor(detail);
-  const conclusion =
-    disposition === 'blocked'
-      ? detail.outcome === 'excluded'
-        ? 'Excluded from this release'
-        : 'This item cannot be released'
-      : disposition === 'needs_decision'
-        ? 'Review this item individually'
-        : 'Ready for your review';
-  return reviewDetailSchema.parse({
-    id: detail.sku,
-    title: detail.name,
-    subtitle: `${detail.unit} · ${detail.categoryLabel}`,
-    disposition,
-    outcome: detail.outcomeLabel,
-    reason:
-      detail.policy.findings[0]?.title ??
-      (detail.outcome === 'ready'
-        ? 'No blocking policy finding'
-        : detail.outcomeLabel),
-    revision,
-    conclusion,
-    explanation:
-      detail.policy.findings[0]?.explanation ??
-      detail.noProposalReason ??
-      'The recorded policy evaluation found no blocking condition. Approval is still required before any change can be applied.',
-    nextAction: detail.policy.nextAction,
-    deltas: promotionDeltas(line, detail),
-    facts: [
-      ...(detail.margin
-        ? [
-            {
-              label: 'Projected margin',
-              value: `${detail.margin.projectedLabel} · minimum ${detail.margin.floorLabel}`,
-              note: `Derived: ${detail.margin.basis}`,
-            },
-          ]
-        : []),
-      ...(detail.values ?? [])
-        .filter((row) => row.kind === 'fact')
-        .map((row) => ({
-          label: row.label,
-          value: row.current
-            ? `${row.current} / ${row.proposed}`
-            : row.proposed,
-          note: row.note,
-        })),
-      { label: 'Supplier', value: detail.supplierLabel, note: null },
-      { label: 'Source fact', value: detail.evidence.sourceFact, note: null },
-    ],
-    findings: detail.policy.findings.map((finding) => ({
-      id: finding.id,
-      title: finding.title,
-      explanation: finding.explanation,
-      evidenceIds: finding.evidence.map((ref) => ref.id),
-    })),
-    checks: detail.gates.map((gate) => ({
-      id: gate.gate,
-      label: gate.label,
-      result: gate.result,
-      resultLabel: gate.resultLabel,
-      obligation: gate.obligationLabel,
-      explanation: `${gate.explanation} ${gate.obligationReason}`,
-      evidenceIds: gate.evidence.map((ref) => ref.id),
-    })),
-    checkSummary: detail.gateSummary,
-    agent: {
-      recommendation: detail.agent.recommendationLabel,
-      rationale: detail.agent.rationale,
-      uncertainties: detail.agent.uncertainties,
-    },
-    sources: detail.evidence.sources.map((source) => ({
-      id: source.id,
-      label: source.sourceLabel,
-      observedAt: source.observedAtLabel,
-      facts: source.facts,
-    })),
-    narrative: detail.evidence.note
-      ? {
-          text: detail.evidence.note.text,
-          source: `${detail.evidence.note.sourceLabel} · ${detail.evidence.note.observedAtLabel}`,
-        }
-      : null,
-    effects: (detail.effects ?? []).map((effect) => ({
-      id: effect.id,
-      destination: effect.destination,
-      mode: effect.mode,
-      modeLabel: effect.modeLabel,
-      recovery: effect.undo,
-    })),
   });
 }

@@ -29,21 +29,6 @@ export const RUN_STAGES = [
 
 export type RunStage = (typeof RUN_STAGES)[number];
 
-export const RUN_STAGE_LABELS: Record<RunStage, string> = {
-  waiting: 'Waiting for a request',
-  starting: 'Starting',
-  reading: 'Reading sources',
-  evaluating: 'Evaluating',
-  checking: 'Policy check',
-  awaiting_review: 'Awaiting review',
-  reviewing: 'In review',
-  ready_to_commit: 'Ready to commit',
-  committing: 'Committing',
-  intervention: 'Needs intervention',
-  committed: 'Committed',
-  stopped: 'Stopped',
-};
-
 export type RunFacts = {
   sources: { total: number; needing: number };
   candidates: number;

@@ -1,20 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
-  "entry": [
-    // Reached by package name from postcss.config.mjs, not by an import.
-    "tools/postcss-light-dark/index.cjs",
-    // server/db/schema.ts is not listed: Knip's drizzle plugin reads it from
-    // drizzle.config.ts as drizzle-kit does, so its tables count as used.
-  ],
-  // The prototype history is kept as it was and not maintained (see the fence
-  // in eslint.config.mjs): what it exports and does not use is left alone.
-  "ignore": ["components/prototype/**", "lib/prototype/**"],
-  "ignoreDependencies": [
-    // Imported by tweakpane's type declarations, which do not depend on it.
-    "@tweakpane/core",
-  ],
-  // Ships with macOS Safari; pnpm check:lines starts it to reach Safari.
+  "entry": ["tools/postcss-light-dark/index.cjs"],
+  "ignoreDependencies": ["@tweakpane/core"],
   "ignoreBinaries": ["safaridriver"],
-  // A type a module uses may stay exported as part of its API.
   "ignoreExportsUsedInFile": { "type": true, "interface": true },
 }

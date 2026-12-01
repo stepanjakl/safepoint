@@ -29,15 +29,6 @@ export function reviewEffects(
     );
 }
 
-export function initialReviewId(
-  effects: Effect[],
-  preferred?: string,
-): string | undefined {
-  return (
-    effects.find((effect) => effect.id === preferred)?.id ?? effects[0]?.id
-  );
-}
-
 export function reviewPage(effects: Effect[], selectedId: string) {
   const size = effects.length > 200 ? 50 : 200;
   const index = Math.max(
