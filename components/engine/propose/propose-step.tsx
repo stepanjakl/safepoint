@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   JUST_ASKED_MS,
@@ -32,23 +32,15 @@ import {
 import { ProposalTable } from './proposal-table';
 import type {
   Decision,
-  DecidedReply,
-  DecisionsReply,
   Evaluation,
   CheckReply,
   ProposalReply,
   ProposeProgress,
 } from './types';
+import { useDecisions } from './use-decisions';
 import { needsPerson } from './verdict';
 
 const POLL_MS = 2000;
-const NO_DECISIONS: Record<string, Decision> = {};
-
-const askedOf = (key: string, decision: Decision) =>
-  decision.kind === 'change'
-    ? { key, kind: 'change' as const, values: decision.values ?? {} }
-    : { key, kind: decision.kind };
-
 export function ProposeStep({
   subject,
   text,
@@ -155,49 +147,20 @@ export function ProposeStep({
     (asked.isFetching && !asked.isRefetching) ||
     checking > 0;
 
-  const decidedQuery = trpc.decisions.current.queryOptions(decidedOn, {
+  const {
+    asked: decidedAsked,
+    held,
+    heldOn,
+    decisions,
+    decide: decideOn,
+  } = useDecisions({
+    run: decidedOn,
+    proposedAt: proposal?.at,
     enabled: !mock,
     staleTime: mock ? Infinity : JUST_ASKED_MS,
+    local: mock,
+    onRefused: speak,
   });
-  const decidedAsked = useQuery(decidedQuery);
-  const [landed, setLanded] = useState<{
-    at: number;
-    answer: DecisionsReply;
-  } | null>(null);
-  const held: DecisionsReply | null =
-    landed && landed.at > decidedAsked.dataUpdatedAt
-      ? landed.answer
-      : (decidedAsked.data ?? null);
-  const heldOn = (at: string | undefined | null) =>
-    at && held?.proposal?.at === at ? held.decisions : NO_DECISIONS;
-  const heldNow = heldOn(proposal?.at);
-  const refreshed = useRef(new Set<string>());
-  useEffect(() => {
-    const at = proposal?.at;
-    if (!at || !decidedAsked.data || decidedAsked.isFetching) return;
-    if (decidedAsked.data.proposal?.at === at || refreshed.current.has(at))
-      return;
-    refreshed.current.add(at);
-    void queryClient.invalidateQueries({ queryKey: decidedQuery.queryKey });
-  }, [proposal?.at, decidedAsked, decidedQuery.queryKey, queryClient]);
-
-  const [pending, setPending] = useState<
-    Record<string, { decision: Decision | null; request: number }>
-  >({});
-  const requests = useRef(0);
-  const decisions = useMemo(() => {
-    const next = { ...heldNow };
-    for (const [key, { decision }] of Object.entries(pending))
-      if (decision) next[key] = decision;
-      else delete next[key];
-    return next;
-  }, [heldNow, pending]);
-  const scope = { scope: { id: `decisions:${kept.runId}` } };
-  const record = useMutation(trpc.decisions.record.mutationOptions(scope));
-  const recordMany = useMutation(
-    trpc.decisions.recordMany.mutationOptions(scope),
-  );
-  const withdraw = useMutation(trpc.decisions.withdraw.mutationOptions(scope));
 
   const progressOf = (
     next: Record<string, Decision>,
@@ -265,74 +228,8 @@ export function ProposeStep({
   const [announced, setAnnounced] = useState('');
   const decide = (changes: Record<string, Decision | null>, words: string) => {
     if (!proposal) return;
-    if (mock) {
-      const next = { ...decisions };
-      for (const [key, decision] of Object.entries(changes))
-        if (decision) next[key] = decision;
-        else delete next[key];
-      const reply: DecisionsReply = {
-        kind: 'decisions',
-        proposal: { id: 1, at: proposal.at },
-        decisions: next,
-      };
-      setLanded({ at: Date.now(), answer: reply });
-      queryClient.setQueryData(decidedQuery.queryKey, reply);
-      setAnnounced(words);
-      return;
-    }
-    const mine = ++requests.current;
-    const entries = Object.entries(changes);
-    setPending((now) => ({
-      ...now,
-      ...Object.fromEntries(
-        entries.map(([key, decision]) => [key, { decision, request: mine }]),
-      ),
-    }));
+    decideOn(changes);
     setAnnounced(words);
-    const on = { ...decidedOn, proposedAt: proposal.at };
-    const sets = entries.flatMap(([key, decision]) =>
-      decision ? [askedOf(key, decision)] : [],
-    );
-    const asking: Promise<DecidedReply>[] = [
-      ...(sets.length > 1
-        ? [recordMany.mutateAsync({ ...on, decisions: sets })]
-        : sets.length === 1
-          ? [record.mutateAsync({ ...on, decision: sets[0]! })]
-          : []),
-      ...entries.flatMap(([key, decision]) =>
-        decision ? [] : [withdraw.mutateAsync({ ...on, key })],
-      ),
-    ];
-    let refused: Parameters<typeof speak>[0] = null;
-    void Promise.allSettled(
-      asking.map((request) =>
-        request.then((reply) => {
-          if (reply.kind === 'stale') refused ??= { stale: reply };
-          else {
-            setLanded({ at: Date.now(), answer: reply });
-            queryClient.setQueryData(decidedQuery.queryKey, reply);
-          }
-        }),
-      ),
-    ).then((results) => {
-      const failed = results.find((result) => result.status === 'rejected');
-      if (failed)
-        refused ??= {
-          error:
-            failed.reason instanceof Error
-              ? failed.reason.message
-              : 'The request failed.',
-        };
-      setPending((now) =>
-        Object.fromEntries(
-          Object.entries(now).filter(([, one]) => one.request !== mine),
-        ),
-      );
-      if (refused) {
-        speak(refused);
-        void queryClient.invalidateQueries({ queryKey: decidedQuery.queryKey });
-      }
-    });
   };
   const [confirming, setConfirming] = useState(false);
   const hasDecisions = Object.keys(decisions).length > 0;
