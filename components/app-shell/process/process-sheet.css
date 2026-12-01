@@ -279,13 +279,6 @@
     }
   }
 
-  @container sheet (width >= 52rem) {
-    .process-runs-list {
-      scroll-timeline-name: --runs-scroll;
-      scroll-timeline-axis: y;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     [data-section-forming] :is(.process-panel-list, .process-runs-list) :is(li, p:not(.sr-only)) {
       animation: none;

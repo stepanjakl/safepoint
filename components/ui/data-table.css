@@ -20,6 +20,7 @@
   }
   .data-table-clip {
     overflow: clip;
+    padding-block-start: var(--data-table-head-inset, 0px);
     border-radius: calc(var(--radius-shell) - var(--data-table-border));
   }
 
@@ -76,7 +77,7 @@
     position: relative;
     isolation: isolate;
     color: var(--sp-state-advisory-12);
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
   }
 
   table :is(th, td)[data-cited]::before {

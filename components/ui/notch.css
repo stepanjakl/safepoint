@@ -197,7 +197,10 @@
   }
   .notch-face,
   .notch-edge {
-    right: -1px;
+    right: calc(-1 * var(--notch-overhang, 1px));
+  }
+  .notch > .slant {
+    inline-size: var(--notch-slant-width, auto);
   }
   .notch-edge {
     --n-tail: calc(var(--n-turn) + var(--notch-side-tail, var(--n-f)));

@@ -509,7 +509,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-weight: 500;
+    font-weight: var(--font-weight-medium);
     color: var(--sheet-ink-quiet);
   }
   .sheet-row-when > svg:first-child {
@@ -721,6 +721,10 @@
     }
   }
   @container sheet (width >= 52rem) {
+    .process-runs-list {
+      scroll-timeline-name: --runs-scroll;
+      scroll-timeline-axis: y;
+    }
     .process-runs-list[data-runs-scrollable] > .sheet-list {
       --runs-fade: 1.5rem;
       --runs-fade-top: 0px;

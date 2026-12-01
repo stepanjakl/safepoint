@@ -153,13 +153,10 @@
     margin: 0;
   }
   .proposal-table-card {
-    --proposal-head-inset: calc(var(--proposal-head-height, 41px) - var(--section-rule-width));
-  }
-  .proposal-table-card > .data-table-clip {
-    padding-block-start: var(--proposal-head-inset);
+    --data-table-head-inset: calc(var(--proposal-head-height, 41px) - var(--section-rule-width));
   }
   .proposal-table-scroll {
-    margin-block-start: calc(-1 * var(--proposal-head-inset));
+    margin-block-start: calc(-1 * var(--data-table-head-inset));
   }
   .proposal-table-sticky-track {
     display: flow-root;

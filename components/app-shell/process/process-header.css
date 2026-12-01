@@ -280,13 +280,14 @@
       --notch-floor: var(--notch-edge-width);
       --notch-highlight-start: var(--notch-edge-width);
       --notch-side-tail: 0px;
+      --notch-slant-width: var(--narrow-slant-width);
       position: absolute;
       block-size: var(--narrow-title-height);
       padding-block: 0 var(--narrow-notch-floor-inset);
     }
 
-    :is(.shell-menu-notch, .process-assistant-notch) > .slant {
-      inline-size: var(--narrow-slant-width);
+    .shell-menu-notch {
+      --notch-overhang: var(--notch-edge-width);
     }
 
     .shell-pane > .shell-menu-notch {
@@ -294,9 +295,6 @@
       inset-inline-start: 0;
       z-index: 20;
       padding-inline: 0 var(--narrow-notch-slope-inset);
-    }
-    .shell-menu-notch :is(.notch-face, .notch-edge) {
-      right: calc(-1 * var(--notch-edge-width));
     }
 
     .process-header .process-assistant-notch {
