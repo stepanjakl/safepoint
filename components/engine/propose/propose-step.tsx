@@ -1,7 +1,7 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   JUST_ASKED_MS,
@@ -33,13 +33,11 @@ import type {
   Decision,
   Evaluation,
   CheckReply,
-  ProposalReply,
   ProposeProgress,
 } from './types';
 import { useDecisions } from './use-decisions';
+import { useProposal } from './use-proposal';
 import { needsPerson } from './verdict';
-
-const POLL_MS = 2000;
 export function ProposeStep({
   subject,
   text,
@@ -94,35 +92,19 @@ export function ProposeStep({
     ? modelsFor({ plan: modelPlan }, [GEMINI_FIND])[0]
     : model;
   const decidedOn = { process: kept.process, runId: kept.runId };
-  const proposalQuery = trpc.propose.get.queryOptions(run, {
+  const {
+    query: proposalQuery,
+    asked,
+    start,
+    answer,
+    shown,
+    proposal,
+    running,
+  } = useProposal(run, {
     enabled: !mock,
     staleTime: mock ? Infinity : JUST_ASKED_MS,
-    refetchInterval: ({ state: { data } }) =>
-      !mock && data?.kind === 'proposal' && data.progress?.running
-        ? POLL_MS
-        : false,
-    refetchIntervalInBackground: true,
+    evaluation,
   });
-  const asked = useQuery(proposalQuery);
-  const start = useMutation(
-    trpc.propose.start.mutationOptions({
-      onSuccess: (answer) =>
-        queryClient.setQueryData(proposalQuery.queryKey, answer),
-    }),
-  );
-  const answer: ProposalReply | null = asked.data ?? null;
-  const [last, setLast] = useState<Extract<
-    ProposalReply,
-    { kind: 'proposal' }
-  > | null>(null);
-  const current = answer?.kind === 'proposal' ? answer : null;
-  if (current && current !== last) setLast(current);
-  const shown = current ?? last;
-  const proposal = useMemo(
-    () => proposalAsReviewed(shown?.proposal ?? null, evaluation),
-    [shown, evaluation],
-  );
-  const running = shown?.progress?.running ?? false;
   const [checking, setChecking] = useState(0);
   const [spoken, setSpoken] = useState<{
     since: number;

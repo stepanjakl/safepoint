@@ -1,8 +1,8 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { inferRouterOutputs } from '@trpc/server';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   useRunSelection,
@@ -26,16 +26,12 @@ import {
   type RunRead,
 } from '@/components/engine/read-step';
 import { saidBy } from '@/components/engine/trial-parts';
-import type {
-  CheckReply,
-  Decision,
-  ProposalReply,
-} from '@/components/engine/propose/types';
+import type { CheckReply, Decision } from '@/components/engine/propose/types';
 import { useDecisions } from '@/components/engine/propose/use-decisions';
+import { useProposal } from '@/components/engine/propose/use-proposal';
 import { needsPerson } from '@/components/engine/propose/verdict';
 import { useTRPC } from '@/components/trpc/provider';
 import { AlertBox } from '@/components/ui/alert-box';
-import { proposalAsReviewed } from '@/lib/engine/reviewed';
 import type { Application } from '@/lib/engine/types';
 import { SHEET_USE, SUBJECT } from '@/lib/processes/brunch-orders/data';
 import type { ProcessSummary, RunTrigger } from '@/lib/shell/model';
@@ -51,8 +47,6 @@ import type { AppRouter } from '@/server/api/root';
 
 import { DirectMockRun } from './direct-mock-run';
 import { prefersReducedMotion } from '@/lib/ui/motion';
-
-const POLL_MS = 2000;
 type ApplyReplies = inferRouterOutputs<AppRouter>['application'];
 type ApplyReply =
   ApplyReplies['preview'] | ApplyReplies['write'] | ApplyReplies['undo'];
@@ -151,35 +145,19 @@ function DirectThread({
     readId: readId ?? '',
     evaluation: 'model' as const,
   };
-  const proposalQuery = trpc.propose.get.queryOptions(runInput, {
+  const {
+    asked: proposalAsked,
+    start: startProposal,
+    answer,
+    shown,
+    proposal,
+    running: proposing,
+  } = useProposal(runInput, {
     enabled: canPropose || hasSavedRead,
     staleTime: 0,
     gcTime: 0,
-    refetchInterval: ({ state: { data } }) =>
-      data?.kind === 'proposal' && data.progress?.running ? POLL_MS : false,
-    refetchIntervalInBackground: true,
+    evaluation: 'model',
   });
-  const proposalAsked = useQuery(proposalQuery);
-  const startProposal = useMutation(
-    trpc.propose.start.mutationOptions({
-      onSuccess: (answer) =>
-        queryClient.setQueryData(proposalQuery.queryKey, answer),
-    }),
-  );
-  const answer: ProposalReply | null = proposalAsked.data ?? null;
-  const [lastProposal, setLastProposal] = useState<Extract<
-    ProposalReply,
-    { kind: 'proposal' }
-  > | null>(null);
-  const currentProposal = answer?.kind === 'proposal' ? answer : null;
-  if (currentProposal && currentProposal !== lastProposal)
-    setLastProposal(currentProposal);
-  const shown = currentProposal ?? lastProposal;
-  const proposal = useMemo(
-    () => proposalAsReviewed(shown?.proposal ?? null, 'model'),
-    [shown],
-  );
-  const proposing = shown?.progress?.running ?? false;
 
   const autoProposed = useRef(false);
   useEffect(() => {
