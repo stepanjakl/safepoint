@@ -17,8 +17,8 @@ export const metadata: Metadata = {
 
 async function DevTools() {
   if (process.env.NODE_ENV !== 'development') return null;
-  const tools = await import('@/components/dev/dev-tools');
-  return <tools.DevTools />;
+  const { DevTools: Tools } = await import('@/components/dev/dev-tools');
+  return <Tools />;
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
