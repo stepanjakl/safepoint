@@ -76,27 +76,6 @@ Rules
 6. If a product's stock count is older than its category allows, flag it for a person to decide, even when nothing is ordered.
 7. Stock available plus the order must not exceed the ripe avocados we expect to sell.`;
 
-const DIRECT_INSTRUCTIONS = `What this is for
-Each week, suggest how many of each product to order for the coming Brunch weekend, so we have enough for what we expect to sell without overstocking. A person checks and approves every order before it is placed.
-
-The promotion
-Brunch weekend runs every Saturday from 07:00 to Sunday 22:00. The idea is to make avocado toast at home easy. We sell an avocado toast kit (a sourdough loaf, a pack of ripe avocados and a pack of feta), and eggs, cherry tomatoes and rocket are on offer. Ripe avocados don't keep.
-
-How much we expect to sell
-Start from each product's average over the last four weekends. Products on offer sell about 40% more, the kit's ingredients about 10% more, and everything else about 15% more. We expect to sell about 40 kits, and each one uses a loaf, a pack of avocados and a pack of feta on top of their own sales. Round up to whole units.
-
-What we have
-Stock available is what we have on hand, less what is reserved, plus what arrives before the start.
-
-Rules
-1. Order in whole cases.
-2. Never order more than the supplier can deliver.
-3. Only order what arrives before Saturday's opening.
-4. Only order what can still be placed before the supplier's cutoff for this weekend.
-5. Aim for enough stock available to cover expected sales plus the category's safety margin. If that isn't possible, flag it for a person to decide.
-6. If a product's stock count is older than its category allows, flag it for a person to decide, even when nothing is ordered.
-7. Stock available plus the order must not exceed the ripe avocados we expect to sell.`;
-
 export const brunchOrdersProcess: ProcessSummary = {
   id: BRUNCH_ORDERS_ID,
   name: 'Brunch orders',
@@ -174,7 +153,7 @@ export const brunchOrdersDirectProcess: ProcessSummary = {
     note: 'The first version, for a process with no rulebook: a model works every run out from these instructions.',
     promptedBy: null,
     changes: [],
-    text: DIRECT_INSTRUCTIONS,
+    text: INSTRUCTIONS,
     previous: [],
   },
   steps: DIRECT_ORDER_STEPS,

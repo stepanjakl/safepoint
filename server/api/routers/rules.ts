@@ -170,6 +170,12 @@ async function mayChange(
   if (typeof (await placeOf(input)) === 'string')
     throw new TRPCError({ code: 'FORBIDDEN', message: SHARED_RULES_LOCKED });
 }
+const changeProcedure = <Schema extends z.ZodType>(input: Schema) =>
+  rulesProcedure(input).use(async ({ ctx, input, next }) => {
+    await mayChange(ctx, input as { text: string; runId?: string });
+    return next();
+  });
+
 const SHARED_RULES_LOCKED =
   'In this public demo the shared rules are fixed, so a run can use them but not change them.';
 
@@ -199,20 +205,17 @@ export const rulesRouter = router({
     return revision?.definitions.map(({ id, text }) => ({ id, text })) ?? null;
   }),
 
-  profile: rulesProcedure(z.strictObject({ text, runId, readId: readIdSchema }))
-    .use(async ({ ctx, input, next }) => {
-      await mayChange(ctx, input as { text: string; runId?: string });
-      return next();
-    })
-    .mutation(async ({ input }) => {
-      const at = await placeOf(input);
-      const read = await readOf(input.readId);
-      fitting(read, owner.subject.data);
-      await saveProfile(owner, profileOf(read, owner.subject.data));
-      return replyWith(at, input.readId, () => loadSet(owner, at));
-    }),
+  profile: changeProcedure(
+    z.strictObject({ text, runId, readId: readIdSchema }),
+  ).mutation(async ({ input }) => {
+    const at = await placeOf(input);
+    const read = await readOf(input.readId);
+    fitting(read, owner.subject.data);
+    await saveProfile(owner, profileOf(read, owner.subject.data));
+    return replyWith(at, input.readId, () => loadSet(owner, at));
+  }),
 
-  profileColumn: rulesProcedure(
+  profileColumn: changeProcedure(
     z.strictObject({
       text,
       runId,
@@ -221,33 +224,22 @@ export const rulesRouter = router({
       type: z.enum(['whole_number', 'decimal', 'yes_no', 'text']).optional(),
       blank: z.enum(['skip', 'fail']).nullable().optional(),
     }),
-  )
-    .use(async ({ ctx, input, next }) => {
-      await mayChange(ctx, input as { text: string; runId?: string });
-      return next();
-    })
-    .mutation(async ({ ctx, input }) => {
-      const at = await placeOf(input);
-      const { column, label, type, blank } = input;
-      await changeProfile((profile) => {
-        let changed = profile;
-        if (label !== undefined)
-          changed = setColumnLabel(changed, column, label);
-        if (type !== undefined)
-          changed = setColumnType(changed, column, { kind: type });
-        if (blank !== undefined)
-          changed = setColumnBlank(changed, column, blank);
-        return changed;
-      }, ctx.actor);
-      return replyWith(at, null, () => loadSet(owner, at));
-    }),
+  ).mutation(async ({ ctx, input }) => {
+    const at = await placeOf(input);
+    const { column, label, type, blank } = input;
+    await changeProfile((profile) => {
+      let changed = profile;
+      if (label !== undefined) changed = setColumnLabel(changed, column, label);
+      if (type !== undefined)
+        changed = setColumnType(changed, column, { kind: type });
+      if (blank !== undefined) changed = setColumnBlank(changed, column, blank);
+      return changed;
+    }, ctx.actor);
+    return replyWith(at, null, () => loadSet(owner, at));
+  }),
 
-  confirmProfile: rulesProcedure(z.strictObject({ text, runId }))
-    .use(async ({ ctx, input, next }) => {
-      await mayChange(ctx, input as { text: string; runId?: string });
-      return next();
-    })
-    .mutation(async ({ ctx, input }) => {
+  confirmProfile: changeProcedure(z.strictObject({ text, runId })).mutation(
+    async ({ ctx, input }) => {
       const at = await placeOf(input);
       const confirmed = await changeProfile(
         (kept) => (kept.confirmedAt ? kept : confirmProfile(kept)),
@@ -257,9 +249,10 @@ export const rulesRouter = router({
       if (set && !complete(set) && set.readId)
         await rebaseSet(owner, at, await readOf(set.readId), confirmed);
       return replyWith(at, null, () => loadSet(owner, at));
-    }),
+    },
+  ),
 
-  draft: rulesProcedure(
+  draft: changeProcedure(
     z.strictObject({
       text,
       version: z.string().max(20),
@@ -268,10 +261,6 @@ export const rulesRouter = router({
       runId,
     }),
   )
-    .use(async ({ ctx, input, next }) => {
-      await mayChange(ctx, input as { text: string; runId?: string });
-      return next();
-    })
     .use(limited('model'))
     .mutation(async ({ input }) => {
       const at = await placeOf(input);
@@ -283,19 +272,16 @@ export const rulesRouter = router({
       return replyWith(at, input.readId, () => loadSet(owner, at));
     }),
 
-  intent: rulesProcedure(z.strictObject({ text, runId }))
-    .use(async ({ ctx, input, next }) => {
-      await mayChange(ctx, input as { text: string; runId?: string });
-      return next();
-    })
-    .mutation(async ({ ctx, input }) => {
+  intent: changeProcedure(z.strictObject({ text, runId })).mutation(
+    async ({ ctx, input }) => {
       const at = await placeOf(input);
       return replyWith(at, null, () =>
         confirmIntent(owner, at, keptRead, ctx.actor),
       );
-    }),
+    },
+  ),
 
-  write: rulesProcedure(
+  write: changeProcedure(
     z.strictObject({
       text,
       readId: readIdSchema,
@@ -304,10 +290,6 @@ export const rulesRouter = router({
       runId,
     }),
   )
-    .use(async ({ ctx, input, next }) => {
-      await mayChange(ctx, input as { text: string; runId?: string });
-      return next();
-    })
     .use(limited('model'))
     .mutation(async ({ input }) => {
       const at = await placeOf(input);
@@ -317,33 +299,23 @@ export const rulesRouter = router({
       return replyWith(at, input.readId, () => loadSet(owner, at));
     }),
 
-  choose: rulesProcedure(
+  choose: changeProcedure(
     z.strictObject({ text, runId, id, index: z.number().int().min(0).max(5) }),
-  )
-    .use(async ({ ctx, input, next }) => {
-      await mayChange(ctx, input as { text: string; runId?: string });
-      return next();
-    })
-    .mutation(async ({ ctx, input }) => {
-      const at = await placeOf(input);
-      return replyWith(at, null, () =>
-        choose(owner, at, input.id, input.index, ctx.actor),
-      );
-    }),
+  ).mutation(async ({ ctx, input }) => {
+    const at = await placeOf(input);
+    return replyWith(at, null, () =>
+      choose(owner, at, input.id, input.index, ctx.actor),
+    );
+  }),
 
-  appliesTo: rulesProcedure(
+  appliesTo: changeProcedure(
     z.strictObject({ text, runId, id, value: z.enum(['every', 'some']) }),
-  )
-    .use(async ({ ctx, input, next }) => {
-      await mayChange(ctx, input as { text: string; runId?: string });
-      return next();
-    })
-    .mutation(async ({ ctx, input }) => {
-      const at = await placeOf(input);
-      return replyWith(at, null, () =>
-        setAppliesTo(owner, at, input.id, input.value, keptRead, ctx.actor),
-      );
-    }),
+  ).mutation(async ({ ctx, input }) => {
+    const at = await placeOf(input);
+    return replyWith(at, null, () =>
+      setAppliesTo(owner, at, input.id, input.value, keptRead, ctx.actor),
+    );
+  }),
 
   advise: rulesProcedure(z.strictObject({ text, id, runId }))
     .use(limited('model'))
@@ -416,7 +388,7 @@ export const rulesRouter = router({
     };
   }),
 
-  decide: rulesProcedure(
+  decide: changeProcedure(
     z.strictObject({
       text,
       runId,
@@ -424,17 +396,12 @@ export const rulesRouter = router({
       decision: z.enum(['accept', 'deny']),
       note: z.string().max(500).optional(),
     }),
-  )
-    .use(async ({ ctx, input, next }) => {
-      await mayChange(ctx, input as { text: string; runId?: string });
-      return next();
-    })
-    .mutation(async ({ ctx, input }) => {
-      const at = await placeOf(input);
-      return replyWith(at, null, () =>
-        input.decision === 'accept'
-          ? accept(owner, at, input.id, keptRead, ctx.actor)
-          : deny(owner, at, input.id, input.note, ctx.actor),
-      );
-    }),
+  ).mutation(async ({ ctx, input }) => {
+    const at = await placeOf(input);
+    return replyWith(at, null, () =>
+      input.decision === 'accept'
+        ? accept(owner, at, input.id, keptRead, ctx.actor)
+        : deny(owner, at, input.id, input.note, ctx.actor),
+    );
+  }),
 });
