@@ -25,7 +25,7 @@ import { ResponseSection } from '@/components/app-shell/thread/thread-page';
 import { AlertBox } from '@/components/ui/alert-box';
 import type { ProcessStep, ProcessSummary } from '@/lib/shell/model';
 import { SHEET_USE, SUBJECT } from '@/lib/processes/brunch-orders/data';
-import { COMING, ORDER_STEPS } from '@/lib/processes/brunch-orders/steps';
+import { COMING } from '@/lib/processes/brunch-orders/steps';
 import { sourceById } from '@/lib/sources/model';
 
 import { ApplyStep, type ApplyProgress } from '@/components/engine/apply-step';
@@ -56,10 +56,9 @@ import { OrdersMockRun } from './orders-mock-run';
 import {
   ordersAnnouncement,
   ordersRunStatus,
-  stoppedFlag,
+  orderSteps,
 } from './orders-progress';
 import { prefersReducedMotion } from '@/lib/ui/motion';
-import { plural } from '@/lib/ui/plural';
 
 const PREFETCH_FRESH_MS = 10_000;
 
@@ -268,70 +267,21 @@ function OrdersThread({
   });
   useRunProgress(selection, kept.id, kept.status, restoring ? null : runStatus);
 
-  const label = (step: ProcessStep) =>
-    step.id === 'rules' && (rules?.running || rules?.total)
-      ? rules.running
-        ? rules.found
-          ? `${rules.written} of ${rules.total} written`
-          : 'Finding the rules'
-        : rules.error && rules.written < rules.total
-          ? `${rules.written} of ${rules.total} written`
-          : rules.approved === rules.total
-            ? 'All rules accepted'
-            : `${rules.approved} of ${rules.total} accepted`
-      : step.id === 'calculate' && rulesDone
-        ? !calculated?.checked
-          ? debug
-            ? 'Not cross-checked'
-            : calculated
-              ? `${plural(calculated.total, 'value')} worked out`
-              : step.label
-          : calculated.agreed === calculated.total
-            ? `All ${calculated.total} match the model`
-            : `${calculated.total - calculated.agreed} don’t match the model`
-        : step.id === 'propose' && canPropose
-          ? proposed?.running
-            ? 'Proposing…'
-            : !proposed?.proposedAt
-              ? 'Not proposed'
-              : plural(proposed.total, 'item')
-          : step.id === 'apply' && canApply
-            ? applied?.status === 'verified'
-              ? 'Written'
-              : applied?.status === 'mismatch'
-                ? 'Check the sheet'
-                : applied?.status === 'pending'
-                  ? 'Not confirmed yet'
-                  : proposed.writes
-                    ? `${proposed.writes} to write`
-                    : 'Nothing to write'
-            : step.label;
-  const flag = (step: ProcessStep) =>
-    step.id === 'rules' && !rules?.running && rules?.error
-      ? stoppedFlag(rules.error)
-      : step.id === 'propose' &&
-          canPropose &&
-          !proposed?.running &&
-          proposed?.proposedAt &&
-          proposed.needYou > 0
-        ? `${proposed.needYou} need you`
-        : undefined;
-  const progress = (step: ProcessStep) =>
-    step.id === 'rules' && rules?.running && rules.found
-      ? { at: rules.written, of: rules.total }
-      : undefined;
-  const steps = ORDER_STEPS.map<ProcessStep>((step) => ({
-    ...step,
-    status: status(step),
-    label: label(step),
-    labelTone:
-      step.id === 'apply' && applied?.status === 'verified'
-        ? 'ready'
-        : undefined,
-    flag: flag(step),
-    flagWhenClosed: step.id === 'propose',
-    progress: progress(step),
-  }));
+  const steps = orderSteps(
+    {
+      rules,
+      rulesDone,
+      allAccepted: false,
+      calculated,
+      debug,
+      canPropose,
+      proposed,
+      canApply,
+      applied,
+      toWrite: proposed?.writes ?? 0,
+    },
+    status,
+  );
   const pin = (progress: CalculateProgress) => {
     setCalculated(progress);
     if (progress.fingerprint !== kept.rulebook)

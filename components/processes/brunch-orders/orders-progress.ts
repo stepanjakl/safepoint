@@ -1,6 +1,13 @@
 import type { RunProgressStatus } from '@/components/app-shell/runs/run-progress';
 import { modelRunAnnouncement } from '@/lib/shell/model-run';
 import type { Application } from '@/lib/engine/types';
+import type { ApplyProgress } from '@/components/engine/apply-step';
+import type { CalculateProgress } from '@/components/engine/calculate-step';
+import type { ProposeProgress } from '@/components/engine/propose/types';
+import type { RulesProgress } from '@/components/engine/rules/rules-step';
+import { ORDER_STEPS } from '@/lib/processes/brunch-orders/steps';
+import type { ProcessStep } from '@/lib/shell/model';
+import { plural } from '@/lib/ui/plural';
 
 export function ordersRunStatus({
   latest,
@@ -74,4 +81,95 @@ const STOPPED: [RegExp, string][] = [
 export function stoppedFlag(error: string): string {
   const reason = STOPPED.find(([pattern]) => pattern.test(error))?.[1];
   return `Stopped · ${reason ?? 'draft not usable'}`;
+}
+
+export type OrdersState = {
+  rules: RulesProgress | undefined;
+  rulesDone: boolean;
+  allAccepted: boolean;
+  calculated: CalculateProgress | undefined;
+  debug: boolean;
+  canPropose: boolean;
+  proposed: ProposeProgress | undefined;
+  canApply: boolean;
+  applied: ApplyProgress | undefined;
+  toWrite: number;
+};
+
+function stepLabel(step: ProcessStep, state: OrdersState) {
+  const { rules, calculated, proposed, applied } = state;
+  if (step.id === 'rules' && rules && (rules.running || rules.total)) {
+    if (rules.running)
+      return rules.found
+        ? `${rules.written} of ${rules.total} written`
+        : 'Finding the rules';
+    if (rules.error && rules.written < rules.total)
+      return `${rules.written} of ${rules.total} written`;
+    return state.allAccepted || rules.approved === rules.total
+      ? 'All rules accepted'
+      : `${rules.approved} of ${rules.total} accepted`;
+  }
+  if (step.id === 'calculate' && state.rulesDone) {
+    if (!calculated?.checked) {
+      if (state.debug) return 'Not cross-checked';
+      return calculated
+        ? `${plural(calculated.total, 'value')} worked out`
+        : step.label;
+    }
+    return calculated.agreed === calculated.total
+      ? `All ${calculated.total} match the model`
+      : `${calculated.total - calculated.agreed} don’t match the model`;
+  }
+  if (step.id === 'propose' && state.canPropose) {
+    if (proposed?.running) return 'Proposing…';
+    return proposed?.proposedAt
+      ? plural(proposed.total, 'item')
+      : 'Not proposed';
+  }
+  if (step.id === 'apply' && state.canApply) {
+    if (applied?.status === 'verified') return 'Written';
+    if (applied?.status === 'mismatch') return 'Check the sheet';
+    if (applied?.status === 'pending') return 'Not confirmed yet';
+    return state.toWrite ? `${state.toWrite} to write` : 'Nothing to write';
+  }
+  return step.label;
+}
+
+function stepFlag(
+  step: ProcessStep,
+  { rules, canPropose, proposed }: OrdersState,
+) {
+  if (step.id === 'rules' && !rules?.running && rules?.error)
+    return stoppedFlag(rules.error);
+  if (
+    step.id === 'propose' &&
+    canPropose &&
+    !proposed?.running &&
+    proposed?.proposedAt &&
+    proposed.needYou > 0
+  )
+    return `${proposed.needYou} need you`;
+  return undefined;
+}
+
+export function orderSteps(
+  state: OrdersState,
+  status: (step: ProcessStep) => ProcessStep['status'],
+): ProcessStep[] {
+  const { rules } = state;
+  return ORDER_STEPS.map<ProcessStep>((step) => ({
+    ...step,
+    status: status(step),
+    label: stepLabel(step, state),
+    labelTone:
+      step.id === 'apply' && state.applied?.status === 'verified'
+        ? 'ready'
+        : undefined,
+    flag: stepFlag(step, state),
+    flagWhenClosed: step.id === 'propose',
+    progress:
+      step.id === 'rules' && rules?.running && rules.found
+        ? { at: rules.written, of: rules.total }
+        : undefined,
+  }));
 }
