@@ -28,13 +28,6 @@ import { readKept } from '@/server/storage/files';
 import { FILE_ID } from '@/server/storage/ids';
 import { parseStored } from '@/server/storage/stored';
 
-/*
-  Server-only. Reading a source from its own page: every resource, kept whole
-  in the `source_reads` table so it can be looked into later. Separate from a
-  run's read, which a run takes for itself and keeps with it.
-*/
-
-// The copy kept in the repository for each source, until it is read here.
 const CAPTURED: Record<string, string> = Object.fromEntries(
   keptProcesses().flatMap(({ runs }) =>
     runs ? [[runs.reads.source, runs.reads.captured]] : [],
@@ -89,13 +82,10 @@ function summary(read: KeptSourceRead): SourceSummary {
   };
 }
 
-// The copy in the repository is only a stand-in, so one that cannot be read is
-// the same as none.
 async function captured(id: SourceId): Promise<KeptSourceRead | null> {
   const file = CAPTURED[id];
   if (!file) return null;
   const read = await readKept(
-    // Not traced by itself, so next.config.ts includes the file where it is read.
     path.join(/*turbopackIgnore: true*/ process.cwd(), file),
     sheetReadSchema,
     { unreadableIsMissing: true },
@@ -110,7 +100,6 @@ async function kept(
   readId: string,
 ): Promise<KeptSourceRead | null> {
   if (readId === 'captured') return captured(id);
-  // A bare id only, as when it named a file.
   if (!FILE_ID.test(readId)) return null;
   const [row] = await (
     await database()
@@ -123,8 +112,6 @@ async function kept(
     : null;
 }
 
-// Ids start with the time read, so the last by name was the latest: the last
-// by byte order is, which `source_reads_latest` serves.
 async function latest(id: SourceId) {
   const [row] = await (
     await database()
@@ -141,13 +128,10 @@ export function isSourceId(id: string): id is SourceId {
   return sourceById(id) !== undefined;
 }
 
-// The latest read kept here, or the captured copy until there is one.
 export async function latestSummary(
   id: SourceId,
 ): Promise<SourceSummary | null> {
   const last = await latest(id);
-  // The page shows what it can: a read that cannot be read gives way to the
-  // captured copy, and sourceValues says why when it is asked for.
   const parsed = last && keptSourceReadSchema.safeParse(last.body);
   const read = (parsed?.success ? parsed.data : null) ?? (await captured(id));
   return read ? summary(read) : null;
@@ -158,8 +142,6 @@ export async function readSource(id: SourceId): Promise<SourceSummary> {
   const failed = sheet.requests.find((request) => !request.successful);
   if (failed) throw new Error(failed.error ?? 'The read failed.');
   const read = keptSourceReadSchema.parse(fromSheet(sheet, 'live'));
-  // Written once: an id is the time read and a hash of what was read, so a
-  // second keep of it is the same read and leaves the first as it was.
   await (
     await database()
   )

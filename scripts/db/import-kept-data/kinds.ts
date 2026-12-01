@@ -1,24 +1,3 @@
-/*
-  What the import copies, kind by kind. A kind reads the files the server kept
-  under data/ before it kept them in the database (the files
-  server/storage/kept-data.test.ts walks), through the schema each is read
-  with, and puts each into its table if the table lacks it. It never writes,
-  moves or deletes a file, never overwrites a row, and reports what it
-  refused rather than failing on it.
-
-  The record of each write to a process's output (data/<process>/applied/,
-  an array) is a row per entry, in order, pointing at the proposal the entry
-  names by its time; an array the table's guards cannot hold as it stands
-  (two writes standing at once) is refused whole, with why.
-
-  A proposal, cross-check or part is kept only for a read that is in the
-  database, run reads being imported first, under the process that keeps
-  reads (readProcessOf); the tables refuse one that is not, and the import
-  says so in words first. A job file kept
-  as running belongs to a process that no longer exists: it is imported as
-  running under a holder whose lease ran out when the file was last written,
-  which the app reads as interrupted, in the words of its kind.
-*/
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
@@ -63,15 +42,12 @@ import { keptSourceReadSchema } from '@/server/storage/reads/source-reads';
 export type Refusal = { what: string; why: string };
 
 export type Tally = {
-  // Files found for the kind; a file of limits holds a row per model.
   files: number;
   inserted: number;
   present: number;
   refused: Refusal[];
 };
 
-// What kinds tell the ones after them: the reads and proposals there are, or
-// would be, so a dry run counts what points at them as the real run will.
 export type Shared = { reads: Set<string>; proposals: Set<string> };
 
 const proposalKey = (process: string, readId: string, fp: string, at: string) =>
@@ -97,7 +73,6 @@ const tally = (): Tally => ({
 const PROCESS_ID = /^[a-z0-9][a-z0-9-]*$/;
 const READ_ID = /^[A-Za-z0-9_-]{1,80}$/;
 
-// The database's own reason, which Drizzle keeps as the cause of its own.
 const reasonOf = (error: unknown) => {
   const cause = error instanceof Error ? (error.cause ?? error) : error;
   return cause instanceof Error ? cause.message : String(cause);
@@ -114,7 +89,6 @@ const subfolders = (at: string) => {
   }
 };
 
-// The .json files of a folder, by name; a folder that is not there has none.
 const jsonFiles = (at: string) => {
   try {
     return readdirSync(at)
@@ -131,8 +105,6 @@ const jsonFiles = (at: string) => {
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
 
-// A file read through the schema its kind is read with; the reason if it does
-// not fit.
 function parseFile<T>(
   file: string,
   schema: { safeParse: (value: unknown) => unknown },
@@ -158,11 +130,6 @@ function parseFile<T>(
   };
 }
 
-/*
-  Puts one row in unless it is there: `found` is the row the table already has
-  for the same key, or null, and `put` writes the new one. A row that is there
-  with other content is refused and left.
-*/
 async function settle(
   into: Tally,
   what: string,
@@ -192,8 +159,6 @@ const runReads: Kind = {
   name: 'run reads',
   async run(db, dataDir, dryRun, shared) {
     const into = tally();
-    // data/<process>/reads/<read id>.json; `sources` and `pglite` are not
-    // processes, and have no such folder.
     for (const processId of subfolders(dataDir)) {
       const folder = path.join(dataDir, processId, 'reads');
       for (const name of jsonFiles(folder)) {
@@ -253,7 +218,6 @@ const runSourceReads: Kind = {
   name: 'source reads',
   async run(db, dataDir, dryRun) {
     const into = tally();
-    // data/sources/<source>/reads/<read id>.json
     for (const source of subfolders(path.join(dataDir, 'sources'))) {
       const folder = path.join(dataDir, 'sources', source, 'reads');
       for (const name of jsonFiles(folder)) {
@@ -309,7 +273,6 @@ const runSourceReads: Kind = {
   },
 };
 
-// data/model-limits.json: one file, a row per model it names.
 const runModelLimits: Kind = {
   name: 'model limits',
   async run(db, dataDir, dryRun) {
@@ -327,8 +290,6 @@ const runModelLimits: Kind = {
     }
     for (const row of rowsOfLimits(kept.value)) {
       const what = `model-limits.json: ${row.model}`;
-      // What the row holds must be what the file says of this model; a limit
-      // the columns cannot hold would otherwise be dropped without a word.
       const slice = keptLimitsSchema.parse({
         shares: pick(kept.value.shares, row.model),
         perMinute: pick(kept.value.perMinute, row.model),
@@ -367,9 +328,6 @@ const runModelLimits: Kind = {
 const pick = <T>(map: Record<string, T>, key: string) =>
   key in map ? { [key]: map[key] } : {};
 
-// What a run keeps under data/<process>/<folder>/, named by its run key:
-// <read>.<rulebook>.json, with `.part` or `-progress` before the extension
-// for a part still being answered and for a job's progress.
 const RUN_FILE =
   /^([A-Za-z0-9_-]{1,80})\.([A-Za-z0-9_-]+?)(\.part|-progress)?\.json$/;
 type Variant = 'whole' | 'part' | 'progress';
@@ -384,8 +342,6 @@ type RunFile = {
   fingerprint: string;
 };
 
-// The files of one variant in every process's folder, and the names that are
-// no run key's, which only the whole variant answers for.
 function runFiles(dataDir: string, folder: string, variant: Variant) {
   const found: RunFile[] = [];
   const unnamed: string[] = [];
@@ -409,8 +365,6 @@ function runFiles(dataDir: string, folder: string, variant: Variant) {
   return { found, unnamed };
 }
 
-// The read a run's file was made on, under the process that keeps it (the
-// same one the app's own writes use).
 async function readIsKept(db: Database, shared: Shared, f: RunFile) {
   const process = readProcessOf({ id: f.processId });
   if (shared.reads.has(`${process}/${f.readId}`)) return true;
@@ -421,12 +375,6 @@ async function readIsKept(db: Database, shared: Shared, f: RunFile) {
   return Boolean(row);
 }
 
-/*
-  A kind that is a file per run key, whole or a part: read through its
-  schema, saying what its name says where it says anything, and kept only for
-  a read that is in the database. `get` is the body the table already has for
-  the file's key, and `put` writes it.
-*/
 function runKeyed<T>(
   name: string,
   folder: string,
@@ -437,7 +385,6 @@ function runKeyed<T>(
     put: (db: Database, f: RunFile, value: T) => Promise<void>;
   },
   says?: (value: T) => { readId: string; fingerprint: string },
-  // Told of each file kept, or found kept, for the kinds after it.
   kept?: (shared: Shared, f: RunFile, value: T) => void,
 ): Kind {
   return {
@@ -541,7 +488,6 @@ const runProposals = runKeyed(
     ),
 );
 
-// A part is one row per kind and run key, replaced as batches arrive.
 const partTable = <T>(kind: (typeof PART_KINDS)[number]) => ({
   async get(db: Database, f: RunFile) {
     const [row] = await db
@@ -621,12 +567,6 @@ const runCrossCheckParts = runKeyed(
   partTable('cross-check'),
 );
 
-/*
-  A job's progress file, into `jobs`. One kept as running is from a process
-  that is gone: it is imported as running under the holder `import`, its
-  lease last renewed when the file was written (and no later than two leases
-  ago), so the app reads it as interrupted, and a start takes the key over.
-*/
 type Progress = ReturnType<typeof draftProgressSchema.parse>;
 type JobFile = { processId: string; what: string; file: string; key: string };
 
@@ -653,7 +593,6 @@ function jobRow(
   };
 }
 
-// What a row says of the job, as the file said it.
 const progressOf = (row: {
   step: string;
   running: boolean;
@@ -716,7 +655,6 @@ function jobKind(
   };
 }
 
-// data/<process>/proposals/<read>.<rulebook>-progress.json
 const runProposalProgress = jobKind('proposal progress', 'proposals', (dir) =>
   runFiles(dir, 'proposals', 'progress').found.map((f) => ({
     processId: f.processId,
@@ -726,7 +664,6 @@ const runProposalProgress = jobKind('proposal progress', 'proposals', (dir) =>
   })),
 );
 
-// data/<process>/drafts/<instructions hash>.json
 const runDraftProgress = jobKind('draft progress', 'drafts', (dir) =>
   subfolders(dir).flatMap((processId) =>
     jsonFiles(path.join(dir, processId, 'drafts')).map((name) => ({
@@ -738,21 +675,9 @@ const runDraftProgress = jobKind('draft progress', 'drafts', (dir) =>
   ),
 );
 
-/*
-  data/<process>/applied/<read>.<rulebook>.json: the record of each write of
-  a run, an array, oldest first. Each entry is a row, in order, so the latest
-  is the one in force as the last entry was. An entry already there (the
-  same place in the run's rows, the same content) is present; one there with
-  other content, which the app may have settled since, is refused with every
-  entry after it, since the order is the record. A file with two writes
-  standing at once (pending, verified or mismatch), which the table's unique
-  index cannot hold, is refused whole. A pending entry is kept pending, its
-  lease given back, and the app settles it once it can read the sheet.
-*/
 const STANDING = new Set(['pending', 'verified', 'mismatch']);
 const FIELDS = new Set(Object.keys(applicationSchema.shape));
 const canonical = (a: Application) => JSON.stringify(recordFields(a));
-// A time as the app writes one, so it reads back as the same string.
 const exactTime = (at: string | null | undefined) =>
   at === null || at === undefined || new Date(at).toISOString() === at;
 
@@ -871,7 +796,6 @@ const runApplications: Kind = {
               key,
               readProcess: readProcessOf({ id: f.processId }),
               proposalId: proposal!.id,
-              // Runs were kept only in a browser: none is imported.
               runId: null,
               application: entry,
               holder: null,

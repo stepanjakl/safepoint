@@ -53,7 +53,6 @@ const KINDS = [
 ] as const;
 type Kind = (typeof KINDS)[number]['kind'];
 
-/* Every parameter at once, so switching projection keeps the others. */
 type Settings = {
   kind: Kind;
   yaw: number;
@@ -93,7 +92,6 @@ const times = (n: number) => `×${Number(n.toFixed(2))}`;
 const clamp = (n: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, n));
 
-/* A view's parameters, in the order its controls list them. */
 const describe = (view: View) =>
   [
     degrees(view.yaw),
@@ -105,7 +103,6 @@ const describe = (view: View) =>
     ...(view.roll ? [degrees(view.roll)] : []),
   ].join(' · ');
 
-/* The isometric outline as a solid, at fixed angles and on an orbit. */
 export function ObjectViews() {
   const [settings, setSettings] = useState<Settings>(START);
   const [thickness, setThickness] = useState(LOCKUP.height);

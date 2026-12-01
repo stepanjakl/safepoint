@@ -1,9 +1,3 @@
-/*
-  Engine logic that sits under server/ because it keeps files as it goes
-  (decisions, drafts, proposals, writes), or runs as a job's workflow and its
-  steps. It is the engine's still: the tests that hold the engine to no
-  process and no source kind read these too.
-*/
 export const KEPT_ENGINE_SOURCES = [
   'server/jobs/draft.ts',
   'server/jobs/proposal.ts',

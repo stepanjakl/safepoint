@@ -8,8 +8,6 @@ import { caller, failure } from '../run.fixture';
 
 const PROCESS = brunchOrdersProcess.id;
 
-// The instructions procedures, called in process on a scratch database.
-
 describe('instructions router', () => {
   inScratchDatabase();
   beforeEach(() => vi.stubEnv('NODE_ENV', 'development'));

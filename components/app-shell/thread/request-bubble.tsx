@@ -28,10 +28,6 @@ const EMPTY_METRICS: RevealMetrics = {
   overflows: false,
 };
 
-/*
-  Counts rendered visual lines inside `inner` so the closed box always ends
-  in the gap below the last visible line rather than slicing glyphs in half.
-*/
 function measureLineMetrics(
   inner: HTMLElement,
   peekLines: number,
@@ -79,19 +75,12 @@ function measureLineMetrics(
   };
 }
 
-/*
-  What the operator asked for, as the one right-aligned box in the thread.
-  Long content fades cleanly at the bottom edge of the last visible line and
-  expands smoothly via a nested grid-template-rows transition.
-*/
 export function RequestBubble({
   label,
   peekLines = 5,
   children,
 }: {
-  // Optional context pill at the top of the bubble (e.g. "Note").
   label?: string;
-  // Visible lines before fading when collapsed.
   peekLines?: number;
   children: ReactNode;
 }) {
@@ -103,12 +92,6 @@ export function RequestBubble({
   const [ready, setReady] = useState(false);
   const [metrics, setMetrics] = useState<RevealMetrics>(EMPTY_METRICS);
 
-  // Measured once as it mounts, so the first frame is folded: the observer's
-  // answer lands a task later, after an open frame has been painted and the
-  // step around it has taken that height as its own. The observer then sees
-  // the text change. A bubble mounted unlaid -- a restoring thread is
-  // display: none -- measures nothing until it has a box, and folds only
-  // after that first real measure, so it does not collapse on screen.
   const [measured, setMeasured] = useState(false);
   useLayoutEffect(() => {
     const inner = innerRef.current;
@@ -131,7 +114,6 @@ export function RequestBubble({
     observer.observe(inner);
     return () => observer.disconnect();
   }, [peekLines]);
-  // Folds animate from the frame after the measure has been drawn.
   useEffect(() => {
     if (!measured || ready) return;
     const frame = requestAnimationFrame(() => setReady(true));

@@ -16,20 +16,13 @@ import { motionTime } from '@/lib/ui/motion-time';
 
 import type { ScriptedStage } from './brunch-direct';
 
-// A pane, declared as one, so what follows the surface reads the pane's face.
 const COLUMN =
   'ground-raised bg-surface-primary rounded-shell min-w-0 p-6 max-sm:p-4';
 const STEP_MS = 5200;
 const STAGE_HOLD_MS: Partial<Record<string, number>> = { starting: 2800 };
 const NO_FRAMES: NonNullable<ScriptedStage['frames']> = [];
-// After a stage's last recorded moment, before the player moves on.
 const AFTER_FRAMES_MS = 2400;
 
-/*
-  A person's part, played here: decisions are kept for the stage they were
-  made on, a check always passes (there is no rulebook), and writing moves the
-  player on to the write. Nothing reaches a server.
-*/
 function useScriptedActions(
   view: ModelRunView,
   onWrite?: () => void,
@@ -83,14 +76,12 @@ export function BrunchPlayer({
   const last = index === stages.length - 1;
   const running = playing && !last;
   useWorkingFavicon(running);
-  // The stage's moments play whenever it is shown, played or stepped to.
   const frames = scripted.frames ?? NO_FRAMES;
   const [frame, setFrame] = useState({ index, at: 0 });
   const at = frame.index === index ? frame.at : 0;
   useEffect(() => {
     const next = frames[at + 1];
     if (!next) return;
-    // At the pace it was recorded.
     const timer = setTimeout(
       () => setFrame({ index, at: at + 1 }),
       motionTime(next.t - (frames[at]?.t ?? 0)),

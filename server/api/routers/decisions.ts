@@ -13,16 +13,6 @@ import { runOrRefuse } from '@/server/storage/runs/runs';
 import { keptRunFields, keptRunProcedure, staleReply } from '../run-procedure';
 import { gatedProcedure, router } from '../trpc';
 
-/*
-  Server-only. A person's decisions on the records of a kept run's current
-  proposal (server/operations/record-decisions.ts), each kept as an event.
-  `current` gives each record's current decision; `record`, `recordMany`
-  and `withdraw` keep one, several at once (approving every ready record),
-  or take one back, and each answers what `current` would after. The
-  proposal is named by its own time (`proposedAt`), as the write names it.
-  A decision the record already has is not kept again.
-*/
-
 const KEY = z.string().min(1).max(80);
 const VALUES = z.record(z.string().max(80), z.number());
 const onProposal = { ...keptRunFields, proposedAt: z.string().max(40) };

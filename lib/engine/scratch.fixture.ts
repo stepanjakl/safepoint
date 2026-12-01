@@ -8,8 +8,6 @@ import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
 
 import type { Database } from '@/server/db/client';
 
-// Runs each test of the file in its own empty directory, so kept sets are
-// written there and never to the repository's fixtures.
 export function inScratchDirectory() {
   let scratch = '';
   beforeEach(() => {
@@ -23,17 +21,8 @@ export function inScratchDirectory() {
   return () => scratch;
 }
 
-// The committed migrations, wherever a test has moved the working directory.
 const MIGRATIONS = path.join(import.meta.dirname, '..', '..', 'drizzle');
 
-/*
-  Gives each test of the file an empty database, migrated: a PGlite in memory
-  that `database()` (server/db/client.ts) hands out for the test's duration.
-  The file migrates one database once and each test begins by emptying every
-  table and restarting its identities (about 10 ms), where creating and
-  migrating one takes 600 ms and copying a migrated one (PGlite's clone)
-  150 ms. Loaded only by the files that call this.
-*/
 export function inScratchDatabase() {
   let client: PGlite | null = null;
   let db: Database | null = null;
@@ -71,23 +60,13 @@ export function inScratchDatabase() {
   };
 }
 
-/*
-  Both of the above, for what keeps rows and still reads a file from the
-  working directory: the captured copy in fixtures/ is found in no scratch
-  directory, so a source with no kept read has nothing to fall back to.
-*/
 export function inScratchStorage() {
   return { directory: inScratchDirectory(), database: inScratchDatabase() };
 }
 
-// The rows of plain SQL. Its result's type depends on the driver, which
-// `Database` leaves open; both drivers answer with `rows`.
 export async function rowsOf<T>(db: Database, query: SQL): Promise<T[]> {
   return ((await db.execute(query)) as unknown as { rows: T[] }).rows;
 }
 
-// Waits for a check that work started in the background will come to pass.
-// Longer than `vi.waitFor`'s second, which a job keeping its progress in the
-// database can outlast while the whole suite runs; inside a test's own five.
 export const eventually = <T>(check: () => T | Promise<T>) =>
   vi.waitFor(check, { timeout: 4_000 });

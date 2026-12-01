@@ -17,23 +17,10 @@ import { inStep, instructionsOf, readOf, settle } from './in-step';
 import { standInsFor } from './stand-ins';
 import type { Outcome, ProposalRun } from './types';
 
-/*
-  Server-only. What the steps of a proposal do (proposal-steps.ts): find the
-  records left to answer, in batches; answer one batch; keep the whole; say
-  how it ended. Each is handed ids, reads what it works on where it is kept,
-  and may be done twice: a batch builds on the part already kept
-  (`answer_parts`) and asks only for the records it does not answer, and the
-  whole is kept once, at the instant the run chose for it
-  (server/storage/reads/proposals.ts).
-*/
-
 const STARTING = { step: '', error: null, running: true };
 
-// A thought arriving word by word is written now and then, not every word.
 const NOTE_EVERY_MS = 2000;
 
-// The rules the proposal was started on: the ones kept for the instructions
-// while they are still the same, or that accepted revision.
 async function setOf(
   run: ProposalRun,
   owner: DefinitionProcess,
@@ -105,7 +92,6 @@ export function answer(
   });
 }
 
-// The whole kept, proposed `at`; what it says of the records it answers.
 export function finish(run: ProposalRun, at: string): Promise<Outcome<string>> {
   return inStep(run, context(run), STARTING, async () => {
     const { owner, set, read } = await opened(run);

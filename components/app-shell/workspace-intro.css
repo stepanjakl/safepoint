@@ -1,5 +1,3 @@
-/* ── Workspace introduction ────────────────────────────────────────────── */
-
 @layer components {
   .workspace-intro {
     display: grid;

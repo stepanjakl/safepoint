@@ -10,8 +10,6 @@ import { saveSet } from '@/server/storage/rules/rulebooks';
 import { hashOf } from './fingerprint';
 import type { Definition, DefinitionSet, Example } from './types';
 
-// Kept sets written straight to the store, for tests that start from one.
-
 export const TEXT =
   'Start from the sales of the first two weekends. Order enough to cover them.';
 
@@ -52,11 +50,6 @@ export const definition = (
   ...more,
 });
 
-/*
-  Keeps a test's instructions as a version of the process, as publishing
-  would: a rulebook belongs to a kept version. Labelled by its hash, so it
-  meets no declared label; a declared text keeps its own.
-*/
 export async function keepText(text: string = TEXT, process = owner.id) {
   const db = await database();
   await ensureProcess(db, process);
@@ -93,7 +86,6 @@ export const keep = async (
   });
 };
 
-// Finding, on instructions kept first, as a run's always are.
 export const findKept: typeof findDefinitions = async (
   process,
   text,

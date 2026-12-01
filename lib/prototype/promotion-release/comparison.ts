@@ -1,4 +1,3 @@
-/** Compare valid timestamps by instant; invalid or missing values never match. */
 export function sameInstant(left: string | null, right: string | null) {
   if (left === null || right === null) return false;
   const a = Date.parse(left);
@@ -6,7 +5,6 @@ export function sameInstant(left: string | null, right: string | null) {
   return Number.isFinite(a) && Number.isFinite(b) && a === b;
 }
 
-/** Snapshots are JSON values. Object key order is not part of their meaning. */
 export function sameJsonValue(left: unknown, right: unknown): boolean {
   if (left === right) return true;
   if (Array.isArray(left) && Array.isArray(right))

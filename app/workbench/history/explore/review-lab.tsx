@@ -189,8 +189,6 @@ export function ReviewLabSetup({
   }, [activeRules, comparisonScenario, draftRules, proposal]);
 
   function askModel(stage: 'extract' | 'draft_rule') {
-    // The original asked a live model here (extracting claims from text,
-    // drafting a rule). That route is gone, so nothing in this copy can.
     onStatus(
       `${stage === 'extract' ? 'Claim extraction' : 'Rule drafting'} used a live model in the original and is not available here.`,
     );

@@ -4,11 +4,6 @@ import { SHEET_INPUTS } from '@/lib/processes/brunch-orders/data';
 
 import { ControlsGallery } from '../controls-gallery';
 
-/*
-  Every control in every interaction state at once, pinned
-  rather than hovered, so a face can be compared across its states without
-  reaching each one by hand. The visual baseline records this page too.
-*/
 export default function ControlsWorkbenchPage() {
   return (
     <main

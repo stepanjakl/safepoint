@@ -1,9 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/* Every structural edge is a ramp step, never white or black at a
-   percentage. Read as tokens rather than from a painted element because
-   several are cast outside their box, where no single element's computed
-   style holds them. */
 const OPAQUE_EDGE_TOKENS = [
   '--sp-raised-edge',
   '--sp-floating-edge',
@@ -73,8 +69,6 @@ test('the neutral family follows the preference contract', async ({ page }) => {
     )
     .toBe('clay');
 
-  /* A stored choice survives a reload; an invalid URL value falls through
-     to it -- including a palette name from the retired Tailwind neutrals. */
   await page.goto('/processes/brunch-orders');
   await waitForHome(page);
   await expect(html).toHaveAttribute('data-neutral', 'clay');
@@ -82,8 +76,6 @@ test('the neutral family follows the preference contract', async ({ page }) => {
   await waitForHome(page);
   await expect(html).toHaveAttribute('data-neutral', 'clay');
 
-  /* Graphite is the default and binds on :root, so it is the absence of the
-     attribute rather than a value of it. */
   await controls.getByRole('button', { name: 'Design controls' }).click();
   await controls.getByRole('button', { name: 'Reset defaults' }).click();
   await expect(html).not.toHaveAttribute('data-neutral');
@@ -123,17 +115,11 @@ test('every structural edge is opaque', async ({ page }) => {
   for (const token of OPAQUE_EDGE_TOKENS) {
     const value = await resolvedColour(page, token);
     const channels = value.match(/[\d.]+/g)?.map(Number) ?? [];
-    /* Transparent is allowed: it is where a face at step 0 has no lighter
-       step to lift it with. A partial alpha is what this refactor removed. */
     const alpha = value.includes('/') ? channels.at(-1)! : 1;
     expect(alpha === 0 || alpha === 1, `${token}: ${value}`).toBe(true);
   }
 });
 
-/* A surface-following role (hover, rules, fields, pills...) resolves against
-   the nearest ground-* above it, so a region painted with a pane, floating or
-   band face but no ground hands its content another surface's values. That is how the dialog
-   lost its pane-tuned rules; this catches the next one. */
 test('every painted pane or floating region hands its content its ground', async ({
   page,
 }) => {
@@ -156,8 +142,6 @@ test('every painted pane or floating region hands its content its ground', async
     await waitForHome(page);
     await arrive(page);
     const orphans = await page.evaluate(() => {
-      /* By the utility that paints the face, not by colour: another role can
-         land on the same step (a field on the canvas is the pane's colour). */
       const faces: [string, string][] = [
         ['bg-surface-primary', '.ground-raised, .surface-raised'],
         ['bg-surface-floating', '.ground-floating, .surface-floating'],
@@ -176,8 +160,6 @@ test('every painted pane or floating region hands its content its ground', async
           );
         }
       }
-      /* A band across a surface is a ground of its own: what sits on it,
-         a pill most of all, keeps its distance from the band. */
       for (const element of document.querySelectorAll('.bg-surface-band')) {
         if (!element.children.length || !element.getClientRects().length)
           continue;
@@ -202,8 +184,6 @@ test('the primary action keeps its ring under the pointer', async ({
   });
   await button.scrollIntoViewIfNeeded();
   await button.hover();
-  /* The ring stays apart from the face at both ends, with no highlight. Polled,
-     because control-face animates its stops there. */
   await expect
     .poll(() =>
       button.evaluate((element) => {
@@ -279,19 +259,13 @@ test('neutral switches follow their surface while selected switches keep their c
 });
 
 test('muted ink never paints on a selected surface', async ({ page }) => {
-  /* The palette leaves --sp-text-muted below AA on --sp-surface-selected in
-     light, which is safe only because every consumer of that fill swaps its
-     ink to primary in the same rule. */
   await page.goto('/processes/brunch-orders');
   await waitForHome(page);
-  // An open search paints its button with the selected fill.
   await page
     .getByRole('button', { name: 'Search processes', exact: true })
     .click();
   await page.mouse.move(900, 600);
   const result = await page.evaluate(() => {
-    /* The selected fill follows the surface it is inside, so it is resolved
-       in each element's own ground rather than once at the root. */
     const resolveIn = (context: Element, token: string) => {
       const probe = document.createElement('span');
       probe.style.color = `var(${token})`;
@@ -344,9 +318,6 @@ test('muted ink never paints on a selected surface', async ({ page }) => {
   expect(result.offenders).toEqual([]);
 });
 
-/* Coloured text and white labels, measured as the page resolves them. The
-   colour contracts in scripts/colours/colour-theme cover the neutral ramp only; these
-   are mixes of Radix steps, so they are read here rather than restated. */
 async function contrastOf(page: Page, pairs: [string, string][]) {
   return page.evaluate((list) => {
     const canvas = document.createElement('canvas').getContext('2d', {
@@ -379,7 +350,6 @@ async function contrastOf(page: Page, pairs: [string, string][]) {
 
 const ratio = (line: string) => {
   const value = Number(line.split(': ').at(-1));
-  // A value the page could not resolve reads as no contrast, never a pass.
   return Number.isFinite(value) ? value : 0;
 };
 
@@ -400,8 +370,6 @@ test('state text clears AA on every surface it can sit on', async ({
     '--sp-surface-floating',
     '--sp-surface-primary',
     '--sp-canvas',
-    /* A band across the pane: the runs list's head and version break, and a
-       table's group heads. */
     '--sp-primary-band',
     '--sp-surface-inset',
   ];
@@ -422,9 +390,6 @@ test('white labels hold their measured floor on the coloured faces', async ({
 }) => {
   await page.goto('/processes/brunch-orders');
   await waitForHome(page);
-  /* The primary button's top stops sit right at about 3:1, so they are not held
-     here. Its bottom stops, the flat Save-order face and its hover hold the
-     non-text floor. */
   const measured = await contrastOf(page, [
     ['white', '--sp-button-primary-face-bottom'],
     ['white', '--sp-button-primary-face-bottom-hover'],

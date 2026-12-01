@@ -18,9 +18,6 @@ import {
 } from '../kept-run.fixture';
 import { caller, failure } from '../run.fixture';
 
-// Decisions on a kept run's proposal, through the procedures, on a scratch
-// database and directory. The read is the captured one; no model is asked.
-
 vi.mock('@/server/storage/reads/run-reads', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/server/storage/reads/run-reads')
@@ -121,7 +118,6 @@ describe('decisions router', () => {
       message:
         'SD-01 cannot be approved: Whole cases fails. Change it to values that pass, or reject it.',
     });
-    // The rule the write applies, in its words.
     for (const order of [-6, 1.5])
       expect(
         await decide({ key: 'EG-06', kind: 'change', values: { order } }),
@@ -139,14 +135,12 @@ describe('decisions router', () => {
       code: 'BAD_REQUEST',
       message: 'EG-06 cannot set x: this proposal sets order.',
     });
-    // Nothing was kept of any of them.
     expect(await events()).toEqual([]);
   });
 
   it('refuses a change to values a blocking check stops', async () => {
     const { on } = await arranged();
     const read = { ...capturedRead(), id: 'live' };
-    // The first order of EG-06 the accepted rules block.
     const order = [1, 2, 3, 5, 7, 11, 13].find(
       (n) =>
         checkProposal(owner, rulesSet, read, 'EG-06', { order: n }).verdict ===
@@ -188,7 +182,6 @@ describe('decisions router', () => {
         }),
       ),
     ).toEqual({ code: 'CONFLICT', message: EARLIER });
-    // The new proposal has no decisions; the one made before stays on the old.
     expect(await caller().decisions.current(run)).toMatchObject({
       proposal: { at: LATER },
       decisions: {},
@@ -219,7 +212,6 @@ describe('decisions router', () => {
       ],
     });
     if (got.kind !== 'decisions') throw new Error('Expected decisions.');
-    // In the proposal's own order, whatever order they were sent in.
     expect(Object.keys(got.decisions)).toEqual(['EG-06', 'CT-250', 'SD-01']);
     expect(
       await failure(
@@ -246,7 +238,6 @@ describe('decisions router', () => {
     expect(
       await caller().decisions.withdraw({ ...on, key: 'EG-06' }),
     ).toMatchObject({ decisions: {} });
-    // Withdrawing nothing keeps nothing.
     await caller().decisions.withdraw({ ...on, key: 'EG-06' });
     expect((await events()).map((e) => e.kind)).toEqual([
       'approve',
@@ -280,7 +271,6 @@ describe('decisions router', () => {
       ['EG-06', 'approve'],
       ['CT-250', 'reject'],
     ]);
-    // A different decision on the same record is a new event.
     await caller().decisions.record({
       ...on,
       decision: { key: 'EG-06', kind: 'change', values: { order: 24 } },

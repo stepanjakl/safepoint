@@ -18,9 +18,6 @@
     --data-table-border: var(--edge-rule);
     border: var(--data-table-border) solid var(--sp-raised-ring);
   }
-
-  /* Clipping the card itself would clip its retina ring on the ring's own
-     curve, antialiasing its outer pixel twice; the content clips here instead. */
   .data-table-clip {
     overflow: clip;
     border-radius: calc(var(--radius-shell) - var(--data-table-border));

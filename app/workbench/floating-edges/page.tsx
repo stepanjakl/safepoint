@@ -1,15 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { TooltipArrowShape } from '@/components/ui/tooltip';
 
-/*
-  A popover's and a tooltip's edge five ways at 2x: as they shipped, with the
-  soft rows inside drawn opaque as the pane's are, and with the dark outline
-  outside them at whole device pixels or with a soft row of its own. The app
-  draws the fifth; the others
-  are scoped to this page (floating-edges.css). The outline shows only in
-  dark.
-*/
-
 const OPTIONS = [
   {
     id: 'now',

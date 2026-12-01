@@ -62,12 +62,8 @@ import type { AppRouter } from '@/server/api/root';
 import { ModelLimits } from './model-limits';
 import { StaleRules } from './stale-rules';
 
-// `current` is the accepted rulebook now, which a run pinned to an earlier
-// one can move to.
 type CalculateAnswer = inferRouterOutputs<AppRouter>['calculate']['get'];
 
-// How far Calculate has got, for the step's mark: the rulebook it ran on and
-// how many values the model's cross-check agreed with.
 export type CalculateProgress = {
   fingerprint: string;
   agreed: number;
@@ -85,8 +81,6 @@ const progressOf = (
   checked: check !== null,
 });
 
-// Which cross-checks this browser has seen arrive, so a reload does not
-// replay them.
 const REVEALED_KEY = 'safepoint.calculate-revealed.v1';
 function seenReveal(key: string): boolean {
   try {
@@ -102,19 +96,9 @@ function markRevealed(key: string) {
       .filter((entry) => entry && entry !== key)
       .slice(-19);
     localStorage.setItem(REVEALED_KEY, [...kept, key].join('\n'));
-  } catch {
-    // Without storage the marks arrive on every visit; nothing breaks.
-  }
+  } catch {}
 }
 
-/*
-  Calculate: every value the accepted rulebook defines, worked out by code for
-  every record of the run's read. These are the values later steps use. The
-  model can cross-check them, working them out on its own from the
-  instructions and the data without the formulas; where it differs, the
-  formula or the model has read the instructions another way, and a person
-  looks before anything is proposed.
-*/
 export function CalculateStep({
   text,
   readId,
@@ -130,10 +114,8 @@ export function CalculateStep({
 }: {
   text: string;
   readId: string;
-  // The rulebook the run last calculated on, if any.
   calculatedOn: string | null;
   runId?: string;
-  // The run keeps a rulebook of its own, so its rules are found by the run.
   ownRulebook?: boolean;
   modelPlan?: ModelPlan | null;
   onProgress: (progress: CalculateProgress) => void;
@@ -149,12 +131,7 @@ export function CalculateStep({
   useEffect(() => {
     report.current = onProgress;
   });
-  // The rulebook this run calculates on: the one it first used, kept as it
-  // was, until the person moves it to the current one.
   const [pin, setPin] = useState(calculatedOn);
-  // Asked afresh each time the step opens: the accepted rules may have
-  // changed since, and a cross-check lands in this same answer. The last
-  // answer is kept and shown meanwhile, so a run opened again shows at once.
   const worked = trpc.calculate.get.queryOptions(
     {
       text,
@@ -178,7 +155,6 @@ export function CalculateStep({
     if (answer?.kind === 'calculation')
       report.current(progressOf(answer.calculation, answer.check));
   }, [answer]);
-  // A mock asks nothing: what it was given is all it will hold.
   useStepReady(mock || settledOnce(calculated), onReadyChange);
   const [model, setModel] = useState<DraftingModel>(DRAFTING_MODELS[0]!);
   const quotaModel = modelPlan
@@ -191,7 +167,6 @@ export function CalculateStep({
   const current = answer?.kind === 'calculation' ? answer : null;
   if (current && current !== last) setLast(current);
   const shown = current ?? last;
-  // Not a refresh behind values already shown (see rules-step's `busy`).
   const busy =
     (calculated.isFetching && !calculated.isRefetching) || cross.isPending;
   const working = useLoader(busy);
@@ -199,7 +174,6 @@ export function CalculateStep({
     cross.reset();
     setPin(null);
   };
-  // A cross-check restored with the thread already has its marks in place.
   const revealKey = shown?.check
     ? `${shown.check.fingerprint}:${shown.check.at}`
     : null;
@@ -216,7 +190,6 @@ export function CalculateStep({
   useEffect(() => {
     if (revealKey) markRevealed(revealKey);
   }, [revealKey]);
-  // The records whose values the model worked out otherwise.
   const differing = new Set(
     shown?.check
       ? Object.entries(shown.check.cells)
@@ -262,8 +235,6 @@ export function CalculateStep({
             </div>
           ) : null}
           {debug ? (
-            /* Scaffolding for trying the step, as the read's and the rules'
-                setups are. */
             <section
               aria-label="Cross-check setup"
               className="trial-setup rounded-shell grid gap-3 p-4"
@@ -351,8 +322,6 @@ export function CalculateStep({
 
 type Showing = 'all' | 'differ';
 
-// What the model's cross-check came to, announced as it arrives, and which
-// records the table shows.
 function CrossCheckResult({
   check,
   busy,
@@ -441,8 +410,6 @@ function CrossCheckResult({
   );
 }
 
-// One row per record, one column per value; a record opens to show how each
-// of its values was worked out.
 function ValuesTable({
   calculation,
   check,
@@ -451,9 +418,7 @@ function ValuesTable({
 }: {
   calculation: Calculation;
   check: CrossCheck | null;
-  // Whether the cross-check's marks arrive value by value, or are just there.
   reveal: boolean;
-  // Only these records, where the person asked for those that differ.
   only: Set<string> | null;
 }) {
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -470,8 +435,6 @@ function ValuesTable({
     : calculation.rows;
   return (
     <DataTable>
-      {/* Scrolls across only: a fold's clip margin under the last row would
-          otherwise make it scroll a few pixels down. */}
       <div className="min-w-0 overflow-x-auto overflow-y-hidden">
         <table className={cx('calc-table', DATA_TABLE_BODY)}>
           <caption className="sr-only">
@@ -578,7 +541,6 @@ function ValuesTable({
                             value={cell.value}
                             cross={cross}
                             reveal={reveal}
-                            // Its turn in reading order, of how many.
                             order={[
                               rowIndex * calculations.length +
                                 calculations.indexOf(c),
@@ -589,7 +551,6 @@ function ValuesTable({
                       );
                     })}
                   </tr>
-                  {/* Always there, folded shut, and ruled off from the next record. */}
                   <tr>
                     <td colSpan={calculations.length + 2} className="p-0">
                       <Fold
@@ -650,12 +611,6 @@ function ValuesTable({
   );
 }
 
-/*
-  One value: the engine's, plain until the model has cross-checked it, then
-  on a pill in the tone of their match with its mark -- and, where they
-  differ, the model's own number. The model's working is on the pill's
-  tooltip.
-*/
 function CheckedValue({
   value,
   cross,

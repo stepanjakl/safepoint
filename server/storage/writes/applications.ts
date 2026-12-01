@@ -53,22 +53,6 @@ import { readProcessOf } from '@/server/storage/reads/run-reads';
 import { lockRunKey, type RunKey } from '@/server/storage/run-key';
 import { parseStored } from '@/server/storage/stored';
 
-/*
-  Server-only. What a write to a process's output leaves kept, by read and
-  rulebook, in the `applications` table: the record of each write, made
-  before the write and settled by reading the block back, and the write and
-  its undo themselves. Each record is a row; the latest of a run key is the
-  one in force. What a write would do, and whether it landed, is
-  lib/engine/apply.ts.
-
-  Safe across server instances without a lock held over the sheet
-  (docs/engineering/DATABASE.md, "One standing write, settled once"): the
-  pending row is the claim, at most one standing per run key; a write or an
-  undo in flight holds a lease on its row, renewed while it works, and no one
-  else settles a row whose lease is live, so a block not yet written is never
-  taken for a write that failed.
-*/
-
 const keyOf = (
   owner: DefinitionProcess,
   readId: string,
@@ -77,8 +61,6 @@ const keyOf = (
 
 const iso = (at: Date | null) => (at ? at.toISOString() : null);
 
-// What a record holds, as its schema lists it, from its fields: what a row
-// keeps of it, and what reads back from one.
 export const recordFields = (a: {
   [key: string]: unknown;
   proposedAt: string;
@@ -110,8 +92,6 @@ export const recordFields = (a: {
   ...(a.undoStartedAt === undefined ? {} : { undoStartedAt: a.undoStartedAt }),
 });
 
-// A row as the record it is, read through the record's schema: one that
-// does not fit is reported, naming its run.
 export function recordOf(key: RunKey, row: Row): Application {
   return parseStored(
     recordFields({
@@ -145,11 +125,6 @@ const latest = async (db: Database, key: RunKey) =>
 const undoMarked = (record: Application) =>
   record.undoStartedAt !== undefined && isStanding(record);
 
-/*
-  The latest write of a run's proposal, whatever came of it. Given the sheet,
-  one that was cut short (pending, or an undo begun) is settled first by
-  reading its block back; without it, it is shown as it was kept.
-*/
 export async function keptApplication(
   owner: DefinitionProcess,
   readId: string,
@@ -164,9 +139,6 @@ export async function keptApplication(
   return kept?.record ?? null;
 }
 
-// The latest write of any run, for a page's summary: read from columns
-// only, so a record whose bodies no longer fit still shows here, and is
-// reported where it is acted on.
 export async function lastWrite(
   owner: DefinitionProcess,
 ): Promise<LastWrite | null> {
@@ -175,21 +147,12 @@ export async function lastWrite(
   return {
     at: row.writtenAt.toISOString(),
     tab: row.resource,
-    // One of the closed set: the table's check holds it.
     status: row.status as Application['status'],
     undoneAt: iso(row.undoneAt),
     cells: Array.isArray(row.changes) ? row.changes.length : 0,
   };
 }
 
-/*
-  A record kept before the sheet was changed, whose write or undo is no
-  longer in flight, is settled from what the block holds now: a write by
-  whether it landed, an undo by whether the block is back as before. Left as
-  it is when the block cannot be read, so nothing is guessed, and while its
-  lease is live, since its block may not be written yet. Of two callers
-  settling one record, one changes the row; the other reads it again.
-*/
 async function settled(
   db: Database,
   owner: DefinitionProcess,
@@ -214,7 +177,6 @@ async function settled(
       kept.id,
       {
         status,
-        // What the write was told, where it was kept, says more than these.
         error:
           status === 'verified'
             ? null
@@ -234,18 +196,13 @@ async function settled(
         { undoneAt: new Date().toISOString() },
         null,
       );
-    // The undo never landed: the write stands as it did.
     else if (cells && sameBlock(record.after, cells))
       await settleUndo(db, kept.id, 'cleared', null);
     else return kept;
   }
-  // Settled here, or by whoever was first: the row says which.
   return latest(db, key);
 }
 
-// Renews a lease every HEARTBEAT_MS until stopped, on a timer of its own,
-// so a slow call to the sheet cannot let it lapse; a failed renewal is
-// tried again at the next tick.
 function heartbeat(db: Database, id: number, holder: string) {
   const timer = setInterval(() => {
     void renewLease(db, id, holder).catch(() => undefined);
@@ -254,12 +211,9 @@ function heartbeat(db: Database, id: number, holder: string) {
   return () => clearInterval(timer);
 }
 
-// Before each change to the sheet: a call that no longer holds its row
-// (another settled it once its lease lapsed) changes nothing.
 const stillHeld = (db: Database, id: number, holder: string) =>
   renewLease(db, id, holder);
 
-// The proposal row a write applies, by the proposal's own time.
 async function proposalIdOf(
   db: Database,
   key: RunKey,
@@ -280,8 +234,6 @@ async function proposalIdOf(
   return row.id;
 }
 
-// What stands in the way of another write: one in flight, one not read back,
-// one being undone, or one written.
 function inTheWay(owner: DefinitionProcess, kept: Kept | null): string | null {
   if (!kept) return null;
   const { record } = kept;
@@ -293,8 +245,6 @@ function inTheWay(owner: DefinitionProcess, kept: Kept | null): string | null {
   return `This run has already written to the ${output!.tab} ${sourceOf(owner.subject.data).resource.singular}. Undo that first to write again.`;
 }
 
-// What a write through a kept run says when a decision was made after it
-// read the decisions and before it claimed the write: nothing is written.
 export const DECIDED_SINCE =
   'A decision was changed while this write was being prepared. Look at the decisions again and write.';
 
@@ -302,14 +252,6 @@ export type WriteOutcome =
   | { kind: 'written'; application: Application }
   | { kind: 'refused'; prepared: Prepared };
 
-/*
-  Writes the decisions, reads the block back to confirm, and keeps the record.
-  The record is kept first, as pending, with the cells as they were, so a
-  process that stops part way leaves what is needed to settle it and undo it:
-  a retry would read the written cells as "before". A write that failed is
-  kept too; if its cells are untouched it does not stand in the way of trying
-  again.
-*/
 export async function applyDecisions(
   owner: DefinitionProcess,
   set: DefinitionSet,
@@ -319,15 +261,10 @@ export async function applyDecisions(
   decisions: Record<string, DecisionMade>,
   acknowledged: string[],
   sheet: OutputSheet,
-  // The kept run whose decisions these are, read from the server: the row
-  // names it, and the claim is made only if `unchanged` says they are still
-  // the run's decisions, under the run key's lock that a decision holds too
-  // (decisions.ts), so a decision cannot land between the two unseen.
   through?: {
     runId: string;
     unchanged: (db: Database) => Promise<boolean>;
   },
-  // The header each field is written under, where not its id.
   headers: Record<string, string> = {},
 ): Promise<WriteOutcome> {
   owner = profiledFor(owner, set);
@@ -372,9 +309,6 @@ export async function applyDecisions(
   const proposalId = await proposalIdOf(db, key, proposal);
   await ensureProcess(db, owner.id);
   const holder = randomUUID();
-  // Kept before anything is written: if it cannot be, nothing is. Refused
-  // while another write of the run stands, which another caller made since
-  // this one looked.
   const row = {
     key,
     readProcess: readProcessOf(owner),
@@ -422,8 +356,6 @@ export async function applyDecisions(
     try {
       back = await sheet.readTab(output.tab);
     } catch {
-      // Unread, it stays pending, to be settled when it can be read; what the
-      // write was told is kept for then.
       const unread: Application = { ...pending, error };
       if (!(await leavePending(db, id, error, holder)))
         return await lost(db, owner, key, id, null);
@@ -440,19 +372,10 @@ export async function applyDecisions(
     return await lost(db, owner, key, id, application);
   } finally {
     stop();
-    // Given back however it ended, so a record left pending is settled at
-    // the next look rather than after the lease runs out.
     await releaseLease(db, id, holder).catch(() => undefined);
   }
 }
 
-/*
-  A write whose row was settled by someone else while it worked, which only
-  happens once its lease lapsed: what the row says stands, and is what is
-  answered. One settled as failed whose write then landed after all is kept
-  again as what it read back, so the cells it replaced are not lost to undo,
-  unless another write of the run has begun since, which is said.
-*/
 async function lost(
   db: Database,
   owner: DefinitionProcess,
@@ -493,13 +416,6 @@ export type UndoOutcome =
   | { kind: 'undone'; application: Application }
   | { kind: 'refused'; problem: string };
 
-/*
-  Puts the block back, only while it still holds exactly what was written.
-  The undo is marked on the record before the block is written, so one cut
-  short is finished or cleared by reading the block back, never repeated
-  over what came after it; the mark is the claim, so of two undos at once
-  only one writes.
-*/
 export async function undoApplication(
   owner: DefinitionProcess,
   readId: string,
@@ -510,15 +426,12 @@ export async function undoApplication(
   const key = keyOf(owner, readId, fingerprint);
   const found = await latest(db, key);
   let kept = await settled(db, owner, key, sheet);
-  // An undo cut short, now found finished.
   if (
     kept &&
     found?.record.status !== 'undone' &&
     kept.record.status === 'undone'
   )
     return { kind: 'undone', application: kept.record };
-  // A mark left by an undo whose block could not be read just now: read
-  // again, and refused as unconfirmed if it still cannot be settled.
   if (kept && !kept.live && undoMarked(kept.record)) {
     await sheet.readTab(kept.record.tab);
     kept = await settled(db, owner, key, sheet);
@@ -572,7 +485,6 @@ export async function undoApplication(
       (await undoneUnmarked(db, id, application.undoneAt!))
     )
       return { kind: 'undone', application };
-    // Someone else finished it first: the row says how.
     const now = recordOf(key, (await rowById(db, id))!);
     return now.status === 'undone'
       ? { kind: 'undone', application: now }
@@ -586,7 +498,6 @@ export async function undoApplication(
   }
 }
 
-// Why the latest record cannot be undone now, if it cannot.
 function undoRefusal(
   owner: DefinitionProcess,
   kept: Kept | null,

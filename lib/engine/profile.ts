@@ -10,21 +10,6 @@ import type {
   ProfileColumn,
 } from './types';
 
-/*
-  A data profile: what the engine knows of a source's columns, proposed once
-  from a read (`profileOf`), confirmed by a person, then fixed. A read is held
-  to it (records.ts) instead of being typed again from its own values, so one
-  decimal or one blank column in a week's data cannot change what an accepted
-  formula type-checks against.
-
-  Every change returns a new profile with a new id, and with `confirmedAt`
-  cleared: a changed profile is under review until a person confirms it again.
-  The confirmed one it came from stays kept as it was (server/storage/rules/rulebooks.ts), so a
-  rulebook drafted on it reads exactly what it was drafted on.
-*/
-
-// A column's declared type: by its path, `<lookup as>.<column>` for a lookup's,
-// before its header alone, which a column of that name in any resource shares.
 export const declaredType = (
   data: DataShape,
   header: string,
@@ -34,8 +19,6 @@ export const declaredType = (
 const blank = (raw: unknown) => raw === undefined || raw === null || raw === '';
 const words = (name: string) => name.replaceAll('_', ' ');
 
-// What a column's cells say it is, as little as they all bear out. Only real
-// checkboxes are yes/no: "yes" typed as text stays text unless declared.
 function inferred(cells: unknown[]): FieldType | null {
   if (!cells.length) return null;
   const all = (type: FieldType) =>
@@ -51,13 +34,6 @@ const withId = (profile: Omit<DataProfile, 'id'>): DataProfile => ({
   ...profile,
 });
 
-/*
-  The profile a read suggests: one column per header of the record tabs, by
-  name, and of each lookup's tab, as `<as>.<column>`, typed as the process
-  declares or else from every non-blank cell. Rows without a key are not
-  records, so they are not read. Assumes a read that fits the declaration: a
-  missing tab adds no columns.
-*/
 export function profileOf(read: KeptRead, data: DataShape): DataProfile {
   const seen = new Map<
     string,
@@ -102,12 +78,6 @@ export function profileOf(read: KeptRead, data: DataShape): DataProfile {
   return withId({ readId: read.id, confirmedAt: null, columns });
 }
 
-/*
-  The CEL type a column of this type is read as: whole numbers and money (in
-  whole minor units, as `interpretCell` gives it) stay exact as ints, a
-  weekday is 1 to 7 and a time minutes after midnight, a date its instant in
-  milliseconds; any other number is a double.
-*/
 export function celTypeOf(
   type: FieldType,
 ): 'int' | 'double' | 'bool' | 'string' {
@@ -142,7 +112,6 @@ export const confirmProfile = (
   });
 };
 
-// One column changed, the rest as they were; unchanged, the same profile.
 function changed(
   profile: DataProfile,
   column: string,
@@ -159,7 +128,6 @@ function changed(
   });
 }
 
-// A declared type is the process's: changing it is a change to its code.
 export const setColumnType = (
   profile: DataProfile,
   column: string,
@@ -191,12 +159,6 @@ export const setColumnBlank = (
   blank: ProfileColumn['blank'],
 ) => changed(profile, column, (entry) => ({ ...entry, blank }));
 
-/*
-  The process with its data read against this profile, or without one for
-  null. The same object for the same process and profile, since records are
-  built once per data shape (records.ts) and every call site reads
-  `owner.subject.data`.
-*/
 const baseOf = new WeakMap<DefinitionProcess, DefinitionProcess>();
 const profiled = new WeakMap<
   DefinitionProcess,
@@ -226,11 +188,6 @@ export function withProfile(
   return made;
 }
 
-/*
-  The process as this set reads its data: on the profile it names, or on none
-  when it names none. A set naming a profile the process was not given is an
-  error, never read on other types in silence; `ownerFor` loads it.
-*/
 export function profiledFor(
   owner: DefinitionProcess,
   set: DefinitionSet,

@@ -1,6 +1,5 @@
 'use client';
 
-// Deep import: Blode's barrel is the whole icon library.
 import Robot from 'blode-icons-react/icons/cute-robot';
 import { cx } from '@/lib/ui/cx';
 import { Button, type Slant } from '@/components/ui/button';
@@ -24,8 +23,6 @@ export function Assistant({
       aria-controls={id}
       aria-keyshortcuts="Meta+I Control+I"
       onPress={toggle}
-      // Open, it wears the assistant's own face (assistant.css), which also
-      // inks the icon and label: the button's text utility would outrank it.
       className={cx('assistant-button', compact ? 'shell:px-5' : 'px-5')}
     >
       <Robot
@@ -37,8 +34,6 @@ export function Assistant({
           compact ? 'shell:-translate-y-px' : '-translate-y-px',
         )}
       />
-      {/* The word goes at phone width, where the row has already given its
-            controls up to the name and the notch should stay narrow. */}
       <span
         className={cx(
           'assistant-button-label',

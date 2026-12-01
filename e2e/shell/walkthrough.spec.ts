@@ -97,7 +97,6 @@ test('the hint preserves focus and advances through keyboard activation', async 
   const back = page.getByRole('button', { name: 'Back to workspace menu' });
   await expect(back).toBeFocused();
   await expect(hint).toHaveAttribute('data-walkthrough-step', 'pick-process');
-  // Returning to the workspace menu without leaving /workspace does not restart step 1.
   await back.click();
   await expect(processes).toBeFocused();
   await expect(hint).toHaveCount(0);
@@ -160,17 +159,14 @@ test('the legacy walkthrough runs across all four steps and restarts on /workspa
   await page.addInitScript(() =>
     localStorage.setItem('safepoint.walkthrough.v1', 'legacy'),
   );
-  // Landing directly on a process route never starts the walkthrough.
   await page.goto('/processes/brunch-orders-direct');
   const hint = page.locator('.walkthrough-hint');
   await expect(hint).toHaveCount(0);
 
-  // Visiting /workspace starts at step 1.
   await page.goto('/workspace');
   await expect(hint).toHaveAttribute('data-walkthrough-step', 'open-processes');
   await page.getByRole('button', { name: /^Processes/ }).click();
 
-  // Step 2: non-deterministic process is first and targeted by the hint.
   await expect(hint).toHaveAttribute('data-walkthrough-step', 'pick-process');
   const firstProcess = page.locator('a.process-menu-link').first();
   await expect(firstProcess).toHaveAttribute(
@@ -180,7 +176,6 @@ test('the legacy walkthrough runs across all four steps and restarts on /workspa
   await expect(firstProcess).toHaveAccessibleDescription(/inspect its runs/);
   await firstProcess.click();
 
-  // Step 3: start a run, with a true pill cutout matching the button box.
   await expect(page).toHaveURL(/\/processes\/brunch-orders-direct$/);
   await expect(hint).toHaveAttribute('data-walkthrough-step', 'start-run');
   await expect
@@ -218,13 +213,11 @@ test('the legacy walkthrough runs across all four steps and restarts on /workspa
     .toBe(true);
   await page.getByRole('button', { name: 'Start run with a note' }).click();
   await expect(hint).toHaveCount(0);
-  // Closing the popover keeps step 3 completed rather than reopening it.
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(hint).toHaveCount(0);
   await page.getByRole('button', { name: 'Start run with a note' }).click();
   await page.getByRole('button', { name: 'Start mock run' }).click();
 
-  // Step 4: review and decide shows during the mock run once proposals arrive.
   const stageSelect = page.getByRole('combobox', { name: 'Mock run stage' });
   const reviewValue = await stageSelect
     .locator('option', { hasText: /Awaiting review/i })
@@ -236,7 +229,6 @@ test('the legacy walkthrough runs across all four steps and restarts on /workspa
     'data-walkthrough-step',
     'review-proposal',
   );
-  // Step 4's cutout matches the filter track on all sides, and tooltip + arrow track scroll.
   await expect
     .poll(async () =>
       page.evaluate(() => {
@@ -280,7 +272,6 @@ test('the legacy walkthrough runs across all four steps and restarts on /workspa
   await page.getByRole('button', { name: /Approve all/ }).click();
   await expect(hint).toHaveCount(0);
 
-  // Returning to /workspace after finishing starts the walkthrough again.
   await page.getByRole('button', { name: 'Back to workspace menu' }).click();
   await expect(page).toHaveURL(/\/workspace$/);
   await expect(hint).toHaveAttribute('data-walkthrough-step', 'open-processes');
@@ -293,15 +284,12 @@ test('clicking outside hides the current step without cancelling later steps', a
   const hint = page.locator('.walkthrough-hint');
   await expect(hint).toHaveAttribute('data-walkthrough-step', 'open-processes');
 
-  // Clicking outside step 1 hides it immediately.
   await page.locator('main').click();
   await expect(hint).toHaveCount(0);
 
-  // Opening Processes still reveals step 2.
   await page.getByRole('button', { name: /^Processes/ }).click();
   await expect(hint).toHaveAttribute('data-walkthrough-step', 'pick-process');
 
-  // Clicking outside step 2 hides it without cancelling step 3.
   await page.locator('main').click();
   await expect(hint).toHaveCount(0);
   await page
@@ -309,7 +297,6 @@ test('clicking outside hides the current step without cancelling later steps', a
     .click();
   await expect(hint).toHaveAttribute('data-walkthrough-step', 'start-run');
 
-  // Clicking outside step 3 hides it immediately.
   await page.locator('main').click();
   await expect(hint).toHaveCount(0);
 });
@@ -323,7 +310,6 @@ test('dismissing any step completes the whole walkthrough until returning to /wo
   await page.getByRole('button', { name: /^Processes/ }).click();
   await expect(hint).toHaveAttribute('data-walkthrough-step', 'pick-process');
 
-  // Dismiss step 2: later steps must not appear on the process page.
   await page.keyboard.press('Escape');
   await expect(hint).toHaveCount(0);
   await page
@@ -332,7 +318,6 @@ test('dismissing any step completes the whole walkthrough until returning to /wo
   await expect(page).toHaveURL(/\/processes\/brunch-orders-direct$/);
   await expect(hint).toHaveCount(0);
 
-  // Returning to /workspace restarts the walkthrough from step 1.
   await page.getByRole('button', { name: 'Back to workspace menu' }).click();
   await expect(page).toHaveURL(/\/workspace$/);
   await expect(hint).toHaveAttribute('data-walkthrough-step', 'open-processes');
@@ -354,7 +339,6 @@ test('Escape and the dismiss control close the hint without trapping focus', asy
   const dismiss = page.getByRole('button', {
     name: 'Dismiss walkthrough hint',
   });
-  // The non-modal portal participates in the document's natural tab order.
   for (let step = 0; step < 12; step++) {
     await page.keyboard.press('Tab');
     if (await dismiss.evaluate((button) => button === document.activeElement))
@@ -388,7 +372,6 @@ test('the pointer fits narrow layouts and follows resizing in both themes', asyn
     await page.reload();
     await expect(hint).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
-    // A phone keeps the menu in a drawer: the hint follows it there.
     await page.getByRole('button', { name: 'Menu' }).click();
     await expect(hint).toHaveAttribute('data-placement', 'bottom');
     await expect

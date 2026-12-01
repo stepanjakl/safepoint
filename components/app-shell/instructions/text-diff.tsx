@@ -4,16 +4,6 @@ import { useMemo } from 'react';
 import { cx } from '@/lib/ui/cx';
 import { diffText } from '@/lib/shell/instruction-diff';
 
-/*
-  A change to the instructions, read in the text's own face and measure. A
-  paragraph put in or taken out keeps its tint and sign; a rewritten one is one
-  paragraph, with the words taken out struck and the words put in underlined,
-  so a one-clause edit reads as that clause rather than as the whole paragraph
-  twice.
-
-  Colour is never the only signal: the sign carries it too, and each changed
-  paragraph and word says what happened to it for a screen reader.
-*/
 const KINDS = {
   same: { sign: '', said: '', row: 'text-muted', ink: '' },
   changed: { sign: '±', said: 'Changed: ', row: '', ink: 'text-muted' },
@@ -38,7 +28,6 @@ export function TextDiff({
 }: {
   before: string;
   after: string;
-  // Names the list, as "Changes from v3".
   label: string;
 }) {
   const paragraphs = useMemo(() => {

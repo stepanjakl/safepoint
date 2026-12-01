@@ -1,10 +1,5 @@
 import type { ReactNode } from 'react';
 
-/*
-  The note every History page opens with: what the page was, when it was made
-  (from the commit that added it), and that it is kept as it was rather than
-  maintained. `children` adds anything particular to the page.
-*/
 export function HistoryNote({
   made,
   children,

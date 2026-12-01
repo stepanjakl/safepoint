@@ -6,30 +6,19 @@ import path from 'node:path';
 
 import type { z } from 'zod';
 
-/*
-  Server-only. The one place a file the server keeps is read or written: kept
-  JSON is read through a schema, so a broken file is reported rather than
-  half-read or taken for "nothing kept", and written whole beside itself then
-  renamed over, so a reader never sees half of one.
-*/
-
 export class StoredFileError extends Error {}
 
 export type ReadOptions = {
-  // For a file that is only a convenience: one that cannot be read or does not
-  // fit counts as not kept, rather than being reported.
   unreadableIsMissing?: boolean;
 };
 
 export type WriteOptions = {
-  // One line, with no newline after it, for a file nobody reads by eye.
   compact?: boolean;
 };
 
 const isMissing = (error: unknown) =>
   (error as NodeJS.ErrnoException).code === 'ENOENT';
 
-// The kept value; null when there is no such file.
 export async function readKept<T>(
   file: string,
   schema: z.ZodType<T>,
@@ -50,7 +39,6 @@ export async function readKept<T>(
   }
 }
 
-// For state that is needed where nothing can wait, as a module starts.
 export function readKeptSync<T>(
   file: string,
   schema: z.ZodType<T>,
@@ -72,7 +60,6 @@ export function readKeptSync<T>(
 }
 
 function parseKept<T>(raw: string, file: string, schema: z.ZodType<T>): T {
-  // Read when called, so a test can work in a scratch directory.
   const where = path.relative(process.cwd(), file);
   let json: unknown;
   try {
@@ -91,7 +78,6 @@ function parseKept<T>(raw: string, file: string, schema: z.ZodType<T>): T {
   return parsed.data;
 }
 
-// Writes calls make in the same instant must not share a temporary file.
 let writes = 0;
 
 export async function writeKept(

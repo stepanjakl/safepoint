@@ -3,11 +3,6 @@ import Link from 'next/link';
 import { DraftProgress } from './draft-progress';
 import { sampleDraft } from './sample';
 
-/*
-  Ways to show a rulebook being drafted, each drawn with the
-  real card on the frozen rulebook the browser tests use, and all moved through
-  one scripted draft. Everything is simulated here: no model, no route, no file.
-*/
 export default function DraftProgressWorkbenchPage() {
   const { set, names } = sampleDraft();
 

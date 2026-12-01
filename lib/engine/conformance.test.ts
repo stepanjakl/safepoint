@@ -136,16 +136,6 @@ import {
 } from './types';
 import { workingOf } from './working';
 
-/*
-  The engine run end to end on a second process that shares nothing with
-  Brunch orders (conformance.fixture.ts): two proposal fields, two lookups,
-  decimals, percentages, money, yes/no, dates, blanks, moments under other
-  names, and the same process without timing. Every expectation was worked
-  out by hand from the data. Stand-in models, a scratch directory, and a
-  sheet held in memory: nothing is spent and nothing is written to the
-  repository.
-*/
-
 const { database: db } = inScratchStorage();
 
 const read = docksRead();
@@ -153,8 +143,6 @@ const readOf = async (id: string) => (id === read.id ? read : null);
 const FIRST_AT = '2026-11-05T00:00:00.000Z';
 const SECOND_AT = '2026-11-05T01:00:00.000Z';
 
-// A blank base fare means the rule does not apply; a sweep is skipped only
-// where both its columns say so, and the time says fail; van times unsaid.
 const firstProfile = (data = DOCKS.subject.data) => {
   let profile = profileOf(read, data);
   profile = setColumnBlank(profile, 'area.base_fare', 'skip');
@@ -162,7 +150,6 @@ const firstProfile = (data = DOCKS.subject.data) => {
   profile = setColumnBlank(profile, 'swept_time', 'fail');
   return confirmProfile(profile, FIRST_AT);
 };
-// Then a blank van time fails, and a blank sweep time does not apply.
 const secondProfile = (first: DataProfile) =>
   confirmProfile(
     setColumnBlank(
@@ -176,10 +163,8 @@ const secondProfile = (first: DataProfile) =>
 const byId = (set: DefinitionSet | null, id: string) =>
   set!.definitions.find((d) => d.id === id)!;
 
-// A write's stand-in: the same answer each time it is asked.
 const writing = (...answers: object[]) => standIn(...answers.map(check));
 
-// Found and written on the first profile, every definition twice.
 async function drafted() {
   const profile = firstProfile();
   await saveProfile(DOCKS, profile);
@@ -193,8 +178,6 @@ async function drafted() {
   return { owner, profile, finder, set: (await loadSet(owner, TEXT))! };
 }
 
-// Drafted, confirmed, accepted, moved onto the second profile and accepted
-// whole: a frozen revision.
 async function accepted() {
   const { owner, profile } = await drafted();
   await confirmIntent(owner, TEXT, readOf);
@@ -226,7 +209,6 @@ describe('reading the data', () => {
       occupancy_pct: 0.45,
       crew: 'Alpha',
     });
-    // Money in cents, a percentage as its fraction, text percent included.
     expect(records.lookups('D-01')).toEqual({
       area: {
         zone_id: 'Z1',
@@ -257,7 +239,6 @@ describe('reading the data', () => {
       surge_pct: 'double',
       base_fare: 'int',
     });
-    // Blank throughout, so typed by nothing without a profile.
     expect(types.record).not.toHaveProperty('retired_bikes');
   });
 
@@ -335,7 +316,6 @@ describe('the data profile', () => {
     expect(recordsOf(docksRead(decimalTabs()), held).problems).toEqual([
       'Usage!D6 (bikes_present) reads "15.5": Expected a whole number.',
     ]);
-    // Without one, the read is typed afresh, and the column becomes decimals.
     const loose = recordsOf(docksRead(decimalTabs()), data);
     expect(loose.problems).toEqual([]);
     expect(loose.types.record.bikes_present).toBe('double');
@@ -349,7 +329,6 @@ describe('the data profile', () => {
     const held = recordsOf(read, withProfile(DOCKS, profile).subject.data);
     expect(held.types.record.retired_bikes).toBe('int');
     expect(held.types.record[momentColumn('van')]).toBe('double');
-    // A column the profile lists that the read has lost.
     const tabs = docksTabs();
     for (const row of tabs[0]!.values) row.splice(4, 1);
     expect(
@@ -361,7 +340,6 @@ describe('the data profile', () => {
   });
 });
 
-// What a shape reads against: this read, held to a profile or not.
 const EARLIER: Definition[] = FOUND_DEFINITIONS.slice(0, 2).map((d) => ({
   ...d,
   constants: [],
@@ -405,7 +383,6 @@ describe('every shape, on this process', () => {
   );
 
   it('says what a blank means from the profile: skip, fail, or fail until answered', () => {
-    // Without a profile, every blank fails.
     const loose = contextFor('fare_floor', DOCKS);
     expect(formulaOf(SHAPES.fare_floor, loose)).toBe(
       '(has(area.base_fare) && (double(fare) >= double(area.base_fare)))',
@@ -414,12 +391,10 @@ describe('every shape, on this process', () => {
       'The proposed hire fare must be at least the area base fare. Where the area base fare is blank, it fails.',
     );
     expect(unansweredBlanks(SHAPES.fare_floor, loose)).toEqual([]);
-    // Unanswered: fails, and Accept refuses it until a person says.
     const first = contextFor('van_before_lockout');
     expect(unansweredBlanks(SHAPES.van_before_lockout, first)).toEqual([
       { column: 'van_time', label: 'van time' },
     ]);
-    // A moment is skipped only where both its columns say skip.
     const second = withProfile(DOCKS, secondProfile(firstProfile()));
     expect(
       formulaOf(SHAPES.stale_sweep, contextFor('stale_sweep', second)),
@@ -455,7 +430,6 @@ describe('every shape, on this process', () => {
     expect(untimed('stale_sweep')).toEqual([
       'No moment swept; the moments are none.',
     ]);
-    // What reads no moment is written the same as with timing.
     expect(
       formulaOf(
         SHAPES.fits_free_space,
@@ -556,7 +530,6 @@ describe('drafting', () => {
     expect(told(writer)).toContain(
       'proposed:bikes (the bikes to bring, in bikes), proposed:fare (the hire fare, in cents)',
     );
-    // No profile: a blank base fare fails, so D-09 and D-10 cannot hold.
     expect(byId(set, 'fare_floor').formula).toBe(
       '(has(area.base_fare) && (double(fare) >= double(area.base_fare)))',
     );
@@ -598,7 +571,6 @@ describe('drafting', () => {
     );
     const split = byId(set, 'no_kiosk_cap');
     expect(split.agreement).toMatchObject({ status: 'split', runs: 2 });
-    // D-03 has no kiosk: 9 bikes is over 8 whatever the fare.
     expect(split.agreement?.differences[0]).toEqual({
       key: 'D-03',
       inputs: { bikes: 9, fare: 0 },
@@ -651,7 +623,6 @@ describe('drafting', () => {
     expect(parts.find((p) => p.id === 'both-ways')?.note).toBe(
       'On this read it can hold and can fail.',
     );
-    // A number mixing whole and decimal columns is refused before it runs.
     const mixed = byId(set, 'free_space');
     const wrong = reviewBreakdown(settingOf(owner, TEXT, set, read, mixed), {
       formula: 'record.capacity - record.elevation_m',
@@ -665,14 +636,9 @@ describe('drafting', () => {
   });
 });
 
-// What finding read of a rule, for every dock or only some, held against the
-// scope of the shape written for it. The fixture's finder labels the two rules
-// the instructions limit to some docks (the hillside cap, the no-kiosk cap).
 describe('how finding read a rule, and the shape written for it', () => {
   const SOME = `${SCOPE_MISMATCH}: the instructions limit the rule to some docks, but the shape has no scope. Give its scope, as a group or as conditions.`;
   const EVERY = `${SCOPE_MISMATCH}: the instructions state the rule for every dock, but the shape has a scope. Remove the scope.`;
-  // The hillside cap written with no scope, its examples all on a dock the
-  // scoped rule covers too: the draft that agreed twice, and was wrong.
   const unscopedHillside = {
     ...ANSWERS.hillside_fare_cap,
     constants: (ANSWERS.hillside_fare_cap as { constants: object[] }).constants,
@@ -688,7 +654,6 @@ describe('how finding read a rule, and the shape written for it', () => {
       { key: 'D-03', inputs: { bikes: null, fare: 301 }, result: false },
     ].map((e) => ({ ...e, why: 'Worked out by hand.' })),
   };
-  // Whole racks written as if limited to docks without a kiosk.
   const scopedRacks = {
     ...ANSWERS.whole_racks,
     shape: shape({
@@ -736,7 +701,6 @@ describe('how finding read a rule, and the shape written for it', () => {
     expect(byId(set, 'hillside_fare_cap').appliesTo).toBe('some');
     expect(byId(set, 'no_kiosk_cap').appliesTo).toBe('some');
     expect(byId(set, 'whole_racks').appliesTo).toBe('every');
-    // A calculation has none to hold anything to.
     expect(byId(set, 'free_space')).not.toHaveProperty('appliesTo');
   });
 
@@ -792,7 +756,6 @@ describe('how finding read a rule, and the shape written for it', () => {
       agreement: null,
       approvedAt: null,
     });
-    // Nor can it be accepted as it stands.
     const refused = byId(
       await accept(owner, TEXT, 'hillside_fare_cap', readOf),
       'hillside_fare_cap',
@@ -859,25 +822,18 @@ describe('how finding read a rule, and the shape written for it', () => {
     const bare = SHAPES.fare_floor;
     const grouped = SHAPES.hillside_fare_cap;
     const conditional = SHAPES.no_kiosk_cap;
-    // Labelled some: needs a group or conditions.
     expect(problems('hillside_fare_cap', bare)).toEqual([SOME]);
     expect(problems('hillside_fare_cap', grouped)).toEqual([]);
     expect(problems('hillside_fare_cap', conditional)).toEqual([]);
-    // Labelled every: must have none.
     expect(problems('fare_floor', bare)).toEqual([]);
     expect(problems('fare_floor', grouped)).toEqual([EVERY]);
     expect(problems('fare_floor', conditional)).toEqual([EVERY]);
-    // A rule that is its own conditions has no scope.
     expect(problems('van_before_lockout', SHAPES.van_before_lockout)).toEqual(
       [],
     );
     expect(problems('stale_sweep', SHAPES.stale_sweep)).toEqual([]);
-    // Written as a formula before shapes: nothing to judge.
     expect(problems('hillside_fare_cap', null)).toEqual([]);
-    // A calculation has no label.
     expect(problems('free_space', null)).toEqual([]);
-    // The debug drawer sees it through the same part, only where there is a
-    // reading to hold it to.
     const { setting, draft } = draftOf('hillside_fare_cap', bare);
     const part = reviewBreakdown(setting, draft).find((p) => p.id === 'scope');
     expect(part).toMatchObject({
@@ -903,15 +859,12 @@ describe('how finding read a rule, and the shape written for it', () => {
     expect(
       byId((await loadSet(owner, TEXT))!, 'whole_racks').approvedAt,
     ).not.toBe(null);
-    // Stored the other way: the shape has no scope, the reading says some.
     await labelled('whole_racks', 'some');
     const refused = byId(
       await accept(owner, TEXT, 'whole_racks', readOf),
       'whole_racks',
     );
     expect(refused).toMatchObject({ approvedAt: null, problem: SOME });
-    // Accepted again by hand, then the data profile moves: the rebase reviews
-    // every definition again and keeps nothing a reading refuses.
     await labelled('van_holds', 'every');
     await accept(owner, TEXT, 'van_holds', readOf);
     await labelled('van_holds', 'some');
@@ -935,7 +888,6 @@ describe('how finding read a rule, and the shape written for it', () => {
       'whole_racks',
     );
     expect(refused.problem).toBe(SOME);
-    // fare_floor reads whole_racks, as a formula may read another's result.
     await updateSet(owner, TEXT, (s) => ({
       ...s,
       definitions: s.definitions.map((d) =>
@@ -958,13 +910,11 @@ describe('how finding read a rule, and the shape written for it', () => {
       problem: null,
     });
     expect(byId(flipped, 'fare_floor').approvedAt).toBeNull();
-    // Accepted as it was written.
     expect(
       byId(await accept(owner, TEXT, 'whole_racks', readOf), 'whole_racks')
         .approvedAt,
     ).not.toBeNull();
 
-    // The other way round it says what the new reading makes of the shape.
     const again = (await setAppliesTo(
       owner,
       TEXT,
@@ -977,7 +927,6 @@ describe('how finding read a rule, and the shape written for it', () => {
       approvedAt: null,
       problem: SOME,
     });
-    // A calculation has no reading to set.
     expect(
       byId(
         (await setAppliesTo(owner, TEXT, 'free_space', 'some', readOf))!,
@@ -1003,7 +952,6 @@ describe('accepting', () => {
       `${BLANKS_UNANSWERED}: the van time. Does a rule reading one not apply, or fail?`,
     );
     expect(complete(set!)).toBe(false);
-    // A denial is kept with its note, and taken back by accepting again.
     const denied = byId(
       await deny(owner, TEXT, 'whole_racks', 'Racks are of 5.'),
       'whole_racks',
@@ -1055,9 +1003,7 @@ describe('a frozen revision in use', () => {
     const { owner, set } = await accepted();
     expect(fitsRead(owner, TEXT, set, read)).toEqual([]);
     expect(staleness(owner, TEXT, set, set, read)).toBeNull();
-    // Held to its profile, a decimal is the read's problem, not the rules'.
     expect(fitsRead(owner, TEXT, set, docksRead(decimalTabs()))).toEqual([]);
-    // Drafted on no profile, the same read retypes the column under it.
     const loose = { ...set, profileId: undefined };
     const misfits = fitsRead(DOCKS, TEXT, loose, docksRead(decimalTabs()));
     expect(misfits.map((m) => m.id)).toEqual(['free_space']);
@@ -1122,7 +1068,6 @@ describe('a frozen revision in use', () => {
   it('says which checks do not apply, and holds a value below the minimum', async () => {
     const { owner, set } = await accepted();
     const d09 = checkProposal(owner, set, read, 'D-09', { bikes: 0, fare: 1 });
-    // No base fare in the Gardens yet: the floor does not apply.
     expect(d09.checks.find((c) => c.id === 'fare_floor')).toMatchObject({
       holds: true,
       applies: false,
@@ -1143,13 +1088,11 @@ describe('a frozen revision in use', () => {
 
   it('checks a dock left as it is with its bikes at none, and judges no fare nobody proposed', async () => {
     const { owner, set } = await accepted();
-    // Nothing brought: D-01's 9 fall short of 12.672, for a person.
     const d01 = checkProposal(owner, set, read, 'D-01', { bikes: 0 });
     expect(d01.checks.filter((c) => !c.holds).map((c) => c.id)).toEqual([
       'covers_departures',
     ]);
     expect(d01.verdict).toBe('decide');
-    // The fare is not proposed, so no rule about it applies.
     expect(d01.checks.find((c) => c.id === 'fare_floor')).toMatchObject({
       holds: true,
       applies: false,
@@ -1223,14 +1166,12 @@ describe('what a person debugging sees', () => {
       through: ['avg_departures', 'area.surge_pct'],
     });
     expect(covers.about).toEqual({ record: 'dock', key: 'dock_ref' });
-    // With nothing brought, only what is present can reach each target.
     expect(covers.records.filter((r) => r.result).map((r) => r.key)).toEqual([
       'D-06',
       'D-08',
       'D-09',
       'D-10',
     ]);
-    // A column a moment is worked out from is read by the rule reading it.
     expect(
       debugDraft(owner, TEXT, set, read).columns!.unread.toSorted(),
     ).toEqual([
@@ -1308,7 +1249,6 @@ describe('proposing and writing', () => {
     );
     expect(verdicts).toEqual({
       'D-01': 'ready',
-      // Left: short of cover, and swept 70.5 hours before.
       'D-02': 'decide',
       'D-03': 'ready',
       'D-04': 'decide',
@@ -1326,7 +1266,6 @@ describe('proposing and writing', () => {
     );
   });
 
-  // A sheet in memory, recording what was asked of it.
   function memorySheet(now: KeptRead) {
     const sheet: OutputSheet & { grid: unknown[][] | null } = {
       grid: null,
@@ -1384,7 +1323,6 @@ describe('proposing and writing', () => {
       { key: 'D-06', field: 'bikes', cell: 'Plan!B5', before: null, after: 0 },
       { key: 'D-06', field: 'fare', cell: 'Plan!C5', before: null, after: 230 },
     ]);
-    // A dock left as it is is checked, though nothing is written for it.
     expect(prepared.decisions['D-02']).toMatchObject({
       values: null,
       verdict: 'decide',
@@ -1432,11 +1370,6 @@ describe('proposing and writing', () => {
   });
 });
 
-/*
-  The same process on a database (TABLE_DOCKS): tables, not tabs; a value by
-  its row's key and its column's name, never A1. Every word and address
-  below is written by hand, and so are the sheet's, which must not change.
-*/
 describe('a source that is not a sheet', () => {
   const tables = TABLE_DOCKS.subject.data;
   const tableRead = (tabs: DataTab[] = docksTabs()) =>
@@ -1479,7 +1412,6 @@ describe('a source that is not a sheet', () => {
     expect(table.address.value({ ...at(2, 4, 'D-04'), resource: 'plan' })).toBe(
       'plan[D-04].fare',
     );
-    // A row no key names alone, by the number the data shows it at.
     expect(table.address.value({ ...at(2, 4), resource: 'plan' })).toBe(
       'plan[row 5].fare',
     );
@@ -1537,8 +1469,6 @@ describe('a source that is not a sheet', () => {
     ]);
   });
 
-  // Accepted on the sheet, then proposed for on the database: the same rules
-  // and profile, read from tables.
   async function proposedOnTables() {
     const done = await accepted();
     const owner = withProfile(TABLE_DOCKS, done.second);
@@ -1570,7 +1500,6 @@ describe('a source that is not a sheet', () => {
           { table: 'stations', row: 2, column: 'capacity' },
           { table: 'docks', row: 2, column: 'slots' },
           { table: 'docks', row: 40, column: 'capacity' },
-          // D-01 has no notes.
           { table: 'docks', row: 2, column: 'notes' },
         ),
       ),
@@ -1627,7 +1556,6 @@ describe('a source that is not a sheet', () => {
           .properties,
       ),
     ).toEqual(['table', 'row', 'column']);
-    // Each kind of bad citation, as kept and as the model is told it.
     expect(
       activity.events.find((event) => event.kind === 'answered'),
     ).toMatchObject({
@@ -1656,7 +1584,6 @@ describe('a source that is not a sheet', () => {
     });
   });
 
-  // A table in memory, written by the database's own block addresses.
   function memoryTable(now: KeptRead) {
     const table: OutputSheet & { grid: unknown[][] | null; ranges: string[] } =
       {
@@ -1740,7 +1667,6 @@ describe('a source that is not a sheet', () => {
         [],
         table,
       );
-    // Read back at the block's own address: verified.
     expect(await write()).toMatchObject({
       kind: 'written',
       application: {
@@ -1782,7 +1708,6 @@ describe('a source that is not a sheet', () => {
       'rows 1-2, columns 1-3',
     ]);
 
-    // Data changed since the run read it, in the database's words.
     const changed = asTables(docksTabs());
     changed[1]!.values[1]![3] = 10;
     const later = await prepareWrite(
@@ -1793,7 +1718,6 @@ describe('a source that is not a sheet', () => {
       decisions,
       memoryTable(docksRead(changed)),
     );
-    // A person is asked, in the database's words; the checks ran on it.
     expect(later.problems).toEqual([]);
     expect(later.newlyFailing[0]).toMatchObject({
       id: 'changed-since-read',
@@ -1827,13 +1751,7 @@ describe('a source that is not a sheet', () => {
   });
 });
 
-/*
-  Limits found: what the engine cannot express, recorded rather than
-  designed here. Each says exactly what is unsupported.
-*/
 describe('limits', () => {
-  // A date column is a moment only where the process declares it one
-  // (DATED_DOCKS); undeclared, it is a number, the instant in milliseconds.
   it('reads an undeclared date column as a number, not a moment', () => {
     const context = contextFor('stale_sweep');
     expect(
@@ -1857,8 +1775,6 @@ describe('limits', () => {
       'No moment last_inspected; the moments are start, read, swept, lockout, van.',
     ]);
   });
-  // A constant is quoted in the instructions' own unit: "30 days" states
-  // 30, never the 720 hours hours_since compares with.
   it.todo('a duration stated in days or weeks, compared with hours since');
   it.todo(
     'one record over several rows of a tab: a key listed twice is a read problem',
@@ -1866,46 +1782,34 @@ describe('limits', () => {
   it.todo('a check reading more than one record at a time');
   it.todo('a proposal field that is not a whole number');
 
-  // An amount marked as a declared currency now states its minor units as
-  // well ("what it was not built on", below); it still states its main unit.
   it('reads a currency amount in its words as the main unit', () => {
     expect(states('at most S$3.00', 3)).toBe(true);
   });
 
-  // Words are read as English (language.ts): numbers in words, weekday
-  // names, plurals, sentence stops. A process cannot say its language yet.
   it.todo(
     'instructions in another language: a constant stated in words, or a group naming records by a plural, is refused',
   );
   it.todo(
     'a process declaring the language its instructions are written in, and the engine reading them in it',
   );
-  // A name's words are runs of letters of three or more, so a script
-  // written without spaces, or with words of one or two letters, names none.
   it.skip('matches a group to names in a script written without spaces', () => {
     expect(ENGLISH.nameWords('東京駅前')).toEqual(['東京', '駅前']);
   });
-  // A sentence ends at a stop followed by a space, as in Latin scripts.
   it.skip('splits sentences whose stops are not followed by a space', () => {
     expect(sentencesOf('一つ目の規則。二つ目の規則。')).toEqual([
       '一つ目の規則。',
       '二つ目の規則。',
     ]);
   });
-  // What the engine writes for a person -- the sentence approved, every
-  // problem, every prompt -- is English, whatever the instructions are in.
   it.todo(
     'the sentence a person approves, in the language of the instructions',
   );
 
-  // Numbers are read as English digits: a thousands separator or a decimal
-  // comma splits one ("1,000" states 1 and 0), and a minus is not read.
   it.skip('reads a grouped number, a decimal comma and a negative number', () => {
     expect(states('at most 1,000 bikes', 1000)).toBe(true);
     expect(states('höchstens 2,5 Stunden', 2.5)).toBe(true);
     expect(states('no lower than -3', -3)).toBe(true);
   });
-  // A time is read on a 24-hour clock: "7:00 pm" states 420, 07:00.
   it.skip('reads a time on a 12-hour clock', () => {
     expect(states('by 7:00 pm', 1140)).toBe(true);
     expect(states('by 7pm', 1140)).toBe(true);
@@ -1914,8 +1818,6 @@ describe('limits', () => {
   it('reads "7:00 pm" as 07:00, as it does now', () => {
     expect(states('by 7:00 pm', 420)).toBe(true);
   });
-  // A word that only begins like a day names none: "monthly" once stated
-  // Monday's 1.
   it('names a day only by its name or its short form, as a whole word', () => {
     expect(states('a monthly cap', 1)).toBe(false);
     expect(states('fresh fries', 5)).toBe(false);
@@ -1926,8 +1828,6 @@ describe('limits', () => {
     expect(states('closed Tues and Thurs', 4)).toBe(true);
     expect(states('on Mondays', 1)).toBe(true);
   });
-  // A weekday cell is read in English abbreviations (lib/sheets), and a
-  // yes/no typed as text in English words: other words are read problems.
   it.skip('reads weekday and yes/no cells written in another language', () => {
     expect(interpretCell('Sa', { kind: 'weekday' }, false).issue).toBe(
       undefined,
@@ -1937,9 +1837,6 @@ describe('limits', () => {
     );
   });
 
-  // A lookup is found by the via column's typed value, while its rows are
-  // keyed by the cell as written: through a weekday column (1 to 7) it never
-  // finds the row of "Wed".
   it.skip('reaches a lookup through a typed column', () => {
     const tabs = [
       ...docksTabs(),
@@ -1969,8 +1866,6 @@ describe('limits', () => {
       crew_size: 3n,
     });
   });
-  // A shape names a lookup's column `<as>.<column>`, so a header holding a
-  // full stop cannot be named at all.
   it.skip('reads a column whose header holds a full stop', () => {
     const tabs = docksTabs();
     tabs.find((tab) => tab.name === 'Docks')!.values[0]![4] = 'elevation.m';
@@ -1992,14 +1887,11 @@ describe('limits', () => {
       ),
     ).toEqual([]);
   });
-  // A field with no declared least is tried at 0 and above only, so two
-  // versions that differ only below zero are taken to agree.
   it.todo('comparing two versions at negative values of a field with no min');
 });
 
 describe('dated moments', () => {
   const data = DATED_DOCKS.subject.data;
-  // A shape on a dated process, with the constant it names.
   const datedContext = (
     owner: DefinitionProcess = DATED_DOCKS,
     on: KeptRead = read,
@@ -2039,9 +1931,7 @@ describe('dated moments', () => {
       expect(row.inspection_age_hours, key).toBe(-INSPECTED_HOURS[key]!);
       expect(row.inspection_hours_left, key).toBe(INSPECTED_HOURS[key]);
     }
-    // The weekly moments beside it are as they were.
     expect(records.record('D-01')[momentColumn('van')]).toBe(26.5);
-    // Held to a profile, it stays a double whatever the read holds.
     const held = recordsOf(
       docksRead(blankInspectionTabs()),
       withProfile(DATED_DOCKS, confirmProfile(profileOf(read, data))).subject
@@ -2057,7 +1947,6 @@ describe('dated moments', () => {
       docksRead(timedInspectionTabs()),
       DATETIME_DOCKS.subject.data,
     );
-    // 08:45 on 20 Oct in Singapore is 00:45Z: 382.75 hours before the read.
     expect(records.record('D-01')[momentColumn('inspected')]).toBe(-382.75);
     expect(records.record('D-02')[momentColumn('inspected')]).toBe(-367.5);
   });
@@ -2071,13 +1960,11 @@ describe('dated moments', () => {
     expect(sentenceOf(DATED_SHAPES.overdue, context)).toBe(
       'Flag it for a person when the hours from the last inspection to when the data is read is more than 720 (“more than 720 hours”). Where the last inspection is after the data is read, it fails.',
     );
-    // 871.5, 823.5 and 751.5 hours since: flagged.
     expect(KEYS.filter((key) => overdue(context, key) === false)).toEqual([
       'D-03',
       'D-04',
       'D-09',
     ]);
-    // Booked for after the read: never a negative number of hours.
     const ahead = datedContext(DATED_DOCKS, docksRead(futureInspectionTabs()));
     expect(ahead.records.record('D-10')[momentColumn('inspected')]).toBe(112.5);
     expect(overdue(ahead, 'D-10')).toBe(false);
@@ -2099,7 +1986,6 @@ describe('dated moments', () => {
     const formula = formulaOf(DATED_SHAPES.inspected_first, ahead);
     expect(run(formula, 'D-09', ahead)).toBe(true);
     expect(run(formula, 'D-10', ahead)).toBe(false);
-    // Against the weekly start, where there is one, which is never blank.
     expect(formulaOf(DATED_SHAPES.inspected_before_start, context)).toBe(
       'bikes == 0 || (has(record.moment__inspected) && (record.moment__inspected < record.moment__start))',
     );
@@ -2241,7 +2127,6 @@ describe('a moment on a date, or else a weekday and time', () => {
       records.keys.map((key) => [key, records.record(key)[column]]),
     );
   };
-  // The shape of the sweep rule, on this declaration and read.
   const contextOn = (
     owner: DefinitionProcess,
     on: KeptRead = read,
@@ -2259,16 +2144,12 @@ describe('a moment on a date, or else a weekday and time', () => {
     field: 'bikes',
     when: [{ left: 'moment:swept', op: 'before', right: 'moment:van' }],
   });
-  // Every dock's last sweep as DOCKS has it, from its weekday and time.
   const WEEKLY = Object.fromEntries(
     KEYS.map((key) => [key, MOMENTS[key]!.swept]),
   );
 
   it('is the instant a record’s date holds, else its weekday and time', () => {
     expect(recordsOf(dated, data).problems).toEqual([]);
-    // The date wins, a serial number as much as text, and where it is older
-    // than a week; a blank date falls back on Thu 06:00; a dock never swept
-    // by its weekday and time is placed by its date.
     expect(hoursOf(dated, SWEPT_AT_DOCKS, momentColumn('swept'))).toEqual(
       SWEPT_AT_HOURS,
     );
@@ -2279,14 +2160,11 @@ describe('a moment on a date, or else a weekday and time', () => {
       'D-04',
       'D-06',
     ]);
-    // The same instant as hours since it, which is never negative here.
     expect(hoursOf(dated, SWEPT_AT_DOCKS, 'sweep_age_hours')).toEqual(
       Object.fromEntries(KEYS.map((key) => [key, -SWEPT_AT_HOURS[key]!])),
     );
-    // A blank date gives exactly the weekly hours.
     for (const key of ['D-03', 'D-05', 'D-07', 'D-08', 'D-09', 'D-10'])
       expect(SWEPT_AT_HOURS[key], key).toBe(WEEKLY[key]);
-    // Moments beside it are as they were.
     expect(hoursOf(dated, SWEPT_AT_DOCKS, momentColumn('van'))).toEqual(
       hoursOf(read, DOCKS, momentColumn('van')),
     );
@@ -2301,7 +2179,6 @@ describe('a moment on a date, or else a weekday and time', () => {
       hoursOf(read, DOCKS, 'sweep_age_hours'),
     );
     expect(recordsOf(read, data).types.record).not.toHaveProperty('swept_at');
-    // Held to a profile that does not list it, as the confirmed one does not.
     const held = withProfile(SWEPT_AT_DOCKS, firstProfile(data));
     expect(
       held.subject.data.profile?.columns.map((c) => c.column),
@@ -2316,7 +2193,6 @@ describe('a moment on a date, or else a weekday and time', () => {
     expect(records.problems).toEqual([]);
     expect(hoursOf(dated, held, momentColumn('swept'))).toEqual(SWEPT_AT_HOURS);
     expect(records.types.record[momentColumn('swept')]).toBe('double');
-    // A text cell that is no date is still a problem, by its cell.
     const tabs = sweptAtTabs({ 'D-05': 'last Tuesday' });
     expect(recordsOf(docksRead(tabs), held.subject.data).problems).toEqual([
       'Visits!I6 (swept_at) reads "last Tuesday": Expected a date and time (a date cell, or text like 2026-10-15 08:45).',
@@ -2330,12 +2206,10 @@ describe('a moment on a date, or else a weekday and time', () => {
       'Visits!I3 (swept_at) reads "2026-11-06 09:00": it is after the data was read.',
     ]);
     expect(() => fitting(docksRead(tabs), data)).toThrow(/Visits!I3/);
-    // A date-time at the read itself has happened.
     expect(
       recordsOf(docksRead(sweptAtTabs({ 'D-02': '2026-11-05 07:30' })), data)
         .problems,
     ).toEqual([]);
-    // A deadline is still to come: its date may be after the read.
     const ahead = docksRead(tabs);
     expect(recordsOf(ahead, LOCKOUT_AT_DOCKS.subject.data).problems).toEqual(
       [],
@@ -2397,7 +2271,6 @@ describe('a moment on a date, or else a weekday and time', () => {
     expect(sentenceOf(SHAPES.stale_sweep, contextOn(SWEPT_AT_DOCKS))).toBe(
       SENTENCES.stale_sweep,
     );
-    // Where every dock has a moment, one is never said to be blank.
     const full = docksRead(
       sweptAtTabs({ ...SWEPT_AT_CELLS, 'D-05': '2026-11-04 18:00' }),
     );
@@ -2412,7 +2285,6 @@ describe('a moment on a date, or else a weekday and time', () => {
   });
 
   it('takes what a blank means from the weekday and time, never the date', () => {
-    // The profile of a read that has the column: blanks seen in all three.
     let profile = profileOf(dated, data);
     expect(profile.columns.find((c) => c.column === 'swept_at')).toMatchObject({
       type: { kind: 'datetime' },
@@ -2421,7 +2293,6 @@ describe('a moment on a date, or else a weekday and time', () => {
     });
     profile = setColumnBlank(profile, 'swept_day', 'skip');
     const owner = withProfile(SWEPT_AT_DOCKS, confirmProfile(profile));
-    // The time is unanswered, the date is never asked about.
     expect(
       unansweredBlanks(SHAPES.stale_sweep, contextOn(owner, dated)),
     ).toEqual([{ column: 'swept_time', label: 'swept time' }]);
@@ -2429,10 +2300,8 @@ describe('a moment on a date, or else a weekday and time', () => {
     const answered = withProfile(SWEPT_AT_DOCKS, confirmProfile(profile));
     const context = contextOn(answered, dated);
     expect(unansweredBlanks(SHAPES.stale_sweep, context)).toEqual([]);
-    // Skipped, though the date column's own blanks say nothing.
     expect(formulaOf(SHAPES.stale_sweep, context)).toBe(STALE_SWEEP_SKIPPED);
     expect(sentenceOf(SHAPES.stale_sweep, context)).not.toMatch(/blank/);
-    // And the weekly process, on the same answers, writes the same.
     const weekly = contextOn(withProfile(DOCKS, confirmProfile(profile)), read);
     expect(formulaOf(SHAPES.stale_sweep, weekly)).toBe(STALE_SWEEP_SKIPPED);
   });
@@ -2454,11 +2323,9 @@ describe('a moment on a date, or else a weekday and time', () => {
     expect(working('D-01')).toBe(
       'the hours from the last sweep to when the data is read is 11.5; 48 (“more than 48 hours”) is 48; the last sweep is Wed, 4 Nov 2026, 20:00',
     );
-    // Serial 46329.5.
     expect(working('D-02')).toMatch(
       /the last sweep is Tue, 3 Nov 2026, 12:00$/,
     );
-    // No date: Thu 06:00, as DOCKS shows it.
     expect(working('D-03')).toBe(
       'the hours from the last sweep to when the data is read is 1.5; 48 (“more than 48 hours”) is 48; the last sweep is Thu 06:00',
     );
@@ -2513,12 +2380,6 @@ describe('a moment on a date, or else a weekday and time', () => {
   });
 });
 
-/*
-  What the engine was not built on: names in other scripts, a column typed
-  apart from another of the same name, an amount quoted in its currency, a
-  date kept in another zone than the process's, two record tabs giving one
-  column two values, and an address read back by its source's own kind.
-*/
 describe('what it was not built on', () => {
   const subject = DOCKS.subject;
   const grouped = (quote: string, names: Record<string, string>) =>
@@ -2546,7 +2407,6 @@ describe('what it was not built on', () => {
     expect(
       grouped('Набережная', { 'D-01': 'Набережная', 'D-02': 'Ridge' }),
     ).toEqual([]);
-    // A name sharing no word with the quote is still refused.
     expect(
       grouped('Crème brûlée', { 'D-01': 'Marina Bay', 'D-02': 'Ridge' }),
     ).toEqual([
@@ -2564,7 +2424,6 @@ describe('what it was not built on', () => {
     ).toContain('at most the écart libre');
   });
 
-  // A Crews column named as one of the Docks tab's, holding percentages.
   const sharedNameTabs = () => {
     const tabs = docksTabs();
     const crews = tabs.find((tab) => tab.name === 'Crews')!.values;
@@ -2605,7 +2464,6 @@ describe('what it was not built on', () => {
     });
     const held = withProfile(SHARED, confirmProfile(profile));
     expect(recordsOf(shared, held.subject.data).problems).toEqual([]);
-    // A percentage column as a margin is its fraction already.
     const context: ShapeContext = {
       ...contextFor('covers_departures', held),
       records: recordsOf(shared, held.subject.data),
@@ -2632,13 +2490,10 @@ describe('what it was not built on', () => {
     expect(states('at most S$3.00', 300, [SGD])).toBe(true);
     expect(states('at most 3.00 SGD', 300, [SGD])).toBe(true);
     expect(states('at most $3', 300, [SGD])).toBe(true);
-    // Its main unit still, as before.
     expect(states('at most S$3.00', 3, [SGD])).toBe(true);
-    // Not without a currency's mark, nor where no money is declared.
     expect(states('at most 3.00', 300, [SGD])).toBe(false);
     expect(states('at most S$3.00', 300)).toBe(false);
     expect(states('at most S$3.00', 30, [SGD])).toBe(false);
-    // The process declares its money, so a check reads it from there.
     const quoted = (quote: string, value: number, on = subject) =>
       problemsOf(
         {

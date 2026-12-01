@@ -21,17 +21,6 @@ import {
   type Proposal,
 } from './types';
 
-/*
-  The browser tests serve frozen copies (e2e/fixtures/) in place of what the
-  app keeps, which a new draft replaces. This holds the copies to the engine:
-  each rulebook fits the stored shape, the calculation is exactly what the
-  engine gives on the accepted one and the captured read, and every verdict in
-  the frozen proposal is what the checks give on its values.
-
-  `pnpm fixtures:e2e` writes the calculation again; with E2E_RULEBOOK=<id> it
-  first copies that accepted rulebook from fixtures/ as the frozen one.
-*/
-
 const E2E = 'e2e/fixtures';
 const ACCEPTED = path.join(E2E, 'brunch-orders-accepted.json');
 const CALCULATION = path.join(E2E, 'brunch-orders-calculation.json');
@@ -94,8 +83,6 @@ describe('the frozen copies the browser tests serve', () => {
   });
 });
 
-// A proposal kept before the schema was written reads and writes back as the
-// same bytes, so reading one never changes what a file says.
 describe('the frozen proposal', () => {
   it('reads through the stored shape and writes back unchanged', () => {
     const { proposal } = json(PROPOSAL);
@@ -109,13 +96,6 @@ describe('the frozen proposal', () => {
 
 type FrozenProposal = ReturnType<typeof frozenProposal>;
 
-/*
-  A proposal as a model might make it, on the captured read: for each record
-  the least order in whole cases that is ready, or, where none is, the most
-  that nothing blocks, with the conflict said; nothing where stock already
-  covers it. One record is left wrong on purpose -- chilli flakes in a part
-  case -- for the browser test to change.
-*/
 function frozenProposal(set: DefinitionSet, read: KeptRead) {
   const calculation = calculate(owner, set, read);
   const names = namesOf(read, owner.subject.data);
@@ -188,7 +168,6 @@ function frozenProposal(set: DefinitionSet, read: KeptRead) {
       at: '2026-10-12T12:00:00.000Z',
       records,
     } satisfies Proposal,
-    // What the browser test changes CF-40 to, as the checks find it.
     trials: {
       'CF-40': { 6: checkProposal(owner, set, read, 'CF-40', { order: 6 }) },
     },

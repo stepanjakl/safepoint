@@ -33,28 +33,6 @@ import {
   type Lookup,
 } from './style-lookup';
 
-/*
-  Development only: point at an element and see where its styles are written.
-
-  Hold ⌥ Option (Alt) to inspect what is under the pointer; ⌥-click pins it, so
-  the panel stays once the key is up and its links can be followed straight
-  into the editor. Ctrl+Shift+` (or Debug → Inspect styles in the design pane)
-  keeps it on without holding anything, every click pinning. Escape unpins,
-  then closes. ⌥ with another key is not a peek, and ⌥-click on the sidebar
-  handle still resets its width.
-
-  Every declaration that reaches the element is listed, with where it is
-  written: the app's utilities, @theme entries and every rule that matches,
-  by class or by structure (`.pill > *`, `svg`); Tailwind's generated
-  utilities and packages' injected rules, read from the page; the style
-  attribute; Tailwind's reset, folded; and, for inherited properties it does
-  not set, the ancestor each comes from. Every var() unfolds into the chain
-  that paints it -- the class that set it, here or on an ancestor, then the
-  role, down to the step -- and a property a class sets names what reads it.
-  The index is read fresh each time the inspector opens, so an edit shows
-  without a restart.
-*/
-
 function selectorOf(element: Element) {
   let selector = '';
   for (let node: Element | null = element; node; node = node.parentElement) {
@@ -135,26 +113,20 @@ function CopyReference({
   );
 }
 
-/* Marks the inspector's own elements, which it never inspects. */
 const ROOT = 'data-style-inspector';
-/* Set on <html> while inspecting, for the crosshair. */
 const INSPECTING = 'data-style-inspecting';
-/* ⌥-clicks the page keeps while peeking. */
 const OWN_ALT_CLICK = '.sidebar-handle';
 
-/* Off; peeking while ⌥ is held; or on until closed. */
 type Mode = 'off' | 'peek' | 'on';
 
 const onlyOption = (event: KeyboardEvent | MouseEvent) =>
   event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey;
 
-/* ⌥ types characters on a Mac: never peek from inside a field. */
 const typing = () =>
   document.activeElement instanceof HTMLElement &&
   (document.activeElement.isContentEditable ||
     /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
 
-/** `vscode` by default; set localStorage `safepoint.dev.editor` to `cursor`. */
 function editor() {
   try {
     return window.localStorage.getItem('safepoint.dev.editor') ?? 'vscode';
@@ -176,8 +148,6 @@ function colourOf(value: string) {
   return channels ? hex(channels) : undefined;
 }
 
-/* Who declares a custom property that reaches the element, and where its own
-   var() reads resolve: on that element, or on :root for a role. */
 type Source = {
   label: string;
   where: 'element' | 'ancestor' | 'root' | 'initial';
@@ -187,7 +157,6 @@ type Source = {
   context: Element;
 };
 
-/* A custom property, what it paints, who set it, and the ones it reads. */
 type Chain = {
   name: string;
   painted?: string;
@@ -195,7 +164,6 @@ type Chain = {
   children: Chain[];
 };
 
-/* One declaration of a rule or utility, as it applies to this element. */
 type Line = {
   property: string;
   value: string;
@@ -203,27 +171,20 @@ type Line = {
   when: string[];
   active: boolean;
   via?: string;
-  /** Applies, but another declaration of the property wins the cascade. */
   overridden?: boolean;
-  /** What the winning declaration computes to, where that says more. */
   computed?: string;
   chains: Chain[];
   readBy: string[];
 };
 
 type Row = {
-  /** `inline` is the style attribute; a `rule` with no site is a package's. */
   kind: 'rule' | 'utility' | 'theme' | 'inline';
   label: string;
   note?: string;
   site?: Site;
-  /** False when a variant or selector says it is not applying now. */
   applies: boolean;
-  /** Only a pseudo-element matches: none of it is this element's own. */
   pseudo?: boolean;
-  /** Cascade layer rank: base 1, components 2, utilities 3, unlayered 4, inline 5. */
   layer?: number;
-  /** From `specificityOf`. */
   specificity?: number;
   lines: Line[];
 };
@@ -250,8 +211,6 @@ type Report = {
   tailwind: string[];
 };
 
-/* An inherited property this element does not set, and the nearest ancestor
-   declaration it comes from. */
 type Inherited = {
   property: string;
   value: string;
@@ -259,7 +218,6 @@ type Inherited = {
   site?: Site;
 };
 
-/* A variant this can test on the element itself, or null when it cannot. */
 function variantApplies(element: Element, variant: string) {
   const data = /^(data|aria)-\[([\w-]+)(?:=(.+))?\]$/.exec(variant);
   const selector = data
@@ -285,9 +243,6 @@ function variantApplies(element: Element, variant: string) {
 
 const PSEUDO_ELEMENT = /::?(before|after|placeholder|marker|backdrop)\b/;
 
-/* Whether the blocks a declaration is nested in hold for this element: a
-   state (`&[data-x]`) it is in, a media query that matches. A nested
-   descendant or pseudo-element paints something else. */
 function whenActive(node: Element, when: string[]) {
   return when.every((block) => {
     if (block.startsWith('@media')) {
@@ -307,9 +262,6 @@ function whenActive(node: Element, when: string[]) {
   });
 }
 
-/* What `@apply name` brings in: an app utility's declarations, or the one a
-   Tailwind theme utility writes -- `shadow-control-highlight` is box-shadow
-   reading --shadow-control-highlight. */
 function appliedLines(
   name: string,
   node: Element,
@@ -330,7 +282,6 @@ function appliedLines(
     : [];
 }
 
-/* A utility's declarations on `node`, and those it pulls in with @apply. */
 function utilityLines(
   utility: Utility,
   node: Element,
@@ -355,14 +306,8 @@ function utilityLines(
   ];
 }
 
-/* Everything the app's stylesheets and theme apply to `node`, in cascade
-   order -- components-layer rules, then utilities, variants last -- so the
-   last declaration of a property is the one that wins. */
 function rowsOf(node: Element, lookup: Lookup): RawRow[] {
   const rules: RawRow[] = [];
-  // Every rule that reaches the element, by its classes or by structure
-  // (`.pill > *`, `svg`, `[data-severity]`), and those naming its classes
-  // that do not match now.
   const named = new Set(rulesNaming([...node.classList], lookup.sheets.rules));
   for (const rule of lookup.sheets.rules) {
     const on = matchOn(node, rule.selector);
@@ -417,10 +362,6 @@ function rowsOf(node: Element, lookup: Lookup): RawRow[] {
       });
       continue;
     }
-    // What Tailwind compiled is exact; the theme entry says where the value
-    // is named. A guess from the class name can land on another entry, and
-    // an @theme inline value is copied in, so it is checked both ways.
-    // A class the app's stylesheets write is listed as their rule already.
     const generated = appClasses(lookup).has(base)
       ? []
       : generatedLines(token, node);
@@ -495,8 +436,6 @@ function rowsOf(node: Element, lookup: Lookup): RawRow[] {
       : -1;
   plain.sort((x, y) => byOrder(x) - byOrder(y));
   varied.sort((x, y) => byOrder(x) - byOrder(y));
-  // Every utility sits in Tailwind's utilities layer; a variant adds its
-  // own selector to the class's.
   for (const row of [...plain, ...varied]) {
     const variants = row.note ? row.note.split(':').length - 1 : 0;
     row.layer ??= 3;
@@ -504,8 +443,6 @@ function rowsOf(node: Element, lookup: Lookup): RawRow[] {
   }
   const injected = injectedRows(node);
   const inline = inlineRow(node);
-  // Cascade order: layered package rules, the app's layers, unlayered
-  // package rules, then the style attribute.
   return [
     ...injected.layered,
     ...rules,
@@ -516,7 +453,6 @@ function rowsOf(node: Element, lookup: Lookup): RawRow[] {
   ];
 }
 
-/* Every class the app's own stylesheets name, once per index. */
 const namedClasses = new WeakMap<Lookup, Set<string>>();
 function appClasses(lookup: Lookup) {
   let names = namedClasses.get(lookup);
@@ -532,8 +468,6 @@ function appClasses(lookup: Lookup) {
   return names;
 }
 
-/* A declaration block as written: its serialised text keeps shorthands
-   (`flex`, `white-space`) that indexing it expands into longhands. */
 function declarationsOf(style: CSSStyleDeclaration) {
   const found: { property: string; value: string }[] = [];
   let depth = 0;
@@ -564,8 +498,6 @@ function declarationsOf(style: CSSStyleDeclaration) {
   return found;
 }
 
-/* The app's compiled stylesheet, by class: every rule whose selector names
-   it, with its nesting resolved. Read once per stylesheet version. */
 type Compiled = {
   selector: string;
   style: CSSStyleDeclaration;
@@ -638,8 +570,6 @@ function compiledByClass() {
   return byClass;
 }
 
-/* What Tailwind generated for a class the app's stylesheets do not write:
-   `px-2` is `padding-inline: calc(var(--spacing) * 2)`. */
 function generatedLines(token: string, node: Element): RawLine[] {
   return (compiledByClass().get(token) ?? []).flatMap((entry) => {
     const on = matchOn(node, entry.selector);
@@ -652,8 +582,6 @@ function generatedLines(token: string, node: Element): RawLine[] {
   });
 }
 
-/* Rules a package adds in its own <style> (React Aria, torph), read from the
-   page, since no stylesheet the app writes holds them. */
 function injectedRows(node: Element) {
   const layered: RawRow[] = [];
   const unlayered: RawRow[] = [];
@@ -685,7 +613,6 @@ function injectedRows(node: Element) {
             note: [origin, ...on.pseudos].join(' '),
             applies: active,
             pseudo: !on.element,
-            // An anonymous layer injected ahead of the app's sorts first.
             layer: inLayer ? -1 : 4,
             specificity: on.specificity,
             lines: declarationsOf(rule.style).map((declaration) => ({
@@ -716,7 +643,6 @@ function injectedRows(node: Element) {
   return { layered, unlayered };
 }
 
-/* The style attribute: React's style prop, and what motion writes. */
 function inlineRow(node: Element): RawRow | undefined {
   if (!(node instanceof HTMLElement || node instanceof SVGElement)) return;
   if (node.style.length === 0) return;
@@ -733,8 +659,6 @@ function inlineRow(node: Element): RawRow | undefined {
   };
 }
 
-/* The inherited properties worth tracing, each with the shorthands that
-   also set it. */
 const INHERITED: Record<string, string[]> = {
   color: [],
   'font-family': ['font'],
@@ -757,8 +681,6 @@ const INHERITED: Record<string, string[]> = {
   '-webkit-font-smoothing': [],
 };
 
-/* Each inherited property the element does not set itself, from the nearest
-   ancestor declaration that does (skipping an explicit `inherit`). */
 function inheritedOf(
   element: Element,
   rowsFor: (node: Element) => RawRow[],
@@ -779,7 +701,6 @@ function inheritedOf(
       if (!hit) continue;
       found.push({
         property,
-        // The inspector's crosshair overrides cursor while it is open.
         value:
           property === 'cursor'
             ? hit.line.value
@@ -793,12 +714,9 @@ function inheritedOf(
   return found;
 }
 
-/* A rule is named by its selector; a utility by its variants and name. */
 const nameOf = (row: RawRow) =>
   row.kind === 'rule' ? row.label : `${row.note ?? ''}${row.label}`;
 
-/* The scheme light-dark() paints on `node`: its color-scheme, or the
-   system's where it allows both. */
 function schemeOf(node: Element): 'light' | 'dark' {
   const scheme = getComputedStyle(node).colorScheme;
   const light = /\blight\b/.test(scheme);
@@ -810,14 +728,9 @@ function schemeOf(node: Element): 'light' | 'dark' {
     : 'light';
 }
 
-/* The custom properties a value reads where it is used: light-dark()
-   reduced to the branch that paints. */
 const liveReads = (value: string, at: Element) =>
   readsOf(inScheme(value, schemeOf(at)));
 
-/* The declaration of `name` that reaches <html>: the last whose selector
-   matches it -- :root, or a preference such as [data-typescale='sharp'] --
-   else the @theme entry. */
 function rootDeclaration(name: string, lookup: Lookup) {
   let hit: (typeof lookup.sheets.declarations)[number] | undefined;
   let theme: typeof hit;
@@ -830,9 +743,7 @@ function rootDeclaration(name: string, lookup: Lookup) {
       if (document.documentElement.matches(declaration.selector)) {
         hit = declaration;
       }
-    } catch {
-      // A selector this cannot test, such as a nested one.
-    }
+    } catch {}
   }
   return hit ?? theme;
 }
@@ -843,7 +754,6 @@ const describe = (node: Element) =>
     .map((name) => `.${name}`)
     .join('')}>`;
 
-/* Tailwind's layer order, as its stylesheet declares it. */
 const LAYERS = ['theme', 'base', 'components', 'utilities'];
 function layerRank(context: string[]) {
   const layer = context.findLast((block) => block.startsWith('@layer'));
@@ -852,9 +762,6 @@ function layerRank(context: string[]) {
   return rank === -1 ? 2 : rank;
 }
 
-/* Where a declaration stands in the cascade: importance and layer (an
-   important one reverses the layers), then specificity. Source order breaks
-   a tie, so a later one of equal rank wins. */
 function cascadeRank(row: RawRow, line: RawLine) {
   const layer = row.layer ?? 4;
   const important = /!important\s*$/.test(line.value);
@@ -862,7 +769,6 @@ function cascadeRank(row: RawRow, line: RawLine) {
   return [rank, row.specificity ?? 0] as const;
 }
 
-/* The winning declaration of `property` on `node`, if any. */
 function winner(property: string, rows: RawRow[]) {
   let hit: { row: RawRow; line: RawLine } | undefined;
   let best: readonly [number, number] = [-Infinity, -Infinity];
@@ -880,9 +786,6 @@ function winner(property: string, rows: RawRow[]) {
   return hit;
 }
 
-/* Where the value of `name` that reaches `element` is declared: the element
-   itself, the nearest ancestor that sets it (a custom property inherits,
-   unless @property says it does not), or :root and @theme. */
 function sourceOf(
   name: string,
   element: Element,
@@ -895,7 +798,6 @@ function sourceOf(
     node && node !== document.documentElement;
     node = node.parentElement
   ) {
-    // An inline style outranks every stylesheet rule.
     const inline =
       node instanceof HTMLElement ? node.style.getPropertyValue(name) : '';
     if (inline) {
@@ -932,7 +834,6 @@ function sourceOf(
     };
   }
   const declared = rootDeclaration(name, lookup);
-  // Set, but by nothing the app writes: Tailwind's own theme (--spacing).
   const computed = getComputedStyle(element).getPropertyValue(name).trim();
   if (!declared && computed) {
     return {
@@ -943,8 +844,6 @@ function sourceOf(
     };
   }
   if (!declared) return undefined;
-  // @theme inline is copied into the utility that uses it, so what it reads
-  // resolves on that element; anything else was computed on <html>.
   const inline = declared.selector.startsWith('@theme inline');
   return {
     label: declared.selector,
@@ -955,7 +854,6 @@ function sourceOf(
   };
 }
 
-/* `name` as read on `at`, followed down to a step or a literal. */
 function explain(
   name: string,
   at: Element,
@@ -981,7 +879,6 @@ function explain(
   };
 }
 
-/* The properties each paint swatch comes from, most specific first. */
 const PAINT_PROPERTIES: Record<string, string[]> = {
   background: ['background-color', 'background'],
   image: ['background-image', 'background'],
@@ -990,8 +887,6 @@ const PAINT_PROPERTIES: Record<string, string[]> = {
   shadow: ['box-shadow'],
 };
 
-/* Shorthands whose computed form is empty or longer than what was written. */
-// cursor: the inspector's crosshair is what computes while it is open.
 const NO_COMPUTED = new Set([
   'cursor',
 
@@ -1002,8 +897,6 @@ const NO_COMPUTED = new Set([
   'all',
 ]);
 
-/* What a winning declaration computes to on the element, when that differs
-   from what is written: `calc(var(--spacing) * 2)` is 8px. Colours as hex. */
 function computedOf(line: RawLine, style: CSSStyleDeclaration) {
   if (line.property.startsWith('--') || NO_COMPUTED.has(line.property)) return;
   const value = style.getPropertyValue(line.property).trim();
@@ -1012,7 +905,6 @@ function computedOf(line: RawLine, style: CSSStyleDeclaration) {
   const shown = /^(?:rgba?|oklch|oklab|color|hsla?)\(/.test(value)
     ? (colourOf(value) ?? value)
     : value;
-  // `0` and `0px` say the same thing.
   const zeroes = (text: string) =>
     text.replace(/(^|[\s(,])0(?:px|r?em|%)(?=$|[\s),])/g, '$10');
   return zeroes(shown) === zeroes(written) || zeroes(value) === zeroes(written)
@@ -1024,7 +916,6 @@ const px = (value: string) => {
   const number = parseFloat(value) || 0;
   return String(Math.round(number * 100) / 100);
 };
-/* `0 6 0 2`, or one number when all four sides match. */
 const sides = (style: CSSStyleDeclaration, prefix: string, suffix = '') => {
   const values = ['top', 'right', 'bottom', 'left'].map((side) =>
     px(style.getPropertyValue(`${prefix}-${side}${suffix}`)),
@@ -1034,7 +925,6 @@ const sides = (style: CSSStyleDeclaration, prefix: string, suffix = '') => {
     : values.join(' ');
 };
 
-/* Size, padding, border and margin on one line, in CSS pixels. */
 function boxOf(element: Element, style: CSSStyleDeclaration) {
   const rect = element.getBoundingClientRect();
   return [
@@ -1055,7 +945,6 @@ function inspect(element: Element, lookup: Lookup): Report {
   };
   const raw = rowsFor(element);
 
-  // Which of this element's declarations read each custom property it sets.
   const readers = new Map<string, string[]>();
   for (const row of raw) {
     for (const line of row.lines) {
@@ -1068,7 +957,6 @@ function inspect(element: Element, lookup: Lookup): Report {
       }
     }
   }
-  // The declaration of each property that wins; the others it overrides.
   const winners = new Map<string, RawLine | undefined>();
   const wins = (property: string) => {
     if (!winners.has(property)) {
@@ -1117,7 +1005,6 @@ function inspect(element: Element, lookup: Lookup): Report {
     (token) => !handled.has(splitVariants(token).base),
   );
 
-  // Name the class each swatch comes from; text colour may be inherited.
   const paintSource = (label: string) => {
     const properties = PAINT_PROPERTIES[label] ?? [];
     for (
@@ -1169,8 +1056,6 @@ function inspect(element: Element, lookup: Lookup): Report {
   };
 }
 
-/* The filter: a declaration matches by property, value, or any custom
-   property in the chain beneath it; a row by name keeps all its own. */
 const chainMatches = (chain: Chain, query: string): boolean =>
   chain.name.toLowerCase().includes(query) ||
   chain.children.some((child) => chainMatches(child, query));
@@ -1218,29 +1103,22 @@ export function StyleInspector() {
 function Inspector() {
   const [mode, setMode] = useState<Mode>('off');
   const active = mode !== 'off';
-  // The key handlers outlive renders; they read the mode through this.
   const modeRef = useRef<Mode>('off');
   useEffect(() => {
     modeRef.current = mode;
   }, [mode]);
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [target, setTarget] = useState<Element | null>(null);
-  // The children Parent stepped out of, nearest last, for Child to step back
-  // into; any other choice of element discards them.
   const [trail, setTrail] = useState<Element[]>([]);
-  // Which half of the window the pointer is in, while nothing is pinned.
   const [pointerRight, setPointerRight] = useState(false);
   const [pinned, setPinned] = useState(false);
-  // Kept while moving between elements, so one filter follows the pointer.
   const [query, setQuery] = useState('');
   const [, remeasure] = useReducer((count: number) => count + 1, 0);
-  // Which component wrote the target, once the dev server has mapped it.
   const [written, setWritten] = useState<{
     of: Element;
     by: Written[];
   } | null>(null);
 
-  // Where the target's classes are written in the source, once read.
   const [classes, setClasses] = useState<{
     of: Element;
     origins: Origins;
@@ -1253,10 +1131,7 @@ function Inspector() {
     setPinned(false);
   }
 
-  // The toggle, and ⌥ held down to peek.
   useEffect(() => {
-    // Where the pointer last was, so a peek starts on what is under it
-    // without waiting for it to move.
     let x = -1;
     let y = -1;
     function track(event: PointerEvent) {
@@ -1277,8 +1152,6 @@ function Inspector() {
       setPinned(false);
     }
     function onKeyDown(event: KeyboardEvent) {
-      // By character as well as by key: an ISO Mac keyboard reports the key
-      // left of 1 under another code.
       if (
         event.ctrlKey &&
         event.shiftKey &&
@@ -1298,7 +1171,6 @@ function Inspector() {
         if (under && !under.closest(`[${ROOT}]`)) setTarget(under);
         return;
       }
-      // Anything joining ⌥ is another gesture, or a character being typed.
       endPeek();
     }
     function onKeyUp(event: KeyboardEvent) {
@@ -1329,7 +1201,6 @@ function Inspector() {
     };
   }, [target]);
 
-  // The class origins follow the component chain, so wait for it.
   useEffect(() => {
     if (!target || written?.of !== target) return;
     let current = true;
@@ -1352,7 +1223,6 @@ function Inspector() {
     };
   }, [target, written]);
 
-  // Read the stylesheets afresh every time the inspector opens.
   useEffect(() => {
     if (!active) return;
     let cancelled = false;
@@ -1373,13 +1243,9 @@ function Inspector() {
     const outside = (node: EventTarget | null): node is Element =>
       node instanceof Element && !node.closest(`[${ROOT}]`);
     let frame = 0;
-    // Unpinned, the panel keeps to the half the pointer is not in, so it
-    // is never over what the pointer is reaching for.
     function onMove(event: PointerEvent) {
       if (pinned) return;
       const right = event.clientX > window.innerWidth / 2;
-      // What is under the pointer beneath the panel, too: the panel moves
-      // aside, and what it covered is what the pointer came for.
       const element = document
         .elementsFromPoint(event.clientX, event.clientY)
         .find((node) => outside(node));
@@ -1391,8 +1257,6 @@ function Inspector() {
         setTrail([]);
       });
     }
-    // The page never sees a press while inspecting: a click pins instead,
-    // and a pin outlasts the ⌥ that made it.
     function hold(event: Event) {
       if (!outside(event.target)) return;
       if (mode === 'peek' && event.target.closest(OWN_ALT_CLICK)) return;
@@ -1409,7 +1273,6 @@ function Inspector() {
       if (event.key !== 'Escape') return;
       event.preventDefault();
       event.stopPropagation();
-      // In a filled filter, Escape clears it before it unpins anything.
       const field = event.target;
       if (
         field instanceof HTMLInputElement &&
@@ -1468,7 +1331,6 @@ function Inspector() {
   };
   const open = (file: string, line: number | string, column?: string) =>
     `${scheme}://file${file.startsWith('/') ? '' : `${lookup?.root.replace(/\/$/, '')}/`}${file}:${line}${column ? `:${column}` : ''}`;
-  // Pinned, it keeps clear of what it describes; unpinned, of the pointer.
   const onLeft = pinned
     ? rect
       ? rect.left + rect.width / 2 > window.innerWidth / 2
@@ -1476,8 +1338,6 @@ function Inspector() {
     : pointerRight;
 
   return (
-    // React Aria's top layer: an open modal neither makes this inert, nor
-    // closes when it is clicked, nor pulls focus back out of its filter.
     <div {...{ [ROOT]: '' }} data-react-aria-top-layer="true">
       <style>{CSS}</style>
       {rect ? (
@@ -1704,8 +1564,6 @@ const OriginContext = createContext<(row: Row | string) => Origin | undefined>(
   () => undefined,
 );
 
-/* The line that spells a class for this element: for a constant or `cx()`
-   that is not the JSX line the component chain names, so both are given. */
 function WrittenIn({ row }: { row: Row | string }) {
   const origin = use(OriginContext)(row);
   const open = use(OpenContext);
@@ -1721,8 +1579,6 @@ function WrittenIn({ row }: { row: Row | string }) {
   );
 }
 
-/* The component whose JSX wrote the element, linked to that line; then each
-   one out from it, linked to where it renders the next one in. */
 function Writers({
   by,
   writer,
@@ -1777,7 +1633,6 @@ function Writers({
   );
 }
 
-/* The filter's text, for marking where each line matches it. */
 const Needle = createContext('');
 
 function Hl({ text }: { text: string }) {
@@ -1808,8 +1663,6 @@ const siteLink = (site: Site | undefined, open: Open) =>
     </a>
   ) : null;
 
-/* A section, drawn as a Tweakpane folder: a title bar that folds it, and a
-   groove down its content. Empty sections are left out. */
 function Folder({
   title,
   count,
@@ -1833,7 +1686,6 @@ function Folder({
   );
 }
 
-/* Inherited properties, each from the nearest ancestor that sets it. */
 function InheritedView({
   entries,
   open,
@@ -1866,8 +1718,6 @@ function InheritedView({
   );
 }
 
-/* A note that says where a row comes from (Tailwind, a package), not when
-   it applies. */
 const isOrigin = (row: Row) =>
   row.note?.trim() === 'Tailwind' || (row.kind === 'rule' && !row.site);
 
@@ -1878,7 +1728,6 @@ function Rows({
 }: {
   rows: Row[];
   open: Open;
-  /** Open every row, as a filter does. */
   expand?: boolean;
 }) {
   return (
@@ -1917,8 +1766,6 @@ function Rows({
   );
 }
 
-/* A declaration, and for each custom property it reads, where that comes
-   from, down to the step. A custom property it sets says what reads it. */
 function LineView({ line, open }: { line: Line; open: Open }) {
   return (
     <div
@@ -2001,8 +1848,6 @@ function ChainView({ chain, open }: { chain: Chain; open: Open }) {
   );
 }
 
-/* Tweakpane's look, from its own theme variables and defaults, so the
-   inspector and the design pane read as one set of tools over any theme. */
 const CSS = `
 html[${INSPECTING}] body *:not([${ROOT}] *) { cursor: crosshair !important; }
 .spi-box {
@@ -2035,8 +1880,6 @@ html[${INSPECTING}] body *:not([${ROOT}] *) { cursor: crosshair !important; }
   --btn-bg-active: var(--tp-button-background-color-active, #d6d7db);
   --btn-fg: var(--tp-button-foreground-color, hsl(230, 7%, 17%));
   --groove: var(--tp-groove-foreground-color, rgba(187, 188, 196, 0.1));
-  /* Three accents, each one meaning, at the lightness of Tweakpane's text:
-     where a value comes from, when it applies, and a custom property. */
   --spi-provenance: oklch(0.8 0.1 75);
   --spi-condition: oklch(0.78 0.09 300);
   --spi-token: oklch(0.8 0.08 215);
@@ -2061,7 +1904,6 @@ html[${INSPECTING}] body *:not([${ROOT}] *) { cursor: crosshair !important; }
 .spi-panel :focus-visible { outline: 2px solid #60a5fa; outline-offset: 1px; }
 .spi-panel button { font: inherit; border: 0; cursor: pointer; }
 
-/* The title bar: Tweakpane's root button. */
 .spi-head {
   flex: none; position: relative;
   display: flex; align-items: center; justify-content: center;
@@ -2088,7 +1930,6 @@ html[${INSPECTING}] body *:not([${ROOT}] *) { cursor: crosshair !important; }
 .spi-dim { color: var(--lbl-fg); }
 .spi-count { color: var(--lbl-fg); flex: none; }
 
-/* Label and value, as a Tweakpane binding. */
 .spi-fields { margin: 0; display: flex; flex-direction: column; gap: 2px; }
 .spi-field { display: flex; align-items: baseline; min-height: var(--unit); padding: 2px var(--pad); }
 .spi-field dt { flex: none; width: 84px; padding-left: 4px; color: var(--lbl-fg); }
@@ -2107,7 +1948,6 @@ html[${INSPECTING}] body *:not([${ROOT}] *) { cursor: crosshair !important; }
 .spi-fields:not(.spi-source) dd > span:first-of-type { flex: none; white-space: nowrap; }
 .spi-fields .spi-from { min-width: 0; }
 
-/* Buttons and the filter, as Tweakpane's. */
 .spi-buttons { display: flex; align-items: center; gap: var(--gap); padding: 0 var(--pad); }
 .spi-buttons [role="status"]:empty { display: contents; }
 .spi-buttons button {
@@ -2127,7 +1967,6 @@ html[${INSPECTING}] body *:not([${ROOT}] *) { cursor: crosshair !important; }
 .spi-search input:focus { background: var(--in-bg-focus); outline: none; }
 .spi-search input::placeholder { color: var(--lbl-fg); }
 
-/* A section, as a Tweakpane folder. */
 .spi-folder { position: relative; }
 .spi-folder > summary {
   position: relative; list-style: none; cursor: pointer;
@@ -2155,7 +1994,6 @@ html[${INSPECTING}] body *:not([${ROOT}] *) { cursor: crosshair !important; }
   border-bottom-left-radius: var(--blade-radius);
 }
 
-/* Rows: a selector or class, its declarations, and their chains. */
 .spi-group { display: flex; flex-direction: column; }
 .spi-row { padding: 3px 0; }
 .spi-row + .spi-row { border-top: 1px solid var(--groove); }

@@ -63,10 +63,8 @@ describe('advice on two versions that disagree', () => {
     expect(said).toMatchObject({
       verdict: 'version_1',
       quote: 'Products in the kit sell 10% more.',
-      // Only an unclear verdict carries a rewording.
       rephrase: null,
     });
-    // It is given each version in words, and where they part.
     const told = JSON.stringify(model.doGenerateCalls[0]?.prompt);
     expect(told).toContain('Does not count EG-06');
     expect(told).toContain('Counts EG-06');

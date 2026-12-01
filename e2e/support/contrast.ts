@@ -12,7 +12,6 @@ export async function openHome(page: Page, theme: 'light' | 'dark') {
   await expect(
     page.getByRole('button', { name: 'Search processes', exact: true }),
   ).toBeVisible();
-  // Also works against production, where the development preference script is absent.
   await page.evaluate((value) => {
     document.documentElement.dataset.theme = value;
   }, theme);
@@ -21,7 +20,6 @@ export async function openHome(page: Page, theme: 'light' | 'dark') {
   await page.addStyleTag({
     content: `
     *, *::before, *::after { animation: none !important; transition: none !important; }
-    /* The design controls are not application UI and can obscure the page. */
     .sp-devctl { display: none !important; }
   `,
   });

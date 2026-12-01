@@ -8,9 +8,6 @@ import { checkFormula } from './formulas';
 import { confirmProfile, profileOf, withProfile } from './profile';
 import { fitting, namesOf, recordsOf, type DataTab } from './records';
 
-// How a read becomes records, and every way it can fail to fit what the
-// process declares, each said where a person can fix it.
-
 const { data } = SUBJECT;
 const problemsWith = (change: (tabs: DataTab[]) => void) => {
   const tabs = capturedTabs();
@@ -49,7 +46,6 @@ describe('records from a read', () => {
       tab(tabs, 'Stock').push(['ZZ-1', 1, 0, 0]);
     });
     expect(found).toEqual([
-      // Word for word: the source's words and address, a sheet's.
       'The Products tab lists sku SD-01 twice (Products!A13); each record needs one row.',
       'The Stock tab has sku ZZ-1, which the Products tab does not list.',
     ]);
@@ -89,7 +85,6 @@ describe('records from a read', () => {
 
   it('read a column of whole numbers and decimals as decimals throughout', () => {
     const records = recordsOf(capturedRead(), data);
-    // Lemons cost 1.00, written as the whole number 1 among decimals.
     expect(records.types.record.regular_price).toBe('double');
     expect(records.record('LM-04').regular_price).toBe(1);
     expect(records.types.record.case_size).toBe('int');
@@ -102,7 +97,6 @@ describe('columns worked out from when the data was read', () => {
     recordsOf(at(readAt), data).record(key);
 
   it("give a count's age and the time left before the cutoff", () => {
-    // Thursday 29 October 2026, 08:45 in London: the scheduled run.
     const thursday = '2026-10-29T08:45:00Z';
     expect(record(thursday, 'AV-LS').count_age_hours).toBe(38.75);
     expect(record(thursday, 'EG-06').count_age_hours).toBe(1.25);
@@ -161,7 +155,6 @@ describe('records held to a data profile', () => {
     const read = changedRead((tabs) => {
       rowOf(tab(tabs, 'Stock'), 'AV-RR')[1] = 14.5;
     });
-    // Without a profile the whole column turns decimal.
     expect(recordsOf(read, data).types.record.on_hand).toBe('double');
     const held = recordsOf(read, profiled);
     expect(held.problems).toEqual([
@@ -236,7 +229,6 @@ describe('records held to a data profile', () => {
         Math.round(Number(old)),
       ),
     );
-    // Without a profile, every price whole makes the column whole numbers.
     expect(recordsOf(read, data).types.record.regular_price).toBe('int');
     const held = recordsOf(read, profiled);
     expect(held.problems).toEqual([]);

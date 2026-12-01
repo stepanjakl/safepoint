@@ -21,7 +21,6 @@ const effect = (id: string, disposition: Disposition) => ({
   disposition,
 });
 
-// A recorded review with one line in each of three places.
 const plan: ReleasePlan = {
   id: 'plan',
   revision: 'r1',

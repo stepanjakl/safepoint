@@ -23,9 +23,6 @@ import type { KeptRead } from './records';
 import { inScratchStorage } from './scratch.fixture';
 import { definitionSetSchema, type DefinitionProcess } from './types';
 
-// What a source's columns are, proposed from one read and then fixed. The
-// shape here belongs to no process on purpose: nothing may depend on one.
-
 const DATA: DataShape = {
   records: { tabs: ['Items', 'More'], key: 'id', name: 'name' },
   lookups: [{ tab: 'Groups', key: 'group', via: 'group', as: 'grp' }],
@@ -51,7 +48,6 @@ const readOf = (more: Partial<Record<string, unknown[][]>> = {}): KeptRead => ({
       ['id', 'name', 'count', 'size', 'on', 'words', 'none', 'when', 'code'],
       ['a', 'A', 1, 1, true, 'x', '', 'Mon', 7],
       ['b', 'B', 2, 2.5, false, 3, null, 'Tue', 8],
-      // Not a record: no key.
       ['', 'C', 'not read', 'not read', 'x', 'x', 'x', 'x', 'x'],
     ],
     More: [
@@ -100,7 +96,6 @@ describe('a profile proposed from a read', () => {
       type: { kind: 'weekday' },
       origin: 'declared',
     });
-    // Numbers in the sheet, text by declaration.
     expect(columnOf(profile, 'code')).toMatchObject({
       type: { kind: 'text' },
       origin: 'declared',
@@ -201,7 +196,6 @@ describe('a profile changed by a person', () => {
     const answered = setColumnBlank(confirmed, 'extra', 'skip');
     expect(columnOf(answered, 'extra')?.blank).toBe('skip');
     expect(answered.confirmedAt).toBeNull();
-    // The rest as they were.
     expect(columnOf(answered, 'count')).toEqual(columnOf(confirmed, 'count'));
   });
 

@@ -29,10 +29,6 @@ const toneClass: Record<Tone, string> = {
   preview: 'text-mode-preview',
 };
 
-/*
-  Non-interactive status text: a glyph and a label, tinted by tone.
-  Never carries an optical edge, so it cannot be mistaken for a control.
-*/
 export function StatusLabel({
   tone,
   glyph,

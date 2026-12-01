@@ -36,9 +36,6 @@ import {
   startedRun,
 } from '../kept-run.fixture';
 
-// Apply, called in process on a scratch directory, with the sheet held in
-// memory and the reads the captured one: nothing reaches the network.
-
 const held = vi.hoisted(() => ({ sheet: null as unknown as OutputSheet }));
 vi.mock('@/server/storage/reads/run-reads', async (importOriginal) => {
   const actual =
@@ -58,7 +55,6 @@ vi.mock('@/server/storage/reads/run-reads', async (importOriginal) => {
             readAt: '2026-10-29T08:45:00.000Z',
           }
         : null,
-    // The sheet the test holds, whenever the router reaches for the live one.
     liveSheetOf: () => ({
       readNow: () => held.sheet.readNow(),
       readTab: (tab: string) => held.sheet.readTab(tab),
@@ -69,7 +65,6 @@ vi.mock('@/server/storage/reads/run-reads', async (importOriginal) => {
   };
 });
 
-// The instructions a run must answer to for its write to reach the sheet.
 const PUBLISHED = brunchOrdersProcess.instructions.text;
 const EARLIER = `${PUBLISHED}\nAn earlier version.`;
 const THURSDAY = '2026-10-29T08:45:00.000Z';
@@ -92,14 +87,8 @@ const record = (order: number) => ({
 const approve: DecisionMade = { kind: 'approve', at: THURSDAY };
 const decisions = { 'EG-06': approve, 'CT-250': approve };
 
-// Set by the suite below: where the proposals arranged here are kept.
 let scratchDb!: () => Database;
 
-/*
-  A run kept on the server that has read `readId`, pinned the rulebook
-  current for `text` (the version it runs under), and approved both records of
-  the proposal kept for it.
-*/
 async function arrange(
   readId: string,
   text = PUBLISHED,
@@ -115,12 +104,9 @@ async function arrange(
     readId,
     model: 'test',
     at: AT,
-    // Whole cases that pass every blocking check of the rulebook.
     records: { 'EG-06': record(12), 'CT-250': record(10) },
   };
   await keepProposal(owner, proposal);
-  // A version other than the declared one is published first, as a person
-  // would, so a run can start under it.
   const version =
     text === PUBLISHED
       ? { hash: hashOf(PUBLISHED) }
@@ -191,7 +177,6 @@ describe('apply router', () => {
         kind: 'preview',
         notWritable:
           'This run used a captured read. Start a run from a live read to write to the sheet.',
-        // Nothing was asked of the sheet, so every cell reads as new.
         tabExists: false,
         problems: [],
         newlyFailing: [],
@@ -238,7 +223,6 @@ describe('apply router', () => {
 
     it('settles a write that was cut short from the sheet where it can be reached, and shows it as not confirmed where it cannot', async () => {
       const { run, set, proposal, fingerprint } = await arrange('live');
-      // The write lands, but its block cannot be read back straight after.
       const unread: OutputSheet = {
         ...sheet,
         writeRange: async (tab, range, values) => {
@@ -260,7 +244,6 @@ describe('apply router', () => {
       expect(await keptApplication(owner, 'live', fingerprint)).toMatchObject({
         status: 'pending',
       });
-      // Not reachable: shown as it was kept.
       vi.stubEnv('COMPOSIO_API_KEY', '');
       const asked = vi.spyOn(sheet, 'readTab');
       const unsettled = await caller().application.preview(run);
@@ -268,7 +251,6 @@ describe('apply router', () => {
         application: { status: 'pending' },
       });
       expect(asked).not.toHaveBeenCalled();
-      // Reachable: settled by reading the block back.
       vi.stubEnv('COMPOSIO_API_KEY', 'stand-in');
       expect(await caller().application.preview(run)).toMatchObject({
         application: { status: 'verified', error: null },
@@ -277,14 +259,12 @@ describe('apply router', () => {
 
     it('says the decisions were made on an earlier proposal, or that none is kept', async () => {
       const { run, proposal } = await arrange('live');
-      // A newer proposal has been kept since they were made.
       await keepProposal(owner, { ...proposal, at: LATER });
       expect(await failure(caller().application.preview(run))).toEqual({
         code: 'BAD_GATEWAY',
         message:
           'These decisions were made on an earlier proposal. Decide on the current one.',
       });
-      // A run on another read has no proposal kept for its rulebook.
       await keepStandInRead(scratchDb(), 'captured');
       const other = await startedRun('brunch-orders', 'captured');
       expect(await failure(caller().application.preview(other))).toEqual({
@@ -313,7 +293,6 @@ describe('apply router', () => {
       expect(await keptApplication(owner, 'live', fingerprint)).toMatchObject({
         status: 'verified',
       });
-      // A preview afterwards carries the record kept.
       expect(await caller().application.preview(run)).toMatchObject({
         application: { status: 'verified' },
       });
@@ -365,7 +344,6 @@ describe('apply router', () => {
         message:
           'This run used a captured read. Start a run from a live read to write to the sheet.',
       });
-      // The order of refusals: no proposal is said before that it cannot write.
       await keepStandInRead(scratchDb(), 'live');
       const none = await startedRun('brunch-orders', 'live');
       expect(
@@ -452,7 +430,6 @@ describe('apply router', () => {
         'live',
         EARLIER,
       );
-      // Written while the run could, then the instructions moved on.
       await applyDecisions(
         owner,
         set,
@@ -499,7 +476,6 @@ describe('apply router', () => {
         },
       );
       const { fingerprint: current } = await arrange('live');
-      // A run pinned to the rulebook as it was before the read stopped fitting it.
       const old = fingerprintOf({ ...outdated, hash: hashOf(PUBLISHED) });
       const started = await caller().runs.start({
         process: 'brunch-orders',
@@ -534,8 +510,6 @@ describe('apply router', () => {
         ...run,
         process: 'support-handoff' as never,
       }),
-      // The old inputs, by which the screens named a run before the server
-      // kept it, are not taken.
       caller().application.preview({ ...run, text: PUBLISHED } as never),
       caller().application.preview({ ...run, decisions: {} } as never),
       caller().application.preview({
@@ -559,7 +533,6 @@ describe('apply router', () => {
 
   it('says the read is gone', async () => {
     const { run } = await arrange('live');
-    // Kept as a row, but not a read the server can give any more.
     await keepStandInRead(scratchDb(), 'gone');
     await caller().runs.record({ ...run, readId: 'gone' });
     expect(await failure(caller().application.preview(run))).toMatchObject({
@@ -569,8 +542,6 @@ describe('apply router', () => {
   });
 
   describe('through a kept run', () => {
-    // A run kept on the server, on the live read, with a proposal of three
-    // records: two ready, one a blocking check stops.
     async function kept() {
       await keepRulesProposal(scratchDb(), 'live');
       const run = await startedRun('brunch-orders', 'live');
@@ -657,7 +628,6 @@ describe('apply router', () => {
         message:
           'These decisions were made on an earlier proposal. Decide on the current one.',
       });
-      // A run that decided nothing yet is only undecided.
       const fresh = await startedRun('brunch-orders', 'live');
       const preview = await caller().application.preview(fresh);
       expect(preview).toMatchObject({
@@ -689,7 +659,6 @@ describe('apply router', () => {
         application: { status: 'verified' },
       });
       expect(sheet.grid?.[2]).toEqual(['CT-250', 10]);
-      // Once it has landed, deciding is open again; the write keeps what it wrote.
       await caller().decisions.record({
         ...on,
         decision: { key: 'CT-250', kind: 'reject' },
@@ -702,7 +671,6 @@ describe('apply router', () => {
     it('gives the write up, unwritten, when a decision moved after it read them', async () => {
       const { run, on } = await kept();
       await decideAll(on);
-      // The write has read the decisions and is reading the sheet now.
       const gate = sheet.hold('readNow');
       const writing = caller().application.write({ ...run, acknowledged: [] });
       await gate.reached;
@@ -719,7 +687,6 @@ describe('apply router', () => {
       });
       expect(sheet.writes).toEqual([]);
       expect(await runIds()).toEqual([]);
-      // Asked again, it writes what is decided now.
       expect(
         await caller().application.write({ ...run, acknowledged: [] }),
       ).toMatchObject({ kind: 'applied' });

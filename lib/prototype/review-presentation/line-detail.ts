@@ -29,9 +29,6 @@ import {
   type ValueRow,
 } from './types';
 
-/* One candidate line in full: its verdict, the values it was judged on, its
-   gates and its effects. Display arithmetic is labelled as derived. */
-
 export function presentLineDetail(
   line: ReviewLine,
   context: LineContext,
@@ -168,8 +165,6 @@ function presentMargin({
   fundingPence: number;
   floorPercent: number;
 }): NonNullable<LineDetail['margin']> {
-  // Funded unit margin per the fixture README: unverified or not-offered
-  // funding contributes zero until confirmed.
   const confirmedFundingPence =
     fundingStatus === 'confirmed' ? fundingPence : 0;
   const projected =

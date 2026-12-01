@@ -39,7 +39,6 @@ const NO_FRAMES: NonNullable<ScriptedStage['frames']> = [];
 const AFTER_FRAMES_MS = 2400;
 const COMMIT_MS = 1200;
 const UNDO_MS = 600;
-// Where a person acts: a guided run waits here for them rather than play on.
 const PERSON_STAGES = new Set([
   'awaiting_review',
   'reviewing',
@@ -76,11 +75,6 @@ export function DirectMockRun({
     [allStages],
   );
 
-  /*
-    Started from the menu, a mock is guided: it plays by itself with no
-    player, and stops wherever a person acts, so each step is seen working
-    and then waits for them.
-  */
   const guided = isGuidedMockRunId(runId);
   const [index, setIndex] = usePersistedMockStage(runId, steps);
   const [runKey, setRunKey] = useState(0);

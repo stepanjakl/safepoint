@@ -1,10 +1,3 @@
-/*
-  Turns captures into findings. The workbench lab is judged against what each
-  specimen declares; a live screen against itself (no line changes thickness
-  along its length, no junction gaps or pokes through) and against the
-  reference browser.
-*/
-
 import {
   at,
   compareSegments,
@@ -25,23 +18,15 @@ import {
 import type { Capture, SpecimenBox } from './capture.ts';
 import { compareAligned, cropRegion, type Crop } from './compare.ts';
 
-/* ── The lab ───────────────────────────────────────────────────────────── */
-
 export type SpecimenReading = {
   id: string;
   approach: string;
-  /* Every profile read, side by side, outside first. */
   profiles: { side: Side; colours: Colour[] }[];
-  /* For junction specimens: each line end and how it meets the line it ends
-     against, as text that compares equal across browsers when the drawing is. */
   joins: string[];
-  /* For notch specimens: the specimen and 4px round it, compared by pixels. */
   crop?: Crop;
   problems: string[];
 };
 
-/* A notch's curves and slope differ between engines by this much at most
-   when drawn alike (the cross-engine corner floor, LINE-TESTING.md). */
 const SHAPE_TOLERANCE = 16;
 
 export const gated = (approach: string) =>
@@ -58,7 +43,6 @@ const ALL_SIDES: Side[] = ['top', 'right', 'bottom', 'left'];
 const SIDES: Record<string, Side[]> = {
   all: ALL_SIDES,
   bottom: ['bottom'],
-  // A pill: its ends are half circles, only the long sides are straight.
   horizontal: ['top', 'bottom'],
 };
 
@@ -77,11 +61,6 @@ function junctionText(j: Junction, origin: Rect) {
   return `${where(j.line)}.${j.end} ${j.relation}${j.depth ? ` ${j.depth}` : ''} ${where(j.edge)} (${thickness(j.line)}/${thickness(j.edge)}dp)`;
 }
 
-/*
-  A line that pokes through an edge of its own colour does not cross it as a
-  band -- the edge's columns are one colour top to bottom -- so it surfaces as
-  a short stub just past the edge. `short` holds segments of any length.
-*/
 function stubsPast(short: Segment[], junctions: Junction[], minLength: number) {
   const out: Segment[] = [];
   for (const j of junctions) {
@@ -96,8 +75,6 @@ function stubsPast(short: Segment[], junctions: Junction[], minLength: number) {
         s.to - s.from + 1 < minLength &&
         (forward ? s.from === far + 1 : s.to === far - 1),
     );
-    // A line that carries on past the junction (a T, a crossing) is not a
-    // stub, even where its layers change for a few pixels after it.
     const continues =
       stub &&
       short.some(
@@ -187,8 +164,6 @@ export function readSpecimen(
       problems.push(
         `a line changes from ${thickness(step.before)} to ${thickness(step.after)}dp`,
       );
-    // The frame's sides lie along the specimen's box; every other line is
-    // inside it. Each group is meant to be one thickness.
     const onFrame = (s: Segment) => {
       const [lo, hi] =
         s.orientation === 'horizontal'
@@ -210,7 +185,6 @@ export function readSpecimen(
     return { id: sp.id, approach: sp.approach, profiles, joins, problems };
   }
 
-  // A radius larger than the box (a pill's 999px) is drawn as half the box.
   const inset = Math.min(sp.radius, sp.width / 2, sp.height / 2) + 3;
   const reach = { out: 4 * scale, in: Math.min(6, sp.height / 2 - 2) * scale };
   for (const side of SIDES[sp.sides] ?? ALL_SIDES) {
@@ -226,10 +200,8 @@ export function readSpecimen(
     }
   }
   const first = at(profiles, 0).colours;
-  // Two levels: Safari dithers gradients by one, which no eye can see.
   const uneven = profiles.filter((p) => !sameColours(p.colours, first, 2));
   if (uneven.length) {
-    // Every distinct profile and where it was read: side and how far along.
     const seen = new Map<string, string[]>();
     profiles.forEach((p, i) => {
       const key = describe(p.colours);
@@ -253,14 +225,12 @@ export function readSpecimen(
   return { id: sp.id, approach: sp.approach, profiles, joins, problems };
 }
 
-/* Each specimen in `other` against the same specimen in `reference`. */
 export function compareReadings(
   reference: SpecimenReading,
   other: SpecimenReading,
   refName: string,
 ) {
   if (reference.crop && other.crop) {
-    // No alignment: a box a fraction of a pixel off is what this looks for.
     const d = compareAligned(reference.crop, other.crop, { search: 0 });
     if (d.max <= SHAPE_TOLERANCE) return null;
     return `differs from ${refName} by up to ${d.max} levels, ${d.visible} pixels past 8 (mean ${d.mean.toFixed(2)})`;
@@ -282,8 +252,6 @@ export function compareReadings(
   return `joins differ from ${refName}: ${there[0] ?? '(nothing)'} there, ${here[0] ?? '(nothing)'} here`;
 }
 
-/* ── Live screens ──────────────────────────────────────────────────────── */
-
 export type Mark = {
   x: number;
   y: number;
@@ -294,7 +262,6 @@ export type Mark = {
 
 export type ScreenReading = {
   segments: Segment[];
-  /* Thickness in device px -> number of lines. */
   widths: Record<number, number>;
   faults: Mark[];
 };

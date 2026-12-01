@@ -2,10 +2,6 @@ import { brunchOrdersProcess } from '@/lib/processes/brunch-orders/process';
 
 import { RunInstructionsWorkbench } from './run-instructions-workbench';
 
-/*
-  Run's own note bubble alongside the standing process instructions inside the
-  Instructions step, rendered from the frozen Brunch orders instructions.
-*/
 export default function RunInstructionsWorkbenchPage() {
   const { version, text } = brunchOrdersProcess.instructions;
   return (

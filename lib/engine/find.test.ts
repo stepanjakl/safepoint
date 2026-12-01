@@ -15,10 +15,6 @@ import { answer, standIn, told } from './models.fixture';
 import { confirmProfile, profileOf, withProfile } from './profile';
 import { inScratchStorage } from './scratch.fixture';
 
-// Finding accounts for every sentence of the instructions, and code holds it to
-// that. The instructions here have nothing to do with the process on purpose:
-// nothing in this may depend on a scenario.
-
 const definition = (id: string, result: 'number' | 'check') => ({
   id,
   name: id,

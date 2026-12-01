@@ -1,19 +1,10 @@
-/*
-  Where two nearly identical texts differ, word by word: each text as runs,
-  marked where it has words the other lacks. Spaces and punctuation are
-  tokens too, so a run keeps its spacing; a space between two changed words
-  joins them into one run. Safe for the browser.
-*/
-
 export type Run = { text: string; changed: boolean };
 
 const tokensOf = (text: string) => text.match(/\w+|\s+|[^\w\s]/g) ?? [];
 
 const isSpace = (token: string) => /^\s+$/.test(token);
 
-// Each token's run, merged with its neighbours of the same kind.
 function runsOf(tokens: string[], changed: boolean[]): Run[] {
-  // A space between two changed tokens is part of the change it sits in.
   const marked = changed.map(
     (c, i) =>
       c ||
@@ -35,7 +26,6 @@ function runsOf(tokens: string[], changed: boolean[]): Run[] {
 export function wordDiff(a: string, b: string): [Run[], Run[]] {
   const x = tokensOf(a);
   const y = tokensOf(b);
-  // The longest common subsequence, as lengths from each position on.
   const lengths = Array.from({ length: x.length + 1 }, () =>
     new Array<number>(y.length + 1).fill(0),
   );

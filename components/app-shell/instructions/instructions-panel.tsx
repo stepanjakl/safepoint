@@ -4,7 +4,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Dialog, DialogTrigger, Heading, Popover } from 'react-aria-components';
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { DURATION_PANE, DURATION_STATE } from '@/lib/ui/motion';
-// Deep import: Blode's barrel is the whole icon library.
 import CircleHalfFill from 'blode-icons-react/icons/circle-half-fill';
 import Check from 'blode-icons-react/icons/checkmark-1-filled';
 import { RunStatusIcon } from '@/components/ui/run-status-icon';
@@ -29,8 +28,6 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const FIELD =
   'field text-body text-primary field-sizing-content w-full resize-none leading-relaxed';
 
-// Numbered clauses, in the gutter the change view's signs sit in, so turning
-// between Text and Changes leaves every paragraph where it was.
 function Clauses({ text }: { text: string }) {
   return (
     <ol className="text-body grid gap-1 leading-relaxed">
@@ -46,17 +43,6 @@ function Clauses({ text }: { text: string }) {
   );
 }
 
-/*
-  Every version the process's instructions have been, newest first, as the
-  runs rail lists runs: rows edge to edge with a rule between them, the
-  version over when it was live, its state over how many runs ran under it.
-  A version opens in the side panel -- its text, and what changed in it --
-  and the latest opens there with the tab.
-
-  Editing never changes a published version: a draft is its own thing until
-  it is published, and publishing appends, so "Ran under v4" on a run keeps
-  meaning what it said.
-*/
 export function InstructionsPanel({
   process,
   aside,
@@ -72,7 +58,6 @@ export function InstructionsPanel({
   const { current, versions, next, draft } = store;
   const editing = aside?.kind === 'edit';
   const showing = aside?.kind === 'version' ? aside.version : null;
-  // The runs the rail lists, a run started here included.
   const runs = useRunSelection()?.runs ?? process.runs;
   const ranUnder = (version: string) =>
     runs.filter((run) => run.instructionsVersion === version).length;
@@ -146,15 +131,11 @@ export function InstructionsPanel({
   );
 }
 
-// The run row's grid (runs-list.css): the version where the day is, its state
-// where the run's is -- the live one settled, as a finished run is marked, a
-// draft half written -- when it was live under them and its runs at the end.
 const STATE = {
   current: {
     label: 'Live',
     Icon: () => <RunStatusIcon status="completed" size={14} />,
   },
-  // Half written: the circle Live's mark is drawn in, part filled.
   draft: {
     label: 'Draft',
     Icon: () => <CircleHalfFill size={14} aria-hidden />,
@@ -216,11 +197,6 @@ function VersionRow({
   );
 }
 
-/*
-  One version, in the side panel: its text, or -- one press away -- what
-  changed in it from the one before. The current version is edited from here;
-  an earlier one is restored as a draft, never republished as it stands.
-*/
 type InstructionsAsideView = Extract<AsideView, { kind: 'version' | 'edit' }>;
 
 export function InstructionDetail({
@@ -235,11 +211,8 @@ export function InstructionDetail({
   process: ProcessSummary;
   view: InstructionsAsideView;
   swapping: boolean;
-  // The swap is between a version and the draft, whose band holds other
-  // controls: those fade out and in. Between versions the band holds still.
   crossing?: boolean;
   onEdit: () => void;
-  // Done with the editor: opens the version it names, or closes it.
   onDone: (version?: string) => void;
   renderPanel: (band: ReactNode, body: ReactNode) => ReactNode;
 }) {
@@ -260,10 +233,7 @@ export function InstructionDetail({
   const [confirming, setConfirming] = useState(false);
   const [note, setNote] = useState('');
   const [publishing, setPublishing] = useState(false);
-  // The version the text already was, where publishing it made none.
   const [already, setAlready] = useState<string | null>(null);
-  // Changed since the writer last came into the field: what "Saved" answers.
-  // Leaving the field ends it, so the next visit says it afresh.
   const [edited, setEdited] = useState(false);
 
   const viewSignature = isEdit
@@ -284,8 +254,6 @@ export function InstructionDetail({
     }
   }
 
-  // Spacing is not content: the draft is compared and published with its
-  // paragraphs trimmed and separated by exactly one blank line.
   const normalised = paragraphsOf(draft ?? current.text).join('\n\n');
   const pending = diffText(current.text, normalised);
   const changed = pending.paragraphsChanged > 0 && normalised !== '';
@@ -303,8 +271,6 @@ export function InstructionDetail({
     setConfirming(false);
     setStep('review');
   };
-  // Waited for, not shown at once: the server names the version, and says so
-  // where the text is one it already keeps.
   const publish = () => {
     if (store.publishing) return;
     store.publish(normalised, note.trim() || null).then(
@@ -316,9 +282,6 @@ export function InstructionDetail({
       () => undefined,
     );
   };
-  // ⌘↵ moves on wherever focus is, the field included -- it is where a writer
-  // is when they finish -- and even where a swap left it on the page. Inside
-  // the publish note the note's own handler takes it first.
   const advance = useEffectEvent(() => {
     if (mode === 'write') review();
     else if (mode === 'review') setPublishing(true);
@@ -357,7 +320,6 @@ export function InstructionDetail({
       store.discardDraft();
       onDone();
     }
-    // In the review the press opens the publish note (its DialogTrigger).
   };
 
   const editActions = (
@@ -403,7 +365,6 @@ export function InstructionDetail({
                 data-open={
                   (mode !== 'confirm-discard' && !blocked) || undefined
                 }
-                // Said by the button's aria-keyshortcuts, open or not.
                 aria-hidden="true"
               >
                 <span className="flex justify-end">
@@ -436,9 +397,6 @@ export function InstructionDetail({
               : undefined
           }
         />
-        {/* The band holds still as versions change: its controls stay where
-            they are and only their words and states change. The first
-            version keeps its Changes tab, with nothing before it to show. */}
         {!isEdit && to ? (
           <span
             className={cx(
@@ -473,10 +431,6 @@ export function InstructionDetail({
           </span>
         ) : null}
       </div>
-      {/* A new version starts from the list's own band; here only an
-          earlier version offers itself as the next one's start. Restoring
-          replaces any draft: never an edit, as a published version stays as
-          it was. */}
       {isEdit ? (
         editActions
       ) : isCurrent ? null : (
@@ -495,7 +449,6 @@ export function InstructionDetail({
     isEdit ? (
       <motion.div key={body.shown} {...body.layer}>
         {body.shown === 'review' ? (
-          // Focus lands on the comparison, where the reviewer reads next.
           <div
             className="grid gap-4 p-5 outline-none"
             tabIndex={-1}
@@ -536,7 +489,6 @@ export function InstructionDetail({
               onFocus={() => setEdited(false)}
               onBlur={() => setEdited(false)}
               aria-label={`Instructions, draft of ${next}`}
-              // The field is the whole task here, so it takes focus on arrival.
               ref={focusInPlace}
               className={cx(FIELD, 'draft-field min-h-80')}
             />
@@ -564,12 +516,6 @@ export function InstructionDetail({
 
 type EditorActions = 'write' | 'confirm-discard' | 'review';
 
-/*
-  Publishing asks for its reason as it happens: a note beside the button that
-  publishes, rather than a field under the comparison, which a reviewer would
-  have to scroll to and which moved the text they were reading. ⌘↵ opens it
-  from the review, and publishes from inside it.
-*/
 function PublishNote({
   version,
   note,
@@ -587,11 +533,8 @@ function PublishNote({
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   onPublish: () => void;
-  // Waiting for the server: pressing again does nothing, and focus stays.
   working: boolean;
-  // What the server said where it would not publish.
   failure: string | null;
-  // The band's primary button, which opens this in the review.
   children: ReactNode;
 }) {
   return (
@@ -654,15 +597,6 @@ function PublishNote({
   );
 }
 
-/*
-  The numbers the published text will carry, in the field's gutter beside each
-  paragraph's first line. The field cannot hold text a writer cannot edit, so
-  they sit in a mirror over it: the same text, set the same way but unseen, so
-  each paragraph starts where the field starts it, with its number beside it.
-  Counted as publishing counts -- a blank line ends a paragraph, an empty one
-  is none -- so they read as the version will. For the eye only: a screen
-  reader gets them from the published text.
-*/
 function DraftNumbers({ text }: { text: string }) {
   const parts = numberedParts(text);
   return (
@@ -682,14 +616,11 @@ function DraftNumbers({ text }: { text: string }) {
           </span>
         ),
       )}
-      {/* A field shows a last line that ends in a break; so does this. */}
       {'\u200b'}
     </div>
   );
 }
 
-// The text in its pieces, each paragraph numbered from the start of the line
-// its first word is on.
 function numberedParts(text: string) {
   const pieces = text.split(/(\n\s*\n)/);
   const numbers = pieces.map((piece, index): number =>
@@ -706,13 +637,10 @@ function numberedParts(text: string) {
   });
 }
 
-// Focus on arrival without scrolling the panel to the field: autoFocus scrolls
-// a field into view, which moves the text a reader was keeping their place in.
 function focusInPlace(element: HTMLElement | null) {
   element?.focus({ preventScroll: true });
 }
 
-// "Saved" is said once, when the draft is first kept, and then only marked.
 const SAVED_WORD_MS = 2000;
 
 function useFirstSave(saved: boolean) {
@@ -730,11 +658,6 @@ function useFirstSave(saved: boolean) {
   return announcing;
 }
 
-/*
-  What the draft changes, at a glance: its paragraphs as a strip, each marked
-  by what happened to it, then the words put in and taken out. Each is one
-  object with a name for a screen reader, and a tooltip saying what it counts.
-*/
 function DraftSummary({
   version,
   stateLabel,
@@ -743,7 +666,6 @@ function DraftSummary({
 }: {
   version: string;
   stateLabel: string | null;
-  // Changed since the field was entered: every keystroke is kept as it lands.
   saved: boolean;
   summary?: {
     from: string;
@@ -819,8 +741,6 @@ function DraftSaved({ saved }: { saved: boolean }) {
   const announcing = useFirstSave(saved);
   return (
     <>
-      {/* The check stays until the writer leaves the field.
-          Its label closes on the save announcement's timer. */}
       <span
         className="band-collapse"
         data-open={saved || undefined}
@@ -845,11 +765,6 @@ function DraftSaved({ saved }: { saved: boolean }) {
   );
 }
 
-/*
-  A count of words put in or taken out. It comes and goes by growing from and
-  shrinking to nothing, and its figure rolls when it changes -- up as it grows,
-  down as it falls -- so a reader typing sees it move rather than flicker.
-*/
 function DraftCount({
   kind,
   value,
@@ -879,11 +794,6 @@ function DraftCount({
   );
 }
 
-/*
-  A figure whose digits roll one by one: each place, counted from the right,
-  keeps its own cell, and only a place whose digit changed rolls -- up as the
-  figure grows, down as it falls. A place gained or lost grows or shrinks.
-*/
 function RollingFigure({ value }: { value: number }) {
   const reduceMotion = useReducedMotion();
   const [last, setLast] = useState(value);
@@ -928,10 +838,7 @@ function RollingFigure({ value }: { value: number }) {
   );
 }
 
-// Past this many paragraphs a mark stands for a run of them, so the strip
-// keeps its length and a long draft cannot crowd out the band's actions.
 const MAX_MARKS = 16;
-// A mark's width and the gap after it, which a mark arriving grows from none.
 const MARK = { width: '0.25rem', marginInlineEnd: '0.125rem', opacity: 1 };
 const NO_MARK = { width: '0rem', marginInlineEnd: '0rem', opacity: 0 };
 
@@ -940,9 +847,6 @@ function DraftMap({ diff }: { diff: ReturnType<typeof diffText> }) {
   const kinds = diff.paragraphs.map(markKind);
   const keys = paragraphKeys(diff.paragraphs);
   const per = Math.ceil(kinds.length / MAX_MARKS) || 1;
-  // Past the cap a mark is a run of paragraphs, so it is keyed by its place;
-  // under it each mark is its paragraph's, so one put in between arrives
-  // where it is rather than every mark after it changing colour.
   const marks = Array.from(
     { length: Math.ceil(kinds.length / per) },
     (_, at) => ({
@@ -968,12 +872,6 @@ function DraftMap({ diff }: { diff: ReturnType<typeof diffText> }) {
   );
 }
 
-/*
-  A name for each paragraph that holds while the draft changes around it: one
-  the current version has is named by its place there, which typing elsewhere
-  never moves; one put in is named by the paragraph it follows and how many
-  were put in after that one before it.
-*/
 function paragraphKeys(
   paragraphs: ReturnType<typeof diffText>['paragraphs'],
 ): string[] {
@@ -988,7 +886,6 @@ function paragraphKeys(
 
 type MarkKind = 'same' | 'added' | 'removed' | 'both';
 
-// A changed paragraph is marked by what it gained or lost, or both.
 function markKind(
   paragraph: ReturnType<typeof diffText>['paragraphs'][number],
 ): MarkKind {
@@ -1000,7 +897,6 @@ function markKind(
   return added && removed ? 'both' : added ? 'added' : 'removed';
 }
 
-// A run of paragraphs shows the most that happened in it.
 function strongest(kinds: MarkKind[]): MarkKind {
   const added = kinds.some((kind) => kind === 'added' || kind === 'both');
   const removed = kinds.some((kind) => kind === 'removed' || kind === 'both');

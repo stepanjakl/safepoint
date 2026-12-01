@@ -38,16 +38,12 @@ import type {
   DefinitionSet,
 } from '@/lib/engine/types';
 
-// Accepting reruns the whole review on the version kept, against its read:
-// whatever writing would refuse, accepting refuses too, with the reason.
-
 const { database: db } = inScratchStorage();
 const read = capturedRead();
 const readOf = async (id: string) => (id === 'test' ? read : null);
 const accepted = async (id: string, found = readOf) =>
   (await accept(owner, TEXT, id, found))!.definitions.find((d) => d.id === id)!;
 
-// SD-01 sold 28 and 31 on the first two weekends.
 const twoWeekends = definition('two_weekends', {
   formula: 'record.weekend_1 + record.weekend_2',
   examples: [example(59, true)],
@@ -106,7 +102,6 @@ describe('accepting a definition', () => {
 
   it('approves nothing written again while it was being reviewed', async () => {
     await keep([twoWeekends]);
-    // A draft writes it again after accept has loaded it, before it saves.
     let rewritten = false;
     const rewriting = async (id: string) => {
       if (!rewritten) {
@@ -200,7 +195,6 @@ describe('completing a rulebook', () => {
     const frozen = await loadRevision(owner, TEXT, head!);
     expect(frozen?.acceptedKeys).toEqual(KEYS);
     expect(KEYS).toContain('SD-01');
-    // The current rulebook is the one the revision was made from.
     expect((await loadSet(owner, TEXT))?.acceptedKeys).toEqual(KEYS);
     expect(fingerprintOf(frozen!)).toBe(head);
   });
@@ -253,8 +247,6 @@ describe('choosing between versions', () => {
   });
 });
 
-// A check written as a shape: its sentence comes from the shape, so the
-// formula kept must be the one the shape gives.
 const wholeSteps: Shape = {
   kind: 'step',
   field: 'order',
@@ -301,7 +293,6 @@ describe('accepting a definition written as a shape', () => {
   });
 
   it('refuses a formula that is not the one its shape gives', async () => {
-    // Behaves the same on every example, so only the shape can tell.
     await keep([steps(`${formulaOf(wholeSteps, shapeContext)} && true`)]);
     const done = await accepted('whole_cases');
     expect(done.approvedAt).toBeNull();
@@ -363,7 +354,6 @@ describe('choosing a version written as a shape', () => {
   });
 });
 
-// What a blank cell means is the data profile's, answered once by a person.
 describe('a rule reading a column with blanks', () => {
   const freshSteps: Shape = { ...wholeSteps };
   delete freshSteps.if_blank;
@@ -438,7 +428,6 @@ describe('a rule reading a column with blanks', () => {
     expect(most!.problem).toBeNull();
     expect(cases!.formula).toBe(whole(unanswered).formula);
     expect(cases!.approvedAt).toBe(approvedAt);
-    // The revision keeps the profile it was accepted on.
     expect((await loadRevision(owner, TEXT, revision))?.profileId).toBe(
       unanswered.id,
     );
@@ -586,7 +575,6 @@ describe('each decision on the rules', () => {
       rewrite,
     ]);
     const kept = (await loadSet(owner, TEXT))!.definitions[0]!;
-    // Whichever landed last, an approval never stands on the rewritten formula.
     expect(kept.formula).toBe('record.weekend_1 * 2');
     expect(kept.approvedAt).toBeNull();
     expect(done).not.toBeNull();

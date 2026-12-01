@@ -13,9 +13,6 @@ import {
 } from './extrusion';
 import { LOCKUP } from './state-illustration';
 
-// Every view the checks below turn the lockup through: orthographic from
-// above, edge-on and below, then the obliques, each rolled differently.
-// Straight over or under, yaw only turns the drawing, so one of each is enough.
 const VIEWS: View[] = [
   ...[-60, -20, 0, 20, ISOMETRIC.elevation, 70].flatMap((elevation, e) =>
     Array.from({ length: 9 }, (_, i) => ({
@@ -51,10 +48,6 @@ const named = (view: View) =>
     .map(([k, v]) => `${k} ${typeof v === 'number' ? +v.toFixed(2) : v}`)
     .join(', ');
 
-/*
-  Each projection as its textbook states it, before the roll, in the plan
-  turned clockwise by yaw (x', y'), y' toward the viewer.
-*/
 function textbook(view: View) {
   const r = Math.PI / 180;
   const [cy, sy] = [Math.cos(view.yaw * r), Math.sin(view.yaw * r)];
@@ -62,7 +55,6 @@ function textbook(view: View) {
     const [u, w] = [x * cy - y * sy, x * sy + y * cy];
     if (view.kind === 'oblique') {
       const [ca, sa] = [Math.cos(view.angle * r), Math.sin(view.angle * r)];
-      // Receding away from the viewer (−y') at the angle, up and to the right.
       return [u - w * view.depth * ca, w * view.depth * sa - z];
     }
     if (view.kind === 'plan oblique') return [u, w - z * view.height];
@@ -74,8 +66,6 @@ function textbook(view: View) {
   };
 }
 
-// Written out again here rather than imported, so the checks do not share the
-// generator's arithmetic.
 const bezier = ([p0, p1, p2, p3]: Cubic, t: number): Point => {
   const m = 1 - t;
   const w = [m * m * m, 3 * m * m * t, 3 * m * t * t, t * t * t] as const;
@@ -99,12 +89,6 @@ const inside = ([x, y]: Point, poly: Point[]) => {
   return hit;
 };
 
-/*
-  What a sight line through a drawn point meets first, found in 3D: the roll
-  undone, a top at height h and a bottom at 0, a wall wherever the line
-  crosses a boundary edge between them. The sight direction is the one the
-  projection draws as a point, r1 × r2, which points toward the viewer.
-*/
 function seen(view: View, [px, py]: Point, plans: Point[][]) {
   const r = ((view.roll ?? 0) * Math.PI) / 180;
   const [X, Y] = [
@@ -122,7 +106,6 @@ function seen(view: View, [px, py]: Point, plans: Point[][]) {
   ] as const;
   const depth = (x: number, y: number, z: number) =>
     sight[0] * x + sight[1] * y + sight[2] * z;
-  // Two unknowns from the two screen equations, by Cramer's rule.
   const solve = (
     a: number,
     b: number,
@@ -172,7 +155,6 @@ function seen(view: View, [px, py]: Point, plans: Point[][]) {
 
 describe('extrusion', () => {
   it('draws the isometric figures’ projection, at √(2/3), turned 45°', () => {
-    // isometric-illustration: P(x, y, z) = (cos 30°·(x − y), sin 30°·(x + y) − z)
     const project = projector({ ...ISOMETRIC, yaw: 45 });
     const k = Math.sqrt(2 / 3);
     for (const [x, y, z] of [
@@ -188,7 +170,6 @@ describe('extrusion', () => {
   });
 
   it('draws cavalier, cabinet and military as their textbooks do', () => {
-    // Cavalier: the front true, depth receding at 45° at full length.
     const cavalier = projector({
       kind: 'oblique',
       yaw: 0,
@@ -199,7 +180,6 @@ describe('extrusion', () => {
     expect(cavalier([0, -1], 0)[1]).toBeCloseTo(-Math.SQRT1_2, 12);
     expect(cavalier([1, 0], 0)).toEqual([1, 0]);
     expect(cavalier([0, 0], 1)).toEqual([0, -1]);
-    // Cabinet: the same at half length.
     const cabinet = projector({
       kind: 'oblique',
       yaw: 0,
@@ -207,7 +187,6 @@ describe('extrusion', () => {
       depth: 0.5,
     });
     expect(Math.hypot(...cabinet([0, -1], 0))).toBeCloseTo(0.5, 12);
-    // Military: the plan true at any turn, heights drawn straight up.
     const military = projector({ kind: 'plan oblique', yaw: 30, height: 1 });
     const [a, b] = [military([3, 1], 0), military([-2, 4], 0)];
     expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeCloseTo(
@@ -248,8 +227,6 @@ describe('extrusion', () => {
           expect(next[0][1]).toBeCloseTo(c[3][1], 9);
         });
         if (layer.kind !== 'wall') continue;
-        // A strip's top edge runs one way across the unrolled screen, so the
-        // strip never covers itself. The region is top, side, bottom, side.
         const r = ((view.roll ?? 0) * Math.PI) / 180;
         const xs = polygon(region.slice(0, (region.length - 2) / 2), 32).map(
           ([x, y]) => x * Math.cos(r) + y * Math.sin(r),
@@ -283,7 +260,6 @@ describe('extrusion', () => {
             y0 + ((y1 - y0) * j) / 24,
           ];
           const truth = seen(view, p, plans);
-          // Skip points at an edge, where sampling either side may differ.
           const settled = (
             [
               [near, 0],
@@ -335,11 +311,9 @@ describe('extrusion', () => {
       ),
       lines: [],
     });
-    // A right triangle balances a third of the way in from its right angle.
     const [tx, ty] = balance([shape([0, 0], [30, 0], [0, 30])], 2048);
     expect(tx).toBeCloseTo(10, 2);
     expect(ty).toBeCloseTo(10, 2);
-    // Two squares overlapping by half: the union is 30 wide, centred at 15.
     const [ux, uy] = balance(
       [
         shape([0, 0], [20, 0], [20, 20], [0, 20]),
@@ -351,7 +325,6 @@ describe('extrusion', () => {
     expect(uy).toBeCloseTo(10, 2);
   });
 
-  // Every fourth view: balancing is the same arithmetic wherever it is done.
   it.each(
     VIEWS.filter((_, i) => i % 4 === 0).map((v) => [named(v), v] as const),
   )('centres the balance and stays in the box, at %s', (_, view) => {

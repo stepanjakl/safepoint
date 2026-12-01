@@ -11,15 +11,8 @@ import {
 } from '@/lib/processes/brunch-orders/process';
 import type { AppRouter } from '@/server/api/root';
 
-/*
-  Runs for a browser test, kept through the real procedures on the test
-  server's own database. That database is shared by every test and cleared
-  only when the server starts, so a test selects the runs it started by the id
-  the server gave them, never by position in a list that others have added to.
-*/
 type Outputs = inferRouterOutputs<AppRouter>;
 
-// Calls a procedure as the page would: a POST with the input as its body.
 export async function call<T>(
   page: Page,
   path: string,
@@ -36,17 +29,6 @@ export async function call<T>(
   return body.result.data;
 }
 
-/*
-  The revision the server keeps for the Brunch orders instructions a run starts
-  under (seeding keeps what is in fixtures/): the one a run may pin, since the
-  pin is a key into the revisions kept for the run's own instructions. The
-  frozen copies in e2e/fixtures/ were accepted under an earlier version, so a
-  test that lets the screen pin the rulebook it calculated on serves them
-  under this fingerprint instead (`asKeptRulebook`); nothing else about them
-  changes. A test that mocks every `rules` procedure must also ask the server
-  once for the rulebook (`seedKeptRulebooks`), since seeding is done by the
-  first of them to be answered for real.
-*/
 function keptRulebook(): string {
   const hash = hashOf(brunchOrdersProcess.instructions.text);
   const folder = path.join('fixtures', BRUNCH_ORDERS_ID, 'rulebooks');
@@ -61,23 +43,18 @@ function keptRulebook(): string {
   return head;
 }
 
-// A frozen reply with the fingerprint it was frozen under replaced.
 export function asKeptRulebook<T>(frozen: T, fingerprint: string): T {
   return JSON.parse(
     JSON.stringify(frozen).replaceAll(fingerprint, keptRulebook()),
   ) as T;
 }
 
-// Has the server keep what fixtures/ holds for the process: its first
-// answer from the rulebooks does.
 export async function seedKeptRulebooks(page: Page): Promise<void> {
   await call(page, 'rules.get', {
     text: brunchOrdersProcess.instructions.text,
   });
 }
 
-// Starts a run under the process's current instructions, as the Start run
-// control does.
 export async function startKeptRun(
   page: Page,
   process: 'brunch-orders' | 'brunch-orders-direct',

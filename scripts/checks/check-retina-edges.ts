@@ -1,27 +1,3 @@
-/*
-  Retina (2dppx+) edge & transition invariant checker.
-
-  Checks universal DOM/computed-style invariants on live app routes (no
-  workbench dependency) so agents can pinpoint retina edge regressions in any
-  screen quickly:
-
-  1. occluded-inset-border: an element that dropped its real border for an
-     inset box-shadow must not have an opaque descendant painting over that
-     edge without a higher-z-index overlay carrying the edge.
-  2. gradient-ring-loss: any `.control-face:not(.slant)` whose
-     `--control-ring-top` and `--control-ring-bottom` resolve to distinct
-     colours must keep a 2-layer gradient background + real 0.5px border in
-     retina mode rather than flattening into a solid inset shadow.
-  3. geometry-drift: positioned inner control parts (e.g. `.switch-thumb`,
-     `.header-button-count`) must keep the same outer-edge clearances between
-     `default` and `retina` modes.
-  4. subpixel-edge-grid: sheet headers and frames must land on whole 2x
-     device pixels so 0.75px box-shadow highlights render uniformly (1.5 dev px)
-     across composited and non-composited layers.
-
-  Run `pnpm check:edges -- --help`.
-*/
-
 import { chromium, expect, type Locator, type Page } from '@playwright/test';
 
 type Violation = {
@@ -212,8 +188,6 @@ async function waitForTab(page: Page, tab: ProcessTab, context: string) {
   ).toHaveCSS('opacity', '1', { timeout: CHECK_TIMEOUT });
 }
 
-// Controls that intentionally use a 0.75px solid inset ring in retina mode
-// even though their default face defines subtle top/bottom ring stops.
 const GRADIENT_RING_ALLOWLIST = ['surface-menu-tile'] as const;
 
 async function auditStaticPage(
@@ -260,7 +234,6 @@ async function auditStaticPage(
         );
       };
 
-      // Parse inset box-shadows with 0 blur that paint a thin border-like edge.
       type InsetEdge = {
         side: 'all' | 'top' | 'right' | 'bottom' | 'left';
         width: number;
@@ -283,7 +256,6 @@ async function auditStaticPage(
         const edges: InsetEdge[] = [];
         for (const part of parts) {
           if (!/\binset\b/.test(part)) continue;
-          // Skip transparent shadows
           if (/rgba?\([^)]+,\s*0\s*\)|transparent/.test(part)) continue;
           const withoutColor = part
             .replace(/rgba?\([^)]*\)|oklch\([^)]*\)|color\([^)]*\)/g, '')
@@ -326,7 +298,6 @@ async function auditStaticPage(
         if (!isVisible(el)) continue;
         const cs = getComputedStyle(el);
 
-        // 1. Gradient-ring loss check on .control-face:not(.slant)
         if (
           el.classList.contains('control-face') &&
           !el.classList.contains('slant') &&
@@ -365,9 +336,6 @@ async function auditStaticPage(
           }
         }
 
-        // 3. Subpixel device-grid check on sheet headers/frames: a 0.75px
-        // box-shadow highlight on a half device pixel (.25/.75 CSS px at 2x)
-        // snaps between 1.0 and 1.5 dev px depending on compositing layer.
         if (el.matches('.process-header, .process-sheet-frame, .sheet-head')) {
           const r = el.getBoundingClientRect();
           if (Math.abs(r.bottom * 2 - Math.round(r.bottom * 2)) > 0.05) {
@@ -380,12 +348,9 @@ async function auditStaticPage(
           }
         }
 
-        // 2. Occluded inset-shadow border check
         const insetEdges = parseInsetEdges(cs.boxShadow);
         if (insetEdges.length === 0) continue;
 
-        // Skip if the element itself is a high-z overlay pseudo-host or has a
-        // full-box ::after overlay at z-index > 0 (like .data-table-card::after).
         const afterCs = getComputedStyle(el, '::after');
         const hasOverlayAfter =
           afterCs.content !== 'none' &&
@@ -395,8 +360,6 @@ async function auditStaticPage(
         if (hasOverlayAfter) continue;
 
         const parentRect = el.getBoundingClientRect();
-        // Only check direct/near structural children that have opaque backgrounds
-        // (skipping .control-face panes whose own children intentionally bleed).
         if (el.classList.contains('control-face')) continue;
 
         const sidesToCheck: ('top' | 'right' | 'bottom' | 'left')[] = [];

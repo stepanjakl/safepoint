@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-// Deep imports: Blode's barrel is the whole icon library.
 import ArrowUp from 'blode-icons-react/icons/arrow-up';
 import X from 'blode-icons-react/icons/x';
 import { Button as AriaButton } from 'react-aria-components';
@@ -25,7 +24,6 @@ import {
 import { AssistantMark } from './assistant-mark';
 import { useAssistant, type Consultation } from './assistant-state';
 
-// Short enough to read at a glance; each one is a question already written.
 const PROMPTS = [
   'Explain this run',
   'Summarise evidence',
@@ -34,13 +32,6 @@ const PROMPTS = [
 
 const UNAVAILABLE = 'Sending isn’t available yet.';
 
-/*
-  The conversation above, the composer below, and nothing to read before
-  either: the suggestions say what the assistant is for, and go once the
-  reader starts writing or an answer is showing. Rows are spaced by the
-  panel's gap and their own margins, one inset on every side
-  (assistant-panel.css), never by padding on the panel itself.
-*/
 export function AssistantPanel({
   docked = false,
   processes = [],
@@ -50,13 +41,9 @@ export function AssistantPanel({
   onDraftChange,
   composer,
 }: {
-  // Docked beside the sheet or shown as an overlay, the header keeps the same
-  // history and close controls.
   docked?: boolean;
-  // Every process it can be asked about, and the one the page is showing.
   processes?: ContextProcess[];
   onScreen?: string | null;
-  // A question asked from elsewhere on the page, and its answer.
   consultation?: Consultation | null;
   draft: string;
   onDraftChange: (draft: string) => void;
@@ -68,13 +55,11 @@ export function AssistantPanel({
   const reduceMotion = useReducedMotion();
   const suggesting = draft === '' && !consultation;
   const asking = useLoader(consultation?.state === 'asking');
-  // Said once each time Enter is pressed with nothing able to send it.
   const [notice, setNotice] = useState('');
   useEffect(() => {
     if (initialFocus.current) composer.current?.focus({ preventScroll: true });
   }, [composer]);
   const send = () => {
-    // Re-set so a second press is announced again.
     setNotice('');
     requestAnimationFrame(() => setNotice(UNAVAILABLE));
   };
@@ -83,7 +68,6 @@ export function AssistantPanel({
     const field = composer.current;
     if (!field) return;
     field.focus();
-    // After the value lands, so the caret sits at its end.
     requestAnimationFrame(() =>
       field.setSelectionRange(prompt.length, prompt.length),
     );
@@ -91,8 +75,6 @@ export function AssistantPanel({
 
   return (
     <div className="assistant-panel" data-docked={docked || undefined}>
-      {/* Level with the notch row when docked; both modes keep the same
-          history and close icon pair. */}
       <header className="assistant-bar flex items-center justify-between gap-3">
         {docked ? null : <h2 className="text-title font-medium">Assistant</h2>}
         <span className="ms-auto flex items-center gap-2">
@@ -113,10 +95,7 @@ export function AssistantPanel({
             <p className="text-body text-muted-strong">
               {consultation.question}
             </p>
-            {/* Polite: the answer is read once it is all there, not as the
-                question is asked. */}
             <div aria-live="polite" className="text-body grid gap-3">
-              {/* This region reads the loader's words; it stays quiet itself. */}
               {asking.phase ? (
                 <Loader phase={asking.phase} label="Asking…" announce={false} />
               ) : consultation.state === 'failed' ? (
@@ -127,16 +106,12 @@ export function AssistantPanel({
             </div>
           </section>
         ) : (
-          // Remounted with each opening, so it rises in afresh every time.
           <EmptyState
             key={assistant.open ? 'open' : 'closed'}
             open={assistant.open}
           />
         )}
       </div>
-      {/* Kept in place while hidden, so nothing above them moves as the
-          reader starts writing: they fade and go inert, and come back when
-          the field is empty again, on the controls' own step. */}
       <motion.ul
         aria-label="Suggestions"
         aria-hidden={!suggesting || undefined}
@@ -157,9 +132,6 @@ export function AssistantPanel({
           </li>
         ))}
       </motion.ul>
-      {/* What is written, then a row with what it is asked about and the
-          send button; the row centres where the account row's content does
-          across the shell (assistant-panel.css). */}
       <div className="assistant-composer field">
         <textarea
           ref={composer}
@@ -169,8 +141,6 @@ export function AssistantPanel({
           value={draft}
           onChange={(event) => onDraftChange(event.target.value)}
           onKeyDown={(event) => {
-            // Enter sends and Shift+Enter starts a new line; a composing
-            // input method keeps its own Enter.
             if (
               event.key === 'Enter' &&
               !event.shiftKey &&
@@ -188,12 +158,10 @@ export function AssistantPanel({
           rows={1}
           className="text-body field-sizing-content max-h-40 w-full resize-none bg-transparent px-1.5 py-1 outline-none"
         />
-        {/* Both ends sit down in the field's corners. */}
         <div className="flex items-end justify-between gap-2">
           <ContextPicker
             choice={context}
             onChoiceChange={setContext}
-            // Back to the writing, once the menu has let focus go.
             onClose={() =>
               requestAnimationFrame(() =>
                 composer.current?.focus({ preventScroll: true }),
@@ -202,13 +170,10 @@ export function AssistantPanel({
             processes={processes}
             onScreen={onScreen}
           />
-          {/* Pressable once there is something to send; until then it is
-              disabled and out of the tab order. */}
           <AriaButton
             aria-label="Send"
             isDisabled={!draft.trim()}
             onPress={send}
-            // One face in both states, so it fades between them.
             className={
               draft.trim()
                 ? 'assistant-send control-face control-button-secondary interact:control-button-secondary-hover text-primary grid flex-none place-items-center rounded-full'
@@ -226,14 +191,6 @@ export function AssistantPanel({
   );
 }
 
-/*
-  Before anything is asked: the assistant's mark and one line. They rise in
-  once the panel has finished opening -- the docked column's content fade,
-  or the overlay's entrance -- rather than while it is still travelling, as
-  the run page's empty state waits for its page. A timer just past the
-  pane's duration covers a panel that opened without either, and reduced
-  motion shows them at once.
-*/
 function EmptyState({ open }: { open: boolean }) {
   const reduceMotion = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);

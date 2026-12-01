@@ -1,10 +1,3 @@
-/* ── Geometry ───────────────────────────────────────────────────────────────
-   Numbers rather than colours: durations, the tiles' saturation ceilings, and
-   the notch and slant geometry. All outside @theme, because Tailwind has no
-   namespace to generate names from a duration, a chroma or an angle -- markup
-   reaches them as duration-(--duration-pane) or [--notch-angle:30deg].
-   ────────────────────────────────────────────────────────────────────────── */
-
 :root {
   --edge-control: 1px;
   --edge-ring: 1px;
@@ -22,11 +15,6 @@
   --separator-strong: 1px;
   --pane-inset: 2px;
 }
-
-/* Retina edge modes selected from the design pane (`data-edges`). Guarded by
-   2dppx so 1x displays stay at default: `retina` draws optical 0.75px rings
-   and highlights (0.5px hairlines), 1.5px -> 1px rules/fields, and 0.5px
-   plain borders; `highlights` trims inner sheens and outer lit lines only. */
 @media (min-resolution: 2dppx) {
   :root[data-edges='retina'] {
     --edge-control: 0.75px;
@@ -53,9 +41,6 @@
     --separator-strong: 0.75px;
   }
 }
-
-/* 0.75px is 2.25 device pixels at 3x, so ring and sheen each blend a quarter
-   row into the next; whole device pixels there (LINE-TESTING.md → Limits). */
 @media (min-resolution: 2.5dppx) {
   :root[data-edges='retina'] {
     --edge-control: calc(2 * var(--dp));
@@ -84,9 +69,6 @@
     --structural-divider-border: 1px;
   }
 }
-
-/* One device pixel. DevicePixelScript sets the exact value for any ratio
-   (zoom included); these cover the first paint. */
 :root {
   --dp: 1px;
 }
@@ -105,12 +87,6 @@
     --dp: calc(1px / 3);
   }
 }
-
-/* Each edge width split into whole device pixels: -solid, one pixel more
-   (-soft), and how much of that pixel the width covers (-cover). A line is
-   drawn as a solid layer and a soft one at that strength, so Safari, which
-   rounds a fractional shadow or gradient stop per edge, paints what Chrome
-   antialiases. See docs/interface/LINE-TESTING.md. */
 :root {
   --edge-ring-solid: round(down, var(--edge-ring), var(--dp));
   --edge-ring-soft: calc(var(--edge-ring-solid) + var(--dp));
@@ -168,13 +144,8 @@
     calc((var(--separator-strong) - var(--separator-strong-solid)) / var(--dp) * 100%),
     100%
   );
-  /* How deep a hairline paints, in whole device pixels: a rule's solid and
-     soft rows together. What lies under a rule starts this far down. */
   --edge-hairline-depth: round(up, var(--edge-hairline), var(--dp));
-  /* The same for a pane's ring: a band stops this far in from the pane's
-     side, so the ring's soft row lies on the sheen, as everywhere else. */
   --edge-ring-depth: round(up, var(--edge-ring), var(--dp));
-  /* A ring with a pane's sheen inside it: where the sheen ends. */
   --ring-pane: calc(var(--edge-ring) + var(--highlight-pane));
   --ring-pane-solid: round(down, var(--ring-pane), var(--dp));
   --ring-pane-soft: calc(var(--ring-pane-solid) + var(--dp));
@@ -183,32 +154,20 @@
     calc((var(--ring-pane) - var(--ring-pane-solid)) / var(--dp) * 100%),
     100%
   );
-  /* A control's sheen, split as above. Set beside --control-highlight-width
-     wherever that is set (control-hairline), so the two inherit together. */
   --control-highlight-solid: var(--highlight-pane-solid);
   --control-highlight-soft: var(--highlight-pane-soft);
   --control-highlight-cover: var(--highlight-pane-cover);
 }
-
-/* Named for what moves, not for how long. */
 :root {
   --duration-state: 150ms;
   --duration-row: 180ms;
   --duration-pane: 220ms;
-  /* Between one row and the next as a section forms ([data-section-forming]). */
   --form-step: 20ms;
-  /* A fold opens at a pace set by its content's height, within these limits;
-     its content fades in after (thread steps and the shared Fold). */
   --fold-pace: 1.1ms;
   --fold-min: 200ms;
   --fold-max: 350ms;
   --fold-fade: 160ms;
 }
-
-/* Tile saturation ceilings, as OKLCH chroma. A tile keeps its lightness and
-   hue and gives up only the chroma above these, so only the loud hues move.
-   One per part per theme -- a face, a ring and a glyph sit ~5x apart in chroma.
-   --tile-chroma-scale multiplies all six for the design pane's slider. */
 :root {
   --tile-chroma-face-light: 0.025;
   --tile-chroma-face-dark: 0.06;
@@ -218,39 +177,15 @@
   --tile-chroma-glyph-dark: 0.13;
   --tile-chroma-scale: 1;
 }
-
-/* The notch is the bite a pane's corner takes to seat controls on the canvas;
-   a slant is a control whose edge leans to sit parallel to it. One lean for
-   both. --slant-angle and --slant-radius are read with fallbacks inside the
-   rules rather than declared here, so overriding the notch's angle on a
-   subtree still reaches the buttons in it.
-   See docs/interface/STYLING-SYSTEM.md → The notch and slanted controls. */
 :root {
-  /* Lean of every slanted edge, measured from vertical. */
   --notch-angle: 25deg;
-  /* Where the slope leaves the pane's top edge, and where it lands on the floor. */
   --notch-bend-top: var(--radius-shell);
-  /* --notch-bend-bottom is deliberately undeclared: unset, the foot follows
-     the control beside it, so the gap holds round the corner. */
-  /* Where the floor turns down into the pane's side. */
   --notch-corner: var(--radius-shell);
-  /* Canvas between the controls and every edge round them, square to each. */
   --notch-gap: 0.3125rem;
-  /* Between two slanted controls that share a seam, measured square to it. */
   --slant-gap: 0.1875rem;
-  /* How far a slanted corner's radius follows its angle: 0 is the plain
-     radius on every corner, 1 the tangent length of a square corner. */
   --slant-corner-balance: 0.5;
-  /* The same for the notch's top bend, held lower so it stays no softer than
-     the pane's own corners. */
   --notch-bend-balance: 0.5;
-  /* Where the notch's sheen starts fading, down from the pane's top edge. It
-     reaches transparent at the floor, so the line meets the pane's own sheen
-     at full strength and dissolves toward the header's rule. */
   --notch-sheen-fade: 0%;
-  /* One title line plus the shell inset and one edge-width either side. The
-     edge-width gives back the icons' 1px optical lift evenly, so a lifted
-     glyph still clears the inset. */
   --slant-height: calc(
     var(--sp-text-title) * var(--sp-text-title--lh) + 2 *
       (var(--spacing-shell-inset) + var(--spacing-control-edge))

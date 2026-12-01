@@ -1,9 +1,3 @@
-/*
-  A pane's ring and sheen, and a button's ring, drawn five ways in whole
-  device pixels for a 3x phone. Each version is its own layers here
-  (phone-edges.css), not the app's edge tokens, so they sit side by side.
-*/
-
 const OPTIONS = [
   {
     id: 'before',

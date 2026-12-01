@@ -6,10 +6,6 @@ import { listedInstructions } from '../support/kept-instructions';
 import { startKeptRun } from '../support/kept-runs';
 import { mockProcedure } from '../support/trpc';
 
-/*
-  Which run the process page shows: nothing on arrival, the run started here or
-  chosen in the rail. The choice is kept in ?run=, so a link opens the same run.
-*/
 const sheetSnapshot = JSON.parse(
   readFileSync('fixtures/brunch-orders/sheet-snapshot.json', 'utf8'),
 );
@@ -116,7 +112,6 @@ test('a saved run waits for its pinned instruction text before loading a proposa
   await page.keyboard.press('Enter');
   await expect(page).not.toHaveURL(/run=/);
   await page.keyboard.press('Enter');
-  // Waiting for them is only a run loading: nothing of its own is drawn.
   await expect(status).toHaveText('Loading run…');
   await expect(page.locator('.run-view')).not.toContainText('instructions');
   await expect(row).toBeFocused();
@@ -180,13 +175,9 @@ test('a saved run waits for its thread before fading in', async ({ page }) => {
     .poll(() => read.inputs.some((input) => input.id === readId))
     .toBe(true);
   try {
-    // The previous run leaves at once, well inside the run loader's delay
-    // (600ms), rather than waiting for the saved one.
     await expect(
       page.getByText('Previous run note.', { exact: true }),
     ).toBeHidden({ timeout: 500 });
-    // Past the delay the wait is said: the loader stands in the emptied
-    // column, and the saved run stays unseen until it is ready.
     await page.waitForTimeout(900);
     await expect(page.locator('.run-view')).toContainText('Loading run…');
     await expect(layer).toHaveCSS('opacity', '0');
@@ -704,7 +695,6 @@ for (const pinned of [true, false]) {
     const scroller = page.locator('.process-runs-detail');
     const prepare = scroller.getByRole('button', { name: /^Write \d+ rows?$/ });
     await expect(prepare).toBeVisible();
-    // Make the confirmation wrap beneath the button at a predictable width.
     await prepare.evaluate((button) => {
       if (!button.parentElement) throw new Error('Write controls are missing');
       button.parentElement.style.maxWidth = '12rem';
@@ -718,7 +708,6 @@ for (const pinned of [true, false]) {
     expect(before.height).toBeGreaterThan(600);
     if (pinned) expect(before.top).toBeGreaterThan(0);
 
-    // Trigger the same button action without Playwright scrolling it into view.
     await prepare.evaluate((button) => {
       if (!(button instanceof HTMLButtonElement))
         throw new Error('Write button is missing');
@@ -826,8 +815,6 @@ test('Jump to reveals its label before the pointer reaches its click target', as
 test('the runs column fades edges only while runs extend past them', async ({
   page,
 }) => {
-  // Runs enough to run past the column, whatever other tests left: the
-  // database starts empty with each server.
   for (let i = 0; i < 8; i++) await startKeptRun(page, 'brunch-orders');
   await page.setViewportSize({ width: 1280, height: 420 });
   await page.goto('/processes/brunch-orders');

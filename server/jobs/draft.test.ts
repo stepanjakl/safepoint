@@ -20,20 +20,14 @@ import { jobs, modelAttempts } from '@/server/db/schema';
 import { keepRead } from '@/server/storage/reads.fixture';
 import { loadSet } from '@/server/storage/rules/rulebooks';
 
-// A whole draft runs on the server: found, then each definition written, with
-// its progress there to be asked for, and never on a read that does not fit.
-
 const { database: db } = inScratchStorage();
 
-// Drafting keeps rules for kept instructions, as a run's always are, and a
-// draft's steps read the read it was started on by its id.
 beforeEach(async () => {
   for (const text of [TEXT, `${TEXT} Interrupted.`, `${TEXT} Again.`])
     await keepText(text);
   await keepRead(db(), capturedRead());
 });
 
-// The row a draft's progress is kept in.
 const draftRow = async (text: string) =>
   (
     await db()
@@ -60,7 +54,6 @@ const found = {
     },
   ],
 };
-// SD-01 sold 28 and 31; AV-RR 21 and 23.
 const written = {
   constants: [],
   groups: [],
@@ -111,8 +104,6 @@ describe('a draft on the server', () => {
       formula: 'record.weekend_1 + record.weekend_2',
       problem: null,
     });
-    // Each model call, kept with the job it was part of before it ended: the
-    // find, then the two writes the definition took to agree.
     const job = {
       process: owner.id,
       jobKind: 'drafts',
@@ -155,7 +146,6 @@ describe('a draft on the server', () => {
 
   it('says so when the server stopped part way through a draft', async () => {
     const text = `${TEXT} Interrupted.`;
-    // As a process that has since gone left it: running, its lease long out.
     await ensureProcess(db(), owner.id);
     await db()
       .insert(jobs)
@@ -290,7 +280,6 @@ describe('a draft on the server', () => {
           throw new Error('Should not be asked.');
         },
       });
-      // The second answers the first's progress, from the row both read.
       expect(await second).toEqual(await first);
       await settled();
       expect(await draftProgress(owner, TEXT)).toMatchObject({

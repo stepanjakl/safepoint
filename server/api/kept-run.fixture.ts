@@ -18,15 +18,6 @@ import { putRevision } from '@/server/storage/rules/rulebooks';
 
 import { accepted, caller, keepAsCurrent } from './run.fixture';
 
-/*
-  What the tests of kept runs share: a run started through the procedures,
-  on a read kept as a stand-in, with a proposal kept for it. The rulebook
-  process calculates on the accepted rulebook the browser tests serve, kept
-  as current for its declared instructions; the direct one proposes under no
-  rules. A test file mocks keptRead itself (vi.mock is per file).
-*/
-
-// The declared current instructions of each: the ones a run can write under.
 export const PUBLISHED = brunchOrdersProcess.instructions.text;
 export const DIRECT = brunchOrdersDirectProcess.instructions.text;
 
@@ -42,7 +33,6 @@ const blockedCheck: CheckVerdict = {
   error: null,
 };
 
-// One record of a proposal, ready unless said otherwise.
 export const record = (
   order: number,
   {
@@ -59,7 +49,6 @@ export const record = (
   checks: verdict === 'blocked' ? [blockedCheck] : [],
 });
 
-// The records a rulebook run's proposal holds: two ready, one blocked.
 const RECORDS = {
   'EG-06': record(12),
   'CT-250': record(10),
@@ -70,8 +59,6 @@ export const rulesSet: DefinitionSet = { ...accepted, hash: hashOf(PUBLISHED) };
 export const rulesFingerprint = fingerprintOf(rulesSet);
 const directFingerprint = fingerprintOf(noRules(DIRECT));
 
-// Keeps the rulebook as current, the read as a stand-in, and a proposal on
-// them made at `at`.
 export async function keepRulesProposal(
   db: Database,
   readId: string,
@@ -111,12 +98,9 @@ export async function keepDirectProposal(
   return proposal;
 }
 
-// A run pins a kept revision, as Calculate keeps the one it used.
 export const keepRulesRevision = () =>
   putRevision(owner, rulesSet, { reason: 'used' });
 
-// A run started and moved on to its read and, for the rulebook process, its
-// pinned rulebook, through the procedures as the screens will.
 export async function startedRun(
   process: 'brunch-orders' | 'brunch-orders-direct',
   readId: string,

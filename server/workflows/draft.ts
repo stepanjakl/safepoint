@@ -4,16 +4,6 @@ import { findStep, settleDraft, writeStep } from './draft-steps';
 import type { DraftFind, Rewrite } from './types';
 import { said } from './said';
 
-/*
-  Server-only. A draft as a Vercel Workflow run (server/jobs/draft.ts starts
-  it): find the definitions, write each in order, one step each, then say how
-  it ended. Each step's result is kept by the run, so a draft a restart or a
-  redeploy interrupted carries on from the last step that finished. Only
-  orchestration is here: the workflow runs in a sandbox, and every read and
-  write is a step's (draft-steps.ts). What a step reports as stopping it ends
-  the draft with that, as a failure did before.
-*/
-
 const drafted = (count: number) =>
   `Drafted ${count} definition${count === 1 ? '' : 's'}.`;
 
@@ -39,7 +29,6 @@ export async function draftWorkflow(run: DraftFind) {
   }
 }
 
-// One definition written again, as a job of its own kind of draft.
 export async function rewriteWorkflow(run: Rewrite) {
   'use workflow';
   try {

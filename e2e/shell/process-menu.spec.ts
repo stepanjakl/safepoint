@@ -1,13 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { LAST_PROCESS_KEY } from '@/lib/shell/navigation';
 
-/* The sidebar's behaviour: search, level travel, and reordering by keyboard
-   and pointer. Focus is asserted at every step, because the menu moves it by
-   hand across inert panes. */
-
 const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
 
-/* Both processes carry the one name, so a row is told apart by where it goes. */
 const BRUNCH = '/processes/brunch-orders';
 const DIRECT = '/processes/brunch-orders-direct';
 
@@ -55,8 +50,6 @@ test('the sidebar starts a fresh mock run on the model process', async ({
   const shortcut = page
     .getByRole('navigation', { name: 'Processes' })
     .getByRole('button', { name: /^Try a mock run/ });
-  // A guided mock plays by itself and stops where a person acts: it has no
-  // player bar.
   const player = page.locator('[aria-label="Mock run player"]');
 
   await expect
@@ -113,11 +106,9 @@ test('⌘K opens search, filters, and Escape unwinds in two steps', async ({
   await field.fill('nothing like this');
   await expect(page.getByText('No matching processes.')).toBeVisible();
 
-  // First Escape clears the query and keeps the field.
   await page.keyboard.press('Escape');
   await expect(field).toHaveValue('');
   await expect(field).toBeFocused();
-  // Second closes it and hands focus back to the toggle.
   await page.keyboard.press('Escape');
   await expect(toggle).toBeFocused();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -170,7 +161,6 @@ test('travelling between levels moves focus to the arrival control', async ({
     page.getByRole('heading', { name: /The agent proposes changes/ }),
   ).toBeVisible();
 
-  // ⌘K from the workspace level travels back and lands in the field.
   await page
     .getByRole('button', { name: 'Back to workspace menu', exact: true })
     .click();
@@ -397,15 +387,12 @@ test('the brand mark turns on hover and settles back into place', async ({
   await expect.poll(rotation, { timeout: 2_500 }).toBeCloseTo(0, 2);
 });
 
-/* Arranging turns the links into handles, and the two rows share a name, so
-   a row is told apart by how it is evaluated: rules or the model. */
 async function orderOfTwo(page: Page) {
   const order = await processNames(page);
   expect(new Set(order).size, 'the two rows start differently').toBe(2);
   return { ORDER: order, LAST: [order[1], order[0]] };
 }
 
-// The rows' handles, top to bottom; both carry the one name.
 const handles = (page: Page) =>
   page.getByRole('button', { name: 'Reorder Brunch orders' });
 
@@ -418,7 +405,6 @@ test('arranging by keyboard reorders, keeps focus, and saves', async ({
   await page.getByRole('button', { name: 'Arrange processes' }).click();
   const save = page.getByRole('button', { name: 'Save order' });
   await expect(save).toHaveAttribute('aria-pressed', 'true');
-  // Arranging keeps search shut, and says so.
   await expect(
     page.getByRole('button', { name: 'Search processes', exact: true }),
   ).toHaveAttribute('aria-disabled', 'true');
@@ -429,7 +415,6 @@ test('arranging by keyboard reorders, keeps focus, and saves', async ({
   await expect.poll(() => processNames(page)).toEqual(LAST);
   await page.keyboard.press('End');
   await expect.poll(() => processNames(page)).toEqual(LAST);
-  // Already last: nothing moves, and focus stays put.
   await page.keyboard.press('ArrowDown');
   await expect(handles(page).last()).toBeFocused();
   await expect.poll(() => processNames(page)).toEqual(LAST);
@@ -456,7 +441,6 @@ test('a pointer drag reorders, and Escape mid-drag puts the row back', async ({
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
 
-  // Cancelled: the drop slot shows while dragging, and Escape restores.
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x, y + 50, { steps: 6 });
@@ -466,7 +450,6 @@ test('a pointer drag reorders, and Escape mid-drag puts the row back', async ({
   await expect(page.locator('.process-drop-slot')).toHaveCount(0);
   await expect.poll(() => processNames(page)).toEqual(ORDER);
 
-  // Completed: the row lands one place down.
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x, y + 50, { steps: 6 });
@@ -480,7 +463,6 @@ test('hovering Arrange previews the handles without entering the mode', async ({
 }) => {
   await openHome(page);
   await page.getByRole('button', { name: 'Arrange processes' }).hover();
-  // The handles fade in over each row's evaluation mark, in the same cell.
   const grip = page.locator('.process-menu-row-start [data-grip]').first();
   const opacity = () =>
     grip.evaluate((el) => Number(getComputedStyle(el).opacity));

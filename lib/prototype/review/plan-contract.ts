@@ -1,14 +1,5 @@
 import { z } from 'zod';
 
-// A presentation boundary, not an execution authorisation or a policy engine.
-// Process adapters own domain validation, calculations and source mapping.
-// Every count in this module is derived from `effects`; nothing is stored twice,
-// so the verdict line and the pills beneath it cannot disagree.
-
-// An ordered severity scale, not a fixed set. Index is the severity rank, and
-// colour is bound to position rather than label, so adding a bucket is a
-// config change. Cap the scale at four: a fifth pill wraps the row and breaks
-// the ordinal read.
 export const DISPOSITIONS = [
   'blocked',
   'needs_decision',
@@ -19,9 +10,6 @@ export const DISPOSITIONS = [
 export const dispositionSchema = z.enum(DISPOSITIONS);
 export type Disposition = (typeof DISPOSITIONS)[number];
 
-// One frame, held across the whole scale: where the item sits in the plan.
-// The brief asks for a verb the user can perform, which `will_apply` cannot
-// satisfy; consistency is the more important half of that rule.
 export const DISPOSITION_LABELS: Record<Disposition, string> = {
   blocked: 'Blocked',
   needs_decision: 'Awaiting a decision',
@@ -33,9 +21,6 @@ export function severityRank(disposition: Disposition): number {
   return DISPOSITIONS.indexOf(disposition);
 }
 
-// Presentation hints for a numeric delta. Domain-neutral on purpose: the
-// contract carries the numbers so direction and derived values are computed
-// rather than parsed back out of display text.
 const displayHintSchema = z.strictObject({
   prefix: z.string().optional(),
   suffix: z.string().optional(),
@@ -45,8 +30,6 @@ const displayHintSchema = z.strictObject({
 
 export type DisplayHint = z.infer<typeof displayHintSchema>;
 
-// `before: null` means the prior value was not observed. `create` means there
-// is no prior value. Collapsing those is how invented before-values get in.
 const scalarDeltaSchema = z.strictObject({
   kind: z.literal('scalar'),
   before: z.number().nullable(),
@@ -78,8 +61,6 @@ const setDeltaSchema = z.strictObject({
   removed: z.array(z.string()),
 });
 
-// Required, not optional. It is the fallback that keeps the card legible the
-// first time the engine emits a change shape nobody anticipated.
 const opaqueDeltaSchema = z.strictObject({
   kind: z.literal('opaque'),
   summary: z.string().min(1),
@@ -101,9 +82,6 @@ function describeUnknownDelta(kind: string, value: object): string {
     : `Unsupported change type "${kind}"`;
 }
 
-// Narrow by design. An unrecognised discriminant degrades to `opaque`; a
-// malformed *known* kind still fails validation, because silently swallowing
-// it would hide a real adapter bug behind a plausible-looking row.
 function coerceUnknownKind(value: unknown): unknown {
   if (typeof value !== 'object' || value === null) return value;
   const kind = (value as { kind?: unknown }).kind;
@@ -145,21 +123,15 @@ export const labelledDeltaSchema = z.preprocess(
 export type Delta = z.infer<typeof deltaSchema>;
 export type LabelledDelta = z.infer<typeof labelledDeltaSchema>;
 
-// The reviewable unit is the item, not the individual change: an item is what
-// gets excluded, decided on and approved. `deltas` is ordered by the engine;
-// the card shows the first and says how many it is not showing.
 export const effectSchema = z.strictObject({
   id: z.string().min(1),
   subject: z.string().min(1),
   subtitle: z.string(),
   deltas: z.array(labelledDeltaSchema),
-  // A display grouping key only. Evidence is never pooled across items.
   reasonKey: z.string().min(1).nullable(),
   findingIds: z.array(z.string()),
   evidenceIds: z.array(z.string()),
   disposition: dispositionSchema,
-  // Approval is a property on the row, rendered as a chip. Modelling it as a
-  // fifth bucket would break the ordinal read of the colour scale.
   requiresApproval: z.boolean().optional(),
 });
 
@@ -172,8 +144,6 @@ export const reasonSchema = z.strictObject({
 
 export type Reason = z.infer<typeof reasonSchema>;
 
-// Each variant carries what its UI actually needs. An aggregate failure count
-// cannot identify rows, so the failures filter would have nothing to filter.
 export const planStatusSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('preview') }),
   z.strictObject({
@@ -208,8 +178,6 @@ export const planStatusSchema = z.discriminatedUnion('kind', [
 
 export type PlanStatus = z.infer<typeof planStatusSchema>;
 
-// The engine supplies exactly one domain word. Everything else in the chrome
-// is fixed, so swapping the payload for another domain changes no strings here.
 export const nounSchema = z.strictObject({
   one: z.string().min(1),
   other: z.string().min(1),
@@ -225,8 +193,6 @@ export const releasePlanSchema = z
     source: z.string().min(1),
     context: z.string(),
     evaluatedAt: z.string().min(1),
-    // Under `replay` no control may promise an operation this slice cannot
-    // perform: apply, retry, undo and re-run render as receipt text, not buttons.
     mode: z.enum(['replay', 'live']),
     noun: nounSchema,
     reviewLabel: z.string().min(1),

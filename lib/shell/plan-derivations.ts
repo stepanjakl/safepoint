@@ -11,9 +11,6 @@ function emptyCounts(): DispositionCounts {
   return { blocked: 0, needs_decision: 0, deferred: 0, will_apply: 0 };
 }
 
-// What the engine found, which is all the menu's status counts and `planState`
-// read. It ignores any selection a person makes: excluding the last blocker
-// must not turn a blocked plan into "all clear".
 export function evaluationCounts(effects: Effect[]): DispositionCounts {
   const counts = emptyCounts();
   for (const effect of effects) counts[effect.disposition] += 1;
@@ -34,9 +31,6 @@ export type PlanState =
   | 'all_clear'
   | 'mixed';
 
-// Precedence matters and is asserted in tests. An incomplete run with zero
-// effects is "Run incomplete", never "Nothing to do": the run's failure
-// explains the absence, and the quieter message would hide it.
 export function planState(plan: ReleasePlan): PlanState {
   if (plan.status.kind === 'incomplete') return 'incomplete';
   if (plan.status.kind === 'stale') return 'stale';

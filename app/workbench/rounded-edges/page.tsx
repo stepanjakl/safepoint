@@ -1,11 +1,3 @@
-/*
-  Four ways to draw a rounded control's 0.75px ring and its sheen, on the
-  app's own widths and colours, side by side. Open it in Chrome and in Safari;
-  `pnpm check:lines -- --route /workbench/rounded-edges --browser
-  chromium,safari --loupe` measures every specimen and writes each one
-  enlarged, the browsers side by side. See docs/interface/LINE-TESTING.md.
-*/
-
 const OPTIONS = [
   {
     id: 'native',

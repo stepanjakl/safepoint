@@ -36,46 +36,14 @@ import { Refused } from '@/server/storage/refused';
 import { seedRulebooks } from './rulebook-files';
 import { parseStored } from '@/server/storage/stored';
 
-/*
-  Server-only. A process's rulebooks and data profile, in the database
-  (docs/engineering/DATABASE.md): per version of its instructions, by the
-  hash of their text, the rulebook under review (`current_rulebooks`), each
-  accepted rulebook as a revision written once (`rulebook_revisions`, by its
-  fingerprint) and the one in use (`rulebook_heads`); per process, the
-  profile under review (`current_profiles`) and each confirmed one, written
-  once (`data_profiles`). The rulebook id is a fingerprint of what was
-  accepted, so a run that pins one reads exactly those formulas however the
-  current rulebook changes after.
-
-  fixtures/<process>/ holds the reviewed copy in git: the first call for a
-  process seeds what the database lacks from it (rulebook-files.ts), and
-  `pnpm rulebooks:export` writes the database's state back to it.
-
-  A body that does not fit its schema, or whose id is not its content, is
-  an error, never "nothing kept". The rulebook and profile under review
-  change by compare-and-set on their `revision`, which a trigger moves on
-  with every update: a change is worked out on what was read and lands only
-  if nothing landed since, else it is worked out again.
-*/
-
-/*
-  Where a rulebook under review is kept: by its instructions' text, the one
-  every run of them shares, or `{ text, run }`, the rulebook of one run that
-  keeps its own (runs.own_rulebook). A run's own is reviewed and accepted as
-  the shared one is; what it accepts is a revision for that run alone, which
-  moves no head and is never exported to fixtures/.
-*/
 export type RulebookAt = string | { text: string; run: string };
 export const textOf = (at: RulebookAt) =>
   typeof at === 'string' ? at : at.text;
 export const runOf = (at: RulebookAt) =>
   typeof at === 'string' ? null : at.run;
 
-// Kept under its old name for what catches it.
 export const StoredSetError = StoredFileError;
 
-// The database, with this process's declared instructions and anything
-// fixtures/ holds for it that the database lacks, once per server process.
 async function ready(owner: DefinitionProcess): Promise<Database> {
   const db = await database();
   await oncePerDatabase(`rulebooks:${owner.id}`, () =>
@@ -129,7 +97,6 @@ async function currentOf(
     : null;
 }
 
-// The rulebook being drafted and reviewed for these instructions.
 export async function loadSet(
   owner: DefinitionProcess,
   at: RulebookAt,
@@ -140,8 +107,6 @@ export async function loadSet(
   );
 }
 
-// A rulebook belongs to a kept version of the instructions: declared ones
-// are kept on first need (ready), published ones when they are published.
 async function mustKeepInstructions(
   db: Database,
   process: string,
@@ -162,8 +127,6 @@ async function mustKeepInstructions(
     );
 }
 
-// Keeps a set as the rulebook under review for its instructions, or for
-// one run, replacing any there: what drafting found.
 export async function saveSet(
   owner: DefinitionProcess,
   set: DefinitionSet,
@@ -214,19 +177,12 @@ export async function saveSet(
   return body;
 }
 
-/*
-  A person's act on the rules, kept with the change it makes, in the same
-  transaction (`rule_decisions`). Worked out from the rulebook as it was
-  read and as it is changed, so a retry records what finally landed.
-*/
 export type RuleDecision = {
   kind: 'confirm_intent' | 'accept' | 'deny' | 'choose' | 'applies_to';
-  // The definition decided on; it is kept as it was before the change.
   definitionId?: string;
   note?: string | null;
   versionIndex?: number;
   appliesTo?: AppliesTo;
-  // Why code did not take it, where it did not.
   refusal?: string | null;
 };
 
@@ -235,18 +191,11 @@ export type Deciding = {
   decision: (before: DefinitionSet, after: DefinitionSet) => RuleDecision;
 };
 
-// How many times a change is worked out again on a rulebook that moved.
 const ATTEMPTS = 5;
 
 export const KEPT_CHANGING =
   'These rules kept changing while your change was being kept: look at them again and try once more.';
 
-/*
-  Reads the kept set, changes it, and keeps the change only if the set is
-  still the one read (its `revision`); otherwise reads it again and changes
-  that, a few times. No lock is held while the change is worked out. Null
-  when none is kept.
-*/
 export async function updateSet(
   owner: DefinitionProcess,
   at: RulebookAt,
@@ -327,13 +276,6 @@ const ofHead = (process: string, hash: string) =>
     eq(rulebookHeads.instructionsHash, hash),
   );
 
-/*
-  Keeps an accepted rulebook as a revision and makes it the head. A revision
-  already kept is left as it is, head included: a run going back to the one
-  it pinned does not make it current again. Under a transaction-scoped lock
-  on the instructions, so of two at once the second reads the head the first
-  made, and the parents make a straight line. Returns its id.
-*/
 export async function putRevision(
   owner: DefinitionProcess,
   set: DefinitionSet,
@@ -348,7 +290,6 @@ export async function putRevision(
     parent?: string | null;
     note?: string | null;
     actor?: string | null;
-    // Accepted in a run's own rulebook: that run's alone, so no head moves.
     run?: string | null;
   },
 ): Promise<string> {
@@ -413,7 +354,6 @@ export async function putRevision(
 
 const FINGERPRINT = /^[0-9a-f]{12}$/;
 
-// A revision a run pinned, or null when it is not kept.
 export async function loadRevision(
   owner: DefinitionProcess,
   text: string,
@@ -444,11 +384,6 @@ export async function loadRevision(
   return set;
 }
 
-/*
-  Every revision for these instructions, newest first, and the head. For a
-  run's own rulebook, the revisions accepted in that run, the latest its
-  head; the shared history leaves every run's own out.
-*/
 export async function listRevisions(
   owner: DefinitionProcess,
   at: RulebookAt,
@@ -495,7 +430,6 @@ export async function listRevisions(
 export const headOf = async (owner: DefinitionProcess, at: RulebookAt) =>
   (await listRevisions(owner, at)).head;
 
-// A profile whose id is not its content was changed after it was made.
 function sound<T extends DataProfile | null>(profile: T, where: string): T {
   if (profile && profile.id !== profileFingerprint(profile))
     throw new StoredSetError(
@@ -524,7 +458,6 @@ export async function loadProfile(
   return (await currentProfileOf(db, owner.id))?.profile ?? null;
 }
 
-// Keeps a confirmed profile under its id, once, inside the caller's work.
 async function keepConfirmed(
   db: Database,
   process: string,
@@ -544,8 +477,6 @@ async function keepConfirmed(
     .onConflictDoNothing();
 }
 
-// Keeps a profile as the one under review, replacing any there; a confirmed
-// one is kept as confirmed too (`putProfile`).
 export async function saveProfile(
   owner: DefinitionProcess,
   profile: DataProfile,
@@ -570,11 +501,6 @@ export async function saveProfile(
   return body;
 }
 
-/*
-  Changes the profile under review by compare-and-set, as updateSet does a
-  rulebook; null when none is kept. A change that confirms it keeps it as
-  confirmed and records the person's confirmation, in the same transaction.
-*/
 export async function updateProfile(
   owner: DefinitionProcess,
   change: (profile: DataProfile) => DataProfile,
@@ -622,7 +548,6 @@ export async function updateProfile(
   throw new Refused(KEPT_CHANGING);
 }
 
-// Keeps a confirmed profile under its id, once; returns the id.
 export async function putProfile(
   owner: DefinitionProcess,
   profile: DataProfile,
@@ -635,7 +560,6 @@ export async function putProfile(
   return body.id;
 }
 
-// A confirmed profile a rulebook names, or null when it is not kept.
 export async function loadConfirmedProfile(
   owner: DefinitionProcess,
   id: string,
@@ -654,7 +578,6 @@ export async function loadConfirmedProfile(
   return profile;
 }
 
-// The process with the confirmed profile a set names loaded, if it names one.
 export async function ownerFor(
   owner: DefinitionProcess,
   set: DefinitionSet,
@@ -669,11 +592,6 @@ export async function ownerFor(
   return withProfile(owner, profile);
 }
 
-/*
-  The process a new draft is written on: the kept profile when a person has
-  confirmed it, none when no profile is kept. A profile under review refuses
-  the draft, since rules drafted on it would read types nobody confirmed.
-*/
 export async function ownerToDraft(
   owner: DefinitionProcess,
 ): Promise<DefinitionProcess> {

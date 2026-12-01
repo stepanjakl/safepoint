@@ -1,21 +1,5 @@
 import type { SVGProps } from 'react';
 
-/*
-  Isometric line illustrations for a page with nothing on it. Every vertex is
-  projected from 3D, so a figure is checked by reading its dimensions:
-
-  - x runs right and down, y left and down, z up, each 30° off the horizontal,
-    all three at one scale: P(x, y, z) = (C·(x − y), S·(x + y) − z), with
-    C = cos 30° and S = sin 30°;
-  - a figure is drawn from its own origin, then moved so the centre of its
-    bounding box is the centre of the 128 x 128 frame;
-  - boxes are drawn back to front, nearer ones covering farther, in the order
-    each figure lists them.
-
-  Drawn at 128px, one unit to the pixel. Two line weights: the silhouette of a
-  solid and the edges between its faces. Ink and faces are neutral roles, so
-  the figure follows the theme.
-*/
 const FRAME = 128;
 const C = Math.cos(Math.PI / 6);
 const S = 0.5;
@@ -28,9 +12,7 @@ type Face = 'top' | 'left' | 'right';
 type Shape = {
   points: V3[];
   face: Face | null;
-  /** A silhouette is a line only, drawn over the faces it encloses. */
   outline?: boolean;
-  /** A mark on a face, drawn in the primary ink. */
   mark?: boolean;
 };
 
@@ -39,14 +21,12 @@ const project = ([x, y, z]: V3): [number, number] => [
   S * (x + y) - z,
 ];
 
-/* Each visible face has its own tone, so a solid reads without shading. */
 const FILL: Record<Face, string> = {
   top: 'fill-surface-primary',
   left: 'fill-surface-hover',
   right: 'fill-surface-hover-strong',
 };
 
-/* A solid's visible faces and its hexagonal silhouette. */
 function box(
   [x, y, z]: V3,
   [w, d, h]: V3,
@@ -90,7 +70,6 @@ function box(
   ];
 }
 
-/* One flat face of any shape, with its outline. */
 function plate(points: V3[], face: Face): Shape[] {
   return [
     { points, face },
@@ -98,10 +77,6 @@ function plate(points: V3[], face: Face): Shape[] {
   ];
 }
 
-/*
-  A circle on a plane square to an axis, as a polygon of 48 points: a circle
-  seen isometrically is an ellipse, and sampling it keeps it exact.
-*/
 function disc([x, y, z]: V3, r: number, axis: 'x' | 'y' | 'z', face: Face) {
   const points = Array.from({ length: 48 }, (_, i): V3 => {
     const t = (i / 48) * Math.PI * 2;
@@ -116,14 +91,12 @@ function disc([x, y, z]: V3, r: number, axis: 'x' | 'y' | 'z', face: Face) {
   return plate(points, face);
 }
 
-/* A line laid on the figure, in the primary ink. */
 const stroke = (...points: V3[]): Shape => ({
   points,
   face: null,
   mark: true,
 });
 
-/* A tick laid on a face of the top plane: fractions of its width and depth. */
 function tick([x, y, z]: V3, w: number, d: number): Shape {
   const at = (u: number, v: number): V3 => [x + u * w, y + v * d, z];
   return {
@@ -133,8 +106,6 @@ function tick([x, y, z]: V3, w: number, d: number): Shape {
   };
 }
 
-/* The corner of a polygon turned into a fillet: it starts CORNER short of the
-   vertex, or half the edge where the edge is shorter, and the vertex steers. */
 function rounded(points: [number, number][], closed: boolean) {
   const n = points.length;
   const pt = (i: number) => points[(i + n) % n] as [number, number];
@@ -160,7 +131,6 @@ function rounded(points: [number, number][], closed: boolean) {
   return closed ? `${d}Z` : d;
 }
 
-/** The box a figure fills before it is centred, as [width, height]. */
 export function extentOf(shapes: Shape[]): [number, number] {
   const flat = shapes.flatMap((shape) => shape.points.map(project));
   const xs = flat.map(([x]) => x);
@@ -223,11 +193,6 @@ function Scene({
   );
 }
 
-/*
-  A. Cube corner. A cube's three visible faces, each stood off its own normal
-  by GAP: the three offsets are 120° apart on screen, the lockup's own
-  symmetry. The tick is on the top face.
-*/
 const cubeCorner = (): Shape[] => {
   const a = 44;
   const g = 7;
@@ -260,7 +225,6 @@ const cubeCorner = (): Shape[] => {
   ];
 };
 
-/* B. Stack. Three slabs on one footprint, the top one lifted clear and ticked. */
 const stack = (): Shape[] => {
   const w = 52;
   const h = 8;
@@ -275,11 +239,6 @@ const stack = (): Shape[] => {
   ];
 };
 
-/*
-  C. Gate. A block on a plate, in front of a gate it has not yet passed: two
-  posts and a lintel. The opening is the block's width and 14 more, so the block
-  fits through with room to spare.
-*/
 const gate = (): Shape[] => {
   const plate = 6;
   const post = 8;
@@ -300,10 +259,6 @@ const gate = (): Shape[] => {
   ];
 };
 
-/*
-  D. Panels. Sheets climbing a staircase above a base: each one a rise higher
-  and a step further along x than the last. The last is approved.
-*/
 const panels = (): Shape[] => {
   const sheet = 32;
   const thick = 3;
@@ -319,11 +274,6 @@ const panels = (): Shape[] => {
   ];
 };
 
-/*
-  E. Pipeline. Work on a belt, an arch across it, and the blocks that have
-  passed it ticked. The arch is two posts and a lintel across y; the belt runs
-  along x, so what is left of the arch has not been checked yet.
-*/
 const pipeline = (): Shape[] => {
   const belt = 26;
   const length = 76;
@@ -346,11 +296,6 @@ const pipeline = (): Shape[] => {
   ];
 };
 
-/*
-  F. Stamp. A sheet, a stamp held over it, and the mark already left in the
-  clear corner. The stamp is three solids on one axis: a wide foot, a neck, a
-  grip.
-*/
 const stamp = (): Shape[] => {
   const sheet = 60;
   const lift = 22;
@@ -363,11 +308,6 @@ const stamp = (): Shape[] => {
   ];
 };
 
-/*
-  G. Safe. A cube with a dial on its right face and a tick on its top. The
-  dial is a circle on the x = face plane: an outer ring, an inner ring and one
-  spoke.
-*/
 const safe = (): Shape[] => {
   const a = 46;
   const dial: V3 = [a, a / 2, a / 2];
@@ -380,11 +320,6 @@ const safe = (): Shape[] => {
   ];
 };
 
-/*
-  H. Summit. Three tiers, each inset by the same step, and a flag at the top:
-  the point a run is carried to. The pennant is a triangle in the plane of the
-  pole's left face.
-*/
 const summit = (): Shape[] => {
   const tier = 7;
   const inset = 9;
@@ -410,10 +345,6 @@ const summit = (): Shape[] => {
   ];
 };
 
-/*
-  I. Checklist. A board with three rows, each a box and a bar. Two boxes are
-  ticked; the third is the one still to check.
-*/
 const checklist = (): Shape[] => {
   const row = 16;
   const first = 8;
@@ -428,9 +359,6 @@ const checklist = (): Shape[] => {
   ];
 };
 
-/*
-  J. Inspection. A square frame held over a sheet, with the tick held inside it, in the plane of its bars. Four bars of equal section, the back pair first.
-*/
 const inspection = (): Shape[] => {
   const sheet = 60;
   const outer = 40;

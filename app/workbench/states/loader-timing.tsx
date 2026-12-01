@@ -12,7 +12,6 @@ import {
   useLoader,
 } from '@/components/ui/working-mark';
 
-// Replies either side of each threshold, and one that never comes.
 const REPLIES = [
   { label: 'Quick', ms: LOADER_DELAY_MS / 2 },
   { label: 'Just past the wait', ms: LOADER_DELAY_MS + 100 },
@@ -20,7 +19,6 @@ const REPLIES = [
   { label: 'Never', ms: null },
 ] as const;
 
-/* A load replayed on demand, through the loader's timing (useLoader). */
 export function LoaderTiming() {
   const [load, setLoad] = useState<{ ms: number | null; at: number } | null>(
     null,
@@ -59,7 +57,6 @@ export function LoaderTiming() {
         {phase ? (
           <Loader phase={phase} size="page" label="Loading the rulebook…" />
         ) : load ? (
-          // Keyed by the load, so each replay arrives afresh.
           <Arrival key={load.at} fadeIn={fadeIn} className="m-auto">
             <p className="text-dense text-primary">Loaded.</p>
           </Arrival>

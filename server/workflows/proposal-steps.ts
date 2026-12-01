@@ -2,12 +2,6 @@ import 'server-only';
 
 import type { Outcome, ProposalRun } from './types';
 
-/*
-  Server-only. The steps of a proposal (proposal.ts), each a unit whose
-  result the run keeps, loading its work (proposal-work.ts) when it runs, as
-  draft-steps.ts does and for the same reason.
-*/
-
 export async function batchesStep(
   run: ProposalRun,
 ): Promise<Outcome<string[][]>> {

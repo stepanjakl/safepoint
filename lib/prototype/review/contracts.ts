@@ -2,10 +2,6 @@ import { z } from 'zod';
 
 import { dispositionSchema, labelledDeltaSchema } from './plan-contract';
 
-// A presentation boundary, not an execution authorisation or a policy engine.
-// Process adapters own domain validation, calculations and source mapping.
-// The plan contract owns the card; this owns the detail pane behind it.
-
 const itemSummarySchema = z.strictObject({
   id: z.string().min(1),
   title: z.string().min(1),

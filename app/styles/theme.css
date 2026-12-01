@@ -1,12 +1,3 @@
-/* ── Theme ──────────────────────────────────────────────────────────────────
-   Everything published to Tailwind: the roles above as bg-*, text-* and
-   border-*, plus the radius, spacing, shadow and breakpoint scales.
-
-   Tailwind's palette is dropped, so bg-zinc-200 does not exist and colour
-   completion offers only the roles below. Being `inline`, this block emits
-   no variables: a stylesheet reads --sp-* roles, never --color-* names.
-   ────────────────────────────────────────────────────────────────────────── */
-
 @theme inline {
   --color-*: initial;
   --color-white: #fff;
@@ -56,30 +47,17 @@
   --font-display: var(--sp-font-display), system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-sans: var(--sp-font-sans), system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: var(--sp-font-mono), ui-monospace, 'SF Mono', Menlo, monospace;
-  /* A mark, not interface text: fixed family, does not follow data-typeface. */
   --font-brand: var(--font-orbitron), sans-serif;
-
-  /* The lockups, set optically rather than on the scale: neither follows
-     data-typescale, so a mark does not move when the interface is retuned. */
   --text-wordmark: 12px;
   --text-wordmark--line-height: 1;
   --text-wordmark--letter-spacing: 0.21875em;
 
-  --text-lockup: 0.75rem; /* 12px, the pill lockup; the tall line sets its height */
+  --text-lockup: 0.75rem;
   --text-lockup--line-height: calc(1.625 / 0.75);
   --text-lockup--letter-spacing: 0.125em;
-
-  /* Named for what changes, not for a device. rem, never px: a media-query
-     rem resolves against the browser default, so a px threshold mixed into a
-     rem scale holds still while the others move and the mobile-first order
-     stops matching. `shell` is side-by-side sidebar and pane; `runs` is the
-     run strip as a third column. */
-  --breakpoint-shell: 56.25rem; /*  900px */
-  --breakpoint-runs: 68.75rem; /* 1100px */
-
-  /* A container size, not a breakpoint: the card answers to the pane it is
-     embedded in rather than to the viewport. */
-  --container-card: 25rem; /* 400px */
+  --breakpoint-shell: 56.25rem;
+  --breakpoint-runs: 68.75rem;
+  --container-card: 25rem;
 
   --text-micro: var(--sp-text-micro);
   --text-micro--line-height: var(--sp-text-micro--lh);
@@ -102,20 +80,12 @@
   --text-display: var(--sp-text-display);
   --text-display--line-height: var(--sp-text-display--lh);
   --text-display--letter-spacing: var(--sp-text-display--ls);
-
-  /* Pulled in from Tailwind's 4/8/12/16, each named for what it encloses. */
-  --radius-region: 0.125rem; /*  2px  hairline: bar segments, chips */
-  --radius-section: 0.25rem; /*  4px  small chrome: badges, grips */
-  --radius-control: 0.375rem; /*  6px  anything pressable, 28px buttons */
-  --radius-icon: 0.5rem; /*  8px  icon squares, their tiles, 32px buttons */
-
-  /* Inline so element-local control colours resolve on the painted element. */
-  /* A whole pixel for panes and cards; a hairline for anything icon- or
-     button-sized, where a full pixel reads as a second border.
-     `control-hairline` asks for the second. */
+  --radius-region: 0.125rem;
+  --radius-section: 0.25rem;
+  --radius-control: 0.375rem;
+  --radius-icon: 0.5rem;
   --spacing-control-highlight: var(--highlight-pane);
   --spacing-control-highlight-hairline: var(--highlight-hairline);
-  /* Track dimensions and thumb width; components/ui/switch.css derives the rest. */
   --spacing-switch-sm-track-inline: 2.125rem;
   --spacing-switch-sm-track-block: 1rem;
   --spacing-switch-sm-thumb: 0.875rem;
@@ -127,7 +97,6 @@
   --spacing-switch-lg-track-block: 1.375rem;
   --spacing-switch-lg-thumb: 1.125rem;
   --spacing-switch-thumb-gap: 0.25rem;
-  /* Each line below is two layers, solid and soft (app/styles/geometry.css). */
   --shadow-control-highlight:
     inset 0 0 0 var(--control-highlight-solid) var(--control-highlight),
     inset 0 0 0 var(--control-highlight-soft)
@@ -136,49 +105,32 @@
         var(--control-highlight-soft-ink, var(--control-highlight)) var(--control-highlight-cover),
         transparent
       );
-  /* A divider inside a pane: it lies on the pane's face, as its own edge does,
-     so it takes the pane's edge colour and matches its sides. */
   --shadow-separator-right-strong:
     var(--separator-strong-solid) 0 0 var(--sp-raised-edge),
     var(--separator-strong-soft) 0 0
       color-mix(in srgb, var(--sp-raised-edge) var(--separator-strong-cover), transparent);
-  /* A rule on the canvas. A shadow, not a border: Chrome snaps a border to
-     whole device pixels, so 0.75px draws as 0.5px at 2x. */
   --shadow-rule-etch:
     0 var(--highlight-hairline-solid) 0 var(--sp-divider-etch),
     0 var(--highlight-hairline-soft) 0
       color-mix(in srgb, var(--sp-divider-etch) var(--highlight-hairline-cover), transparent);
-
-  /* Every curve a stylesheet eases by; component CSS names one, never writes
-     cubic-bezier() itself (pnpm check:tokens). */
   --ease-out-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out-quad: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --ease-out-cubic: cubic-bezier(0.33, 1, 0.68, 1);
   --ease-in-out-quad: cubic-bezier(0.45, 0, 0.55, 1);
   --ease-in-out-sine: cubic-bezier(0.37, 0, 0.63, 1);
   --ease-fold: cubic-bezier(0.4, 0, 0.2, 1);
-  /* The two weights between Tailwind's: a quieter row, and a label a step
-     firmer than medium. */
   --font-weight-book: 450;
   --font-weight-label: 550;
-  /* Named rather than repeated: the drawer sits in the top layer, outside the
-     shell, and still has to line up with the panes inside it. */
-  --radius-shell: 0.625rem; /* 10px  panes, cards, dialogs, 36px buttons */
+  --radius-shell: 0.625rem;
   --spacing-shell-inset: 10px;
-  /* Sidebar end rows share the notch's full frame, including both insets,
-     each rounded up to a device pixel as notch.css rounds them. */
   --spacing-shell-header: calc(
     var(--slant-height) + 2 *
       round(up, calc(var(--notch-gap) + var(--spacing-control-edge)), var(--dp))
   );
-  /* Adjustable navigation: protect the sheet's reading width near the shell
-     breakpoint. These also size the probes read by the pointer/keyboard code. */
   --spacing-assistant-min: 17.5rem;
   --spacing-assistant-default: 20rem;
   --spacing-assistant-max: 30rem;
   --spacing-assistant-limit: var(--assistant-limit);
-  /* Two tiers: the pane loses a third of itself when the assistant docks, so
-     the narrow tier gives measure back rather than dropping the detail. */
   --container-sheet-narrow: 44rem;
   --container-sheet-wide: 52rem;
   --spacing-sidebar-min: 14rem;
@@ -191,60 +143,24 @@
   --spacing-sidebar-closed: calc(var(--spacing-sidebar-handle) / 2);
   --spacing-sidebar-grip: 2.75rem;
   --spacing-sidebar-grip-offset: 0.5625rem;
-  /* The sidebar's inset and the width of the gradient in it, so a pane in
-     flight dissolves rather than hard-clipping. */
-  --spacing-menu-fade: 0.875rem; /* 14px */
-  /* The leading column every sidebar band starts with. Each icon sits in a
-     cell of this width with place-items-center, so they share one axis without
-     knowing their own size. Put the icon in a cell; never compute an offset.
-     See docs/interface/STYLING-SYSTEM.md → The sidebar's four spacing tokens. */
-  --spacing-menu-rail: 2.125rem; /* 34px */
-  /* The rail's mirror. One token because the badge and the keycap live in
-     different files, and drift between them is what the axis catches. */
-  /* One value on all four sides: the status mark sits in the row's corner and
-     is read against it. */
+  --spacing-menu-fade: 0.875rem;
+  --spacing-menu-rail: 2.125rem;
   --spacing-sheet-inset: 0.625rem;
-  /* Set once so the four sections cannot disagree. 2.5rem clears a 28px
-     control with a quarter of its height either side. */
   --spacing-sheet-head: 2.5rem;
-  /* The list column beside a detail, runs and versions alike, so the divider
-     stays put as the reader changes tab. */
   --spacing-sheet-rail: 14.5rem;
-  /* One of the row's two fixed measures; the bar's height is the other. */
   --spacing-sheet-mark: 1rem;
-  /* A little under the line it shares with the day and the time. A readout of
-     figures set to a label's height pads them out and becomes the louder of
-     the two; shorter and centred, it nests inside the tag's line. */
   --spacing-sheet-tally: 1rem;
-  /* One of the four terms a row's height is the sum of -- see `.sheet-row`. */
   --spacing-sheet-band-gap: 0.3125rem;
-  --spacing-menu-end: 0.625rem; /* 10px */
-  /* A whole pixel, because that is the one width that lays out the same at 1x
-     and 2x. Everything measured from this edge reads the token. */
+  --spacing-menu-end: 0.625rem;
   --spacing-menu-edge: var(--edge-menu);
-  /* Two heavier edges, each placed where it cannot move an axis. The search
-     field's does cross them, so it takes the difference out of its insets. */
   --spacing-menu-current-edge: var(--edge-menu-emphasis);
-  /* Heavier than the resting hairline, so a row in flight reads as picked up.
-     Grown outward, so the label and handle stay where the drag began. */
   --spacing-menu-drag-edge: var(--edge-menu-emphasis);
   --spacing-field-edge: var(--edge-field);
-  /* The same hairline under the namespace `border-*` reads its width from.
-     Without this, `border-menu-edge` falls through to the colour branch and
-     silently means nothing. A pointer, so there is still one definition. */
   --border-width-menu-edge: var(--spacing-menu-edge);
   --border-width-section: var(--section-rule-width);
   --default-border-width: var(--edge-rule);
   --spacing-px: var(--edge-hairline);
-  /* The edge `control-face` draws, named so layout can measure from it. */
   --spacing-control-edge: var(--edge-control);
-  /* The edge plus the lit ring inside it, which is as much the pane's edge as
-     the border. Content stepped in by the border alone sits on top of the
-     ring -- invisible until something in there is opaque and full-bleed. */
-  /* Rounded up to a device pixel: retina's 1.5px is 4.5 at 3x, which puts
-     everything in the pane between device pixels on a phone. */
   --spacing-pane-inset: round(up, var(--pane-inset), var(--dp));
-  /* One step tighter than the pane: at the outer radius a fill inside paints
-     over the edge in the corners. */
   --radius-shell-inner: calc(var(--radius-shell) - var(--spacing-pane-inset));
 }

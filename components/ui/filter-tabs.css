@@ -1,12 +1,6 @@
-/* ── Shared filter tabs ─────────────────────────────────────────────────────
-   The track, divider, resting and sliding faces, and count chip.
-   ────────────────────────────────────────────────────────────────────────── */
-
 @theme inline {
   --color-filter-face: var(--sp-filter-face);
-  /* The neutral selected face's ink. */
   --color-filter-neutral-on-solid: var(--sp-filter-neutral-on-solid);
-  /* The parts below, lifted with the surface: see "Following the surface". */
   --color-filter-ink: var(--filter-ink);
   --color-filter-wash: var(--filter-wash);
   --color-filter-chip: var(--filter-chip);
@@ -26,11 +20,6 @@
   --sp-filter-track-edge-hover: light-dark(var(--sp-neutral-250), var(--sp-neutral-700));
 }
 /* End of generated roles. */
-
-/* Drawn like a text field, on its own roles, answering hover and keyboard focus
-   as one does. Not `field`: that sets the control radius, and the track is a pill
-   around pills. Pulled out by its own padding and edge, so the first and last
-   tab align with the content, not the track. */
 @utility field-track {
   --field-track-pad: calc(var(--spacing) * 1);
   padding: var(--field-track-pad);
@@ -38,7 +27,6 @@
   &[data-scroll-tabs] {
     margin-inline: 0;
   }
-  /* The small strip, beside a result rather than over a list. */
   &[data-size='small'] {
     --field-track-pad: calc(var(--spacing) * 0.75);
     --filter-count-height: 1rem;
@@ -61,12 +49,8 @@
     text-underline-offset: 0.2em;
   }
 }
-
-/* Scroll-driven faces track their headers without a trailing fade; text still
-   follows the shared state timing, and other interactions keep its wash. */
 @utility review-filter-wash {
   @apply control-wash;
-  /* The group the list is at: an inset edge, so the tab does not move. */
   &[data-spied] {
     box-shadow:
       inset 0 0 0 var(--edge-control-solid) var(--filter-edge),
@@ -77,8 +61,6 @@
   [data-scroll-active] & {
     transition-property: color;
   }
-  /* The chosen ink and chip wait for the solid, which takes the row duration
-     to arrive, and finish with it; leaving one is not delayed. */
   &[data-selected],
   [data-selected] & {
     transition-delay: calc(var(--duration-row) - var(--duration-state));
@@ -99,9 +81,6 @@
   .field-track[data-size='small'] > .review-filter-divider {
     width: var(--spacing-field-edge);
   }
-  /* "All" at rest: a quiet face on the stretched tab, so its width reads as
-     one button rather than a chip and a word apart. Under the chosen solid,
-     never animated, so nothing fades over the solid as it slides in. */
   .review-tab-home {
     position: absolute;
     inset-block: var(--field-track-pad);
@@ -110,15 +89,7 @@
     background-color: var(--filter-wash);
     pointer-events: none;
   }
-
-  /* Placed by transform and width from the chosen tab's box, so a choice
-     moves one face rather than repainting two. Two speeds, as the reorder row
-     has: it travels on --duration-row and tints on the shared state step. It
-     glides only when a choice moved it; placing it at first, or after a
-     resize, is instant. */
   .review-tab-indicator {
-    /* Over the tabs' own washes, so a fading hover face never sits on top of
-       the sliding solid; the tabs' words and chips rise above it (z-2). */
     z-index: 1;
     pointer-events: none;
     --control-face-top: var(--filter-pill-top);
@@ -135,8 +106,6 @@
     transition:
       --control-face-top var(--duration-state) ease-out,
       --control-face-bottom var(--duration-state) ease-out;
-    /* Safari < 26 misreads rem while an @property transitions
-       (STYLING-SYSTEM.md → Motion). */
     @supports not (anchor-name: --a) {
       transition: none;
     }
@@ -153,25 +122,11 @@
         width var(--duration-row) --theme(--ease-out-emphasized);
     }
   }
-  /* A tab's count chip. Two digits wide at least, so 3 and 17 are one shape
-     across the strip, and never narrower than it is tall; px-1 in markup. */
   .review-tab-count {
     --review-tab-count-height: var(--filter-count-height, 1.125rem);
     height: var(--review-tab-count-height);
     min-width: max(var(--review-tab-count-height), calc(2ch + 0.5rem));
   }
-  /* ── Following the surface ──────────────────────────────────────────────
-     The strip has no fill of its own, so every part is read against its
-     surface's face. Each part is a step or tone rung, calibrated on the
-     canvas, and the surface's lift (the lightness its face sits from the
-     canvas's, generated with the ground-* utilities) is added to that step's
-     own lightness, so a part keeps the same distance from the face on every
-     surface and a tone keeps its hue and chroma. The step is read inside each
-     branch, so each theme lifts its own. The steps were calibrated against a
-     track one layer above the canvas's face, as the strip's field once was,
-     so one layer is taken back off. A tone is named where the tab names
-     it; "All" and Deferred, with none to name, take neutral steps of the
-     same lightness. */
   .review-tab-indicator,
   .review-tab-home,
   [data-review-filter-more],
@@ -217,10 +172,6 @@
       oklch(from var(--filter-edge-step) calc(l + var(--filter-lift-dark)) c h)
     );
   }
-  /* Radix's dark rungs are not equally light across hues: at the same rung red
-     is about 0.014 darker than the mean of the three, grass about 0.011 lighter
-     (measured by e2e/design/colour-perception.spec.ts, tone-spread). Each tone takes
-     its own offset in dark so the tones carry one lightness; light needs none. */
   :is(.review-tab-indicator, [data-review-filter])[data-severity='0'] {
     --filter-trim-dark: 0.014;
   }
@@ -239,24 +190,17 @@
     --filter-chip-chosen-step: light-dark(var(--severity-4), var(--severity-3));
     --filter-wash-step: light-dark(var(--severity-5), var(--severity-3));
     --filter-edge-step: var(--severity-6);
-    /* Its ink follows the surface in dark, where the solid lifts toward it and
-       a fixed rung would lose contrast; light's only gains. */
     --filter-ink: light-dark(
       var(--severity-12),
       oklch(from var(--severity-12) calc(l + var(--sp-ground-lift-dark)) c h)
     );
   }
-  /* Forced colours drop background images, box-shadows and every colour but
-     the system's, which left the chosen tab and the spied one looking like
-     every other (e2e/design/colour-perception.spec.ts finds it). The solid becomes
-     the system highlight, with its ink, and the spied tab an outline. */
   @media (forced-colors: active) {
     .review-tab-indicator {
       background-color: Highlight;
       background-image: none;
       forced-color-adjust: none;
     }
-    /* Important: the utilities that set the chosen ink sit in a later layer. */
     [data-review-filter][data-selected],
     [data-review-filter][data-selected] .review-tab-count {
       color: HighlightText !important;

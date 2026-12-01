@@ -1,24 +1,8 @@
-/*
-  What changed between two versions of a process's instructions.
-
-  Instructions are prose, written in paragraphs, so a change is read at two
-  levels: which paragraphs are new, gone or rewritten, and inside a rewritten
-  one, which words. A character diff answers a question nobody asks, and a
-  paragraph diff alone hides a one-word change in a long paragraph.
-
-  Both levels use the same longest common subsequence. Between two paragraphs
-  that survived unchanged, removals and additions are paired in order as
-  rewrites -- but only when they still share enough words to be the same
-  paragraph edited. Otherwise the reader sees one paragraph go and another
-  arrive, which is what happened.
-*/
-
 type Op<T> = { kind: 'same' | 'added' | 'removed'; value: T };
 
 function lcsOps<T>(before: readonly T[], after: readonly T[]): Op<T>[] {
   const n = before.length;
   const m = after.length;
-  // lcs[i][j]: the longest run shared by before[i..] and after[j..].
   const lcs = Array.from({ length: n + 1 }, () =>
     new Array<number>(m + 1).fill(0),
   );
@@ -39,8 +23,6 @@ function lcsOps<T>(before: readonly T[], after: readonly T[]): Op<T>[] {
       i += 1;
       j += 1;
     } else if (j < m && (i === n || lcs[i]![j + 1]! > lcs[i + 1]![j]!)) {
-      // Strictly greater: on a tie the removal goes first, so a rewrite
-      // reads as the old words struck and then the new ones.
       ops.push({ kind: 'added', value: after[j]! });
       j += 1;
     } else {
@@ -57,8 +39,6 @@ export type ClauseChange =
   | { kind: 'removed'; text: string }
   | { kind: 'changed'; before: string; after: string };
 
-// Whole units -- clauses, paragraphs -- with removals and additions between
-// two kept units paired in order as rewrites.
 export function diffClauses(
   before: readonly string[],
   after: readonly string[],
@@ -117,15 +97,12 @@ export type ParagraphChange =
 
 export type TextDiff = {
   paragraphs: ParagraphChange[];
-  // Word counts for each paragraph, in the same order.
   stats: { wordsAdded: number; wordsRemoved: number }[];
   paragraphsChanged: number;
   wordsAdded: number;
   wordsRemoved: number;
 };
 
-// Paragraphs are separated by a blank line; a single line break stays inside
-// its paragraph, so a short list reads as one block.
 export function paragraphsOf(text: string): string[] {
   return text
     .split(/\n\s*\n/)
@@ -133,33 +110,15 @@ export function paragraphsOf(text: string): string[] {
     .filter(Boolean);
 }
 
-/*
-  Instructions as they are published: spacing is not content, so each
-  paragraph is trimmed and they are separated by exactly one blank line. The
-  server keeps a published version's text in this form and hashes it as it
-  is kept, so the browser and the server agree on "the same text" only if
-  both normalise with this. A declared version is already in this form
-  (server/storage/rules/instructions.test.ts).
-*/
 export const normalisedInstructions = (text: string) =>
   paragraphsOf(text).join('\n\n');
 
-// Words, punctuation and the whitespace between them. Punctuation is its own
-// token, so "multiple." becoming "multiple, and never above…" marks the comma
-// and what follows, not the word that stayed; whitespace is kept, so a
-// rendered diff keeps the text's own spacing and line breaks.
 const WORD = /[\p{L}\p{N}'’-]+/gu;
 const tokensOf = (text: string) =>
   text.match(/\s+|[\p{L}\p{N}'’-]+|[^\s\p{L}\p{N}'’-]/gu) ?? [];
 const wordsOf = (text: string) => text.match(WORD) ?? [];
 const wordsIn = (text: string) => wordsOf(text).length;
 
-/*
-  Whether a removed and an added paragraph are one paragraph rewritten or two
-  different paragraphs. Either test is enough: most of the shorter one
-  survives inside the longer -- a clause added to a sentence -- or a good
-  share of both is common -- a sentence reworded throughout.
-*/
 const SHORTER_SURVIVES = 0.6;
 const BOTH_SHARE = 0.35;
 
@@ -176,9 +135,6 @@ function isRewrite(before: string, after: string): boolean {
 function diffWords(before: string, after: string): TextSegment[] {
   const ops = lcsOps(tokensOf(before), tokensOf(after));
   const segments: TextSegment[] = [];
-  // A run of changes is gathered into one removal and one addition, so a
-  // rewritten phrase reads as the old phrase struck and the new one inserted
-  // rather than as alternating single words.
   let removed = '';
   let added = '';
   const flush = () => {
@@ -196,8 +152,6 @@ function diffWords(before: string, after: string): TextSegment[] {
       added += op.value;
       return;
     }
-    // The space between two changed words belongs to the change on both
-    // sides; the LCS would otherwise keep it, and split the phrase in two.
     const inChange =
       (removed || added) && !op.value.trim() && ops[index + 1]?.kind !== 'same';
     if (inChange && index + 1 < ops.length) {

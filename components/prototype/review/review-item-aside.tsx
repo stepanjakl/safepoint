@@ -1,7 +1,6 @@
 'use client';
 
 import { useId } from 'react';
-// Deep import: Blode's barrel is the whole icon library.
 import ChevronLeft from 'blode-icons-react/icons/chevron-left';
 import {
   CLOSE_BUTTON,
@@ -23,12 +22,6 @@ import { dispositionGlyph } from './markers';
 import { ReviewItemDetail } from './review-item-detail';
 import { useReviewDetail, type ReviewDetailCache } from './use-review-detail';
 
-/*
-  One item, as the review's second panel shows it: its bucket on a disc where
-  an input shows its system, the subject as the title, and the evidence below.
-  Each layer fetches for its own item, so the one fading out keeps what it
-  showed while the next one loads.
-*/
 export function reviewItemLayer({
   plan,
   effect,
@@ -42,7 +35,6 @@ export function reviewItemLayer({
   failure: string | null;
   loadDetail: LoadReviewDetail;
   cache: ReviewDetailCache;
-  // Back to the list, where this panel has taken its place.
   onBack: () => void;
 }): AsideLayer {
   return {
@@ -53,8 +45,6 @@ export function reviewItemLayer({
     band: true,
     leading: (
       <>
-        {/* Only where this panel hides the list: elsewhere the row that opened
-            it closes it, and so does Escape. */}
         <button
           type="button"
           onClick={onBack}
@@ -114,7 +104,6 @@ function ReviewItemBody({
   );
   const loader = useLoader(!detail && !failed);
   return (
-    // The detail's narrow rules answer to this panel's width.
     <div className="@container/review">
       {failure ? (
         <p className="text-state-blocked text-dense px-5 pt-5">
@@ -122,7 +111,6 @@ function ReviewItemBody({
         </p>
       ) : null}
       <div aria-busy={!detail && !failed}>
-        {/* The status below says it for a screen reader. */}
         {loader.phase ? (
           <Loader
             phase={loader.phase}

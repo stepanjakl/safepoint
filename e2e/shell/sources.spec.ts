@@ -5,13 +5,6 @@ import type { SourceSummary } from '@/lib/sources/model';
 
 import { mockProcedure } from '../support/trpc';
 
-// A source's panels on Brunch orders: the read the server gave the page is
-// shown without asking again, "Read now" keeps it on screen until a new one
-// lands, and the new one is what both panels show. Reads are served by the
-// test (e2e/support/trpc.ts). The page's own read is whatever the server keeps -- its
-// latest kept read, or the captured copy -- so every figure expected here is
-// worked out from it, never written in.
-
 const SOURCE = 'brunch-store-sheet';
 
 async function serverSummary(page: Page): Promise<SourceSummary> {
@@ -21,7 +14,6 @@ async function serverSummary(page: Page): Promise<SourceSummary> {
   return (await response.json()).result.data;
 }
 
-// The first input tab the server's read has, with its figures there.
 function inputTab(read: SourceSummary) {
   const found = read.resources.find((r) => SHEET_USE.inputs.includes(r.name));
   if (!found) throw new Error('The server’s read has none of the input tabs.');
@@ -31,7 +23,6 @@ function inputTab(read: SourceSummary) {
 const openTab = (page: Page, name: RegExp) =>
   page.locator('header.process-header').getByRole('button', { name }).click();
 
-// The row of a tab in the panel on screen, named with its figures.
 const tabRow = (page: Page, tab: string) =>
   page
     .getByRole('list', { name: /: tabs$/ })
@@ -49,8 +40,6 @@ test('shows the server’s read, keeps it while reading, then shows the new one 
   const output = SHEET_USE.outputs[0]!;
   const outputBefore =
     server.resources.find((r) => r.name === output)?.rows ?? 0;
-  // A row more in every tab, the output tab included (added if the server's
-  // read has none), so each figure differs from what the page was given.
   const fresh: SourceSummary = {
     ...server,
     readId: 'fresh',
@@ -64,7 +53,6 @@ test('shows the server’s read, keeps it while reading, then shows the new one 
     ],
   };
 
-  // Nothing should ask for the summary: the page was given it.
   const summaries = await mockProcedure(page, 'sources.summary', {
     error: { code: 'INTERNAL_SERVER_ERROR', message: 'Asked again.' },
   });
@@ -85,7 +73,6 @@ test('shows the server’s read, keeps it while reading, then shows the new one 
   await expect(
     page.getByRole('button', { name: /^(Still )?[Rr]eading…$/ }),
   ).toBeVisible();
-  // While it reads, the last read stays.
   await expect(tabRow(page, input.name)).toHaveAccessibleName(
     rows(input.name, input.rows),
   );
@@ -95,8 +82,6 @@ test('shows the server’s read, keeps it while reading, then shows the new one 
   );
   await expect(page.getByRole('button', { name: 'Read now' })).toBeVisible();
 
-  // Opened only now, Outputs was handed the server's read too; the read made
-  // from Inputs is what it shows.
   await openTab(page, /^Outputs/);
   await expect(tabRow(page, output)).toHaveAccessibleName(
     rows(output, outputBefore + 1),
@@ -217,6 +202,5 @@ test('fetches one read’s values once, however often the drawer opens', async (
     await page.keyboard.press('Escape');
     await expect(drawer).toBeHidden();
   }
-  // The read the page was given, asked for once.
   expect(values.inputs).toEqual([{ source: SOURCE, read: server.readId }]);
 });

@@ -24,15 +24,12 @@ type Option = {
   id: string;
   name: string;
   about: string;
-  // Whether it can meet the accessibility requirements, and how.
   access: string;
-  // What it adds to today's card and status line.
   pills?: boolean;
   placeholder?: boolean;
   line?: boolean;
   summary?: boolean;
   oneByOne?: boolean;
-  // What it does in each scene, in their order.
   states: readonly string[];
 };
 
@@ -171,7 +168,6 @@ const EARLIER: readonly Option[] = [
   },
 ];
 
-// What the one status region would say under this option.
 function announced(option: Option, set: DefinitionSet, scene: Scene) {
   const summary = summaryOf(set, scene);
   const said = option.summary
@@ -281,7 +277,6 @@ function Facts({
   );
 }
 
-// What the step draws, on the pane it sits on, with room for the dots.
 function Drawn({ children }: { children: ReactNode }) {
   return (
     <div className="control-face surface-raised rounded-shell grid content-start gap-4 py-4 pr-4 pl-4 sm:pr-7">
@@ -298,11 +293,6 @@ function NothingYet({ scene }: { scene: Scene }) {
   );
 }
 
-/*
-  The revised version first, with what it can still be switched between: how
-  its two new pills look beside the Check pill, and whether the active card
-  says what the model is doing.
-*/
 function Revised({
   at,
   set,
@@ -377,11 +367,6 @@ function Revised({
   );
 }
 
-/*
-  One scripted draft, moved by one control, and every option drawn from where
-  it has got to. The panels are not live regions: the one status region on the
-  page says which state is showing, and each panel says what its own would say.
-*/
 export function DraftProgress({
   set,
   names,
@@ -392,8 +377,6 @@ export function DraftProgress({
   const script = useScript();
   const { at, scene } = script;
   useWorkingFavicon(scene.running);
-  // The real cards run to a screen each, so a state's differences can sit far
-  // down a panel; their heads alone fit side by side.
   const [headsOnly, setHeadsOnly] = useState(false);
   const [earlier, setEarlier] = useState(false);
   return (

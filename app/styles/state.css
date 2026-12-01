@@ -1,25 +1,4 @@
-/* ── State ──────────────────────────────────────────────────────────────────
-   Six state scales and the adapter modes. Rungs are numbered after Radix; a
-   number names a role, never an equal lightness increment:
-
-     1  lightest ground      3  subtle bg      4  the same, hovered
-     5  a lit bg             6  the same, hovered
-     7  active or selected   9  solid         10  solid, one step on
-    11  state text          12  high-contrast text
-
-   Orange for decision, red blocked, amber caution, grass verified, sky
-   advisory, ruby destructive, all at the same step number in both themes.
-   Unavailable is the neutral ramp. The bare name aliases step 11 and is for
-   markup; token files read the numbered step.
-   See docs/interface/STYLING-SYSTEM.md → State colours.
-   ────────────────────────────────────────────────────────────────────────── */
-
 :root {
-  /* State text. In light, two fifths of the way from step 11 to 12: Radix
-     sets 11 against its own palest steps, and on the panes it read 4.0-4.5:1.
-     This clears AA on every surface, the inset included -- caution is the
-     tightest, at 4.7:1 -- while keeping most of the hue, which is the message.
-     Dark's 11 already clears it. Fills read the numbered steps. */
   --sp-state-advisory: light-dark(
     color-mix(in oklab, var(--sp-state-advisory-12) 40%, var(--sp-state-advisory-11)),
     var(--sp-state-advisory-11)
@@ -41,7 +20,6 @@
     var(--sp-state-blocked-11)
   );
   --sp-state-unavailable: var(--sp-state-unavailable-11);
-  /* Destructive is an action text role: steps 11 and 12 only, not a scale. */
   --sp-state-destructive: light-dark(
     color-mix(in oklab, var(--sp-state-destructive-12) 40%, var(--sp-state-destructive-11)),
     var(--sp-state-destructive-11)
@@ -115,18 +93,11 @@
   --sp-state-unavailable-10: light-dark(var(--sp-neutral-625), var(--sp-neutral-225));
   --sp-state-unavailable-11: light-dark(var(--sp-neutral-475), var(--sp-neutral-275));
   --sp-state-unavailable-12: light-dark(var(--sp-neutral-825), var(--sp-neutral-125));
-
-  /* Adapter mode */
   --sp-mode-live: light-dark(var(--radix-teal-11), var(--radix-teal-dark-11));
   --sp-mode-simulated: light-dark(var(--radix-violet-11), var(--radix-violet-dark-11));
   --sp-mode-preview: var(--sp-state-unavailable);
   --sp-mode-unavailable: light-dark(var(--sp-neutral-300), var(--sp-neutral-525));
 }
-
-/* ── Running ──────────────────────────────────────────────────────────────── */
 :root {
-  /* The track a running ring's arc turns on: the arc's own hue, a pale step,
-     so the ring reads as one mark. The thread's marker and the runs rail's icon
-     both read it. */
   --sp-running-track: light-dark(var(--sp-state-advisory-8), var(--sp-state-advisory-6));
 }

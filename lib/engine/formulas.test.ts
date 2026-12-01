@@ -13,10 +13,8 @@ import {
   type Given,
 } from './formulas';
 
-// The captured read of the cleaned sheet, as a run keeps it.
 const read = capturedRead();
 
-// A proposal of `order` units, with no constants or groups unless given.
 const given = (order: number, more: Partial<Given> = {}): Given => ({
   inputs: { order },
   constants: {},
@@ -36,13 +34,11 @@ describe('what a formula reads', () => {
       weekend_1: 28n,
       max_order_units: 72n,
     });
-    // Declared by the process, not assumed: Parameters, through category.
     expect(ctx.category).toMatchObject({ category: 'bakery', safety_pct: 10n });
     expect(run('order % record.case_size == 0', ctx)).toBe(true);
   });
 
   it('reads typed columns as plain numbers: days 1 to 7, times in minutes', () => {
-    // The bakery delivers on Saturday at 06:00.
     expect(at('SD-01', 0).record).toMatchObject({
       delivery_day: 6n,
       delivery_time: 360n,
@@ -77,7 +73,6 @@ describe('what a formula reads', () => {
   });
 
   it('leaves a blank cell out, so has() says whether it was filled in', () => {
-    // Only the bakery has a supplier maximum.
     const check =
       '!has(record.max_order_units) || order <= record.max_order_units';
     expect(run(check, at('AV-RR', 500))).toBe(true);
@@ -85,7 +80,6 @@ describe('what a formula reads', () => {
   });
 
   it('reads as the instructions do: constants, groups and rounding by name', () => {
-    // Sourdough: (28 + 31 + 30 + 31) / 4 = 30, plus 10% is 33, plus 40 kits.
     const expected =
       'ceil(double(record.weekend_1 + record.weekend_2 + record.weekend_3 + record.weekend_4) / double(constants.weekends) * (1.0 + double(constants.uplift_kit) / 100.0)) + (key in groups.kit ? constants.kits : 0)';
     const kit = {
@@ -93,9 +87,7 @@ describe('what a formula reads', () => {
       groups: { kit: ['SD-01', 'AV-RR', 'FT-200'] },
     };
     expect(run(expected, at('SD-01', 0, kit))).toBe(73n);
-    // Out of the group, no kits are added: eggs average 20, plus 10% is 22.
     expect(run(expected, at('EG-06', 0, kit))).toBe(22n);
-    // A value worked out earlier is read as values.<id>.
     expect(
       run(
         'values.expected_sales * (100 + category.safety_pct)',
@@ -105,11 +97,9 @@ describe('what a formula reads', () => {
   });
 
   it('rounds past the noise of decimal arithmetic', () => {
-    // 100 * 1.1 is 110.00000000000001 in floating point: still 110.
     expect(run('ceil(100.0 * 1.1)', at('SD-01', 0))).toBe(110n);
     expect(run('floor(2.5)', at('SD-01', 0))).toBe(2n);
     expect(run('round(2.5)', at('SD-01', 0))).toBe(3n);
-    // Not on whole numbers: their division has already dropped the remainder.
     expect(() => run('ceil(253 / 10)', at('SD-01', 0))).toThrow();
   });
 

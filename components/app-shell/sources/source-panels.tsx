@@ -10,20 +10,11 @@ import {
 
 import { Moment, SourceView } from './source-card';
 
-/*
-  The Inputs and Outputs tabs of a process whose data lives in sources: one
-  section per service, the same on both tabs, so each reads as one place the
-  process reads from and writes to. A run reads its sources for itself when it
-  starts; reading here only shows what they hold now.
-*/
-
 type Props = {
   uses: readonly SourceUse[];
-  // The latest read of each source as the server had it, by source id.
   initial: Readonly<Record<string, SourceSummary | null>>;
 };
 
-// The uses grouped by their service, in the order each service first appears.
 function byKind(uses: readonly SourceUse[]) {
   const groups = new Map<SourceKind, SourceUse[]>();
   for (const use of uses) {
@@ -54,7 +45,6 @@ export function SourceOutputs({
   initial,
   lastWrite,
 }: Props & {
-  // The process's latest write to its output, of any run.
   lastWrite: LastWrite | null;
 }) {
   return (

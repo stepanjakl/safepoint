@@ -26,13 +26,6 @@ import { cx } from '@/lib/ui/cx';
 import type { DefinitionSubject } from '@/lib/engine/subject';
 import type { Definition } from '@/lib/engine/types';
 
-/*
-  The rulebook of the current instructions: the accepted rules as tiles, a
-  calculation twice a check's width because checks read it, filtered by what
-  each does; the history in a drawer. Read-only: drafting, examples and
-  decisions stay in a run's Rules step.
-*/
-
 type Filter = 'all' | 'number' | 'block' | 'decide';
 
 const matches = (item: Definition, filter: Filter) =>
@@ -78,7 +71,6 @@ export function RulebookPanel() {
   )
     .map((tab) => ({ ...tab, count: count(tab.key) }))
     .filter((tab) => tab.key === 'all' || tab.count > 0);
-  // Calculations first, as checks read them; each kind in the rulebook's order.
   const shown = [
     ...accepted.filter((d) => d.result === 'number'),
     ...accepted.filter((d) => d.result !== 'number'),
@@ -153,8 +145,6 @@ export function RulebookPanel() {
         />
         {historyControl}
       </div>
-      {/* One listener for every linked name: the one under the pointer is lit
-          wherever it is shown (linkKey, rules/formula.tsx). */}
       <ol
         className="rulebook-tiles"
         aria-label="Accepted rules"
@@ -187,12 +177,6 @@ export function RulebookPanel() {
   );
 }
 
-/*
-  One accepted rule, read-only, on one face: its name and what failing it
-  does, the instructions' words, the formula and the numbers and groups it
-  brings. The formula is still: a past run's examples are not the rulebook's,
-  and a calculation it reads is named in that calculation's colour.
-*/
 function RuleTile({
   subject,
   item,
@@ -219,7 +203,6 @@ function RuleTile({
     <li
       id={anchorOf(item.id)}
       data-result={item.result}
-      // Its own name lit elsewhere: this is the calculation being read.
       data-source={item.result === 'number' && hot === own ? '' : undefined}
       aria-labelledby={headingId}
       className={cx(
@@ -232,7 +215,6 @@ function RuleTile({
           <h4 id={headingId} className="text-dense font-semibold">
             {item.name}
           </h4>
-          {/* The name other formulas read it by, in the colour they show. */}
           {item.result === 'number' ? (
             <code
               {...linked(own, hot)}
@@ -277,7 +259,6 @@ function RuleTile({
           {fixed.map((entry) => {
             const key = linkKey(item, entry.root, entry.id);
             return (
-              // The whole pair lights, as its name does in the formula.
               <div
                 key={key}
                 {...linked(key, hot)}
@@ -286,7 +267,6 @@ function RuleTile({
                 <dt>
                   {entry.root}.{entry.id}
                 </dt>
-                {/* A key never breaks inside itself: FT-200, not FT- / 200. */}
                 <dd>
                   {entry.values.map((value, index) => (
                     <span key={index}>
@@ -304,11 +284,6 @@ function RuleTile({
   );
 }
 
-/*
-  The numbers and groups a definition holds, fixed when its rulebook was
-  accepted, by the name the formula reads them by: in the order the formula
-  first reads each, so the list follows the reading, then any it never reads.
-*/
 function fixedOf(item: Definition) {
   const all = [
     ...item.constants.map((c) => ({

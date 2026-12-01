@@ -1,7 +1,4 @@
 @layer components {
-  /* Scope each mode locally so all three render side by side on one screen.
-     Re-binds the --spacing-* aliases because :root computes them once at the
-     root (whereas the live Design Pane sets data-edges directly on <html>). */
   .hc-mode {
     --edge-control: 1px;
     --edge-field: 1.5px;
@@ -30,8 +27,6 @@
       --highlight-hairline: 0.5px;
     }
   }
-
-  /* Optical 0.75px border via box-shadow (solid ring + inner highlight). */
   .hc-shadow-border-pane {
     @apply ground-raised;
     background: var(--sp-surface-primary);
@@ -48,9 +43,6 @@
       inset 0 0 0 0.75px var(--sp-floating-edge);
   }
 }
-
-/* Gradient-ring button candidates on /workbench/highlight-crispness.
-   Unlayered so they stay pinned regardless of the live `data-edges` mode. */
 .hc-btn-1px.control-face {
   border: 1px solid transparent;
   background-image:
@@ -60,8 +52,6 @@
   background-clip: padding-box, border-box;
   box-shadow: inset 0 0 0 0.75px var(--control-highlight);
 }
-
-/* Option 1: real 0.5px border (1 crisp device px at 2x). */
 .hc-btn-05px.control-face {
   border: 0.5px solid transparent;
   background-image:
@@ -71,8 +61,6 @@
   background-clip: padding-box, border-box;
   box-shadow: inset 0 0 0 0.5px var(--control-highlight);
 }
-
-/* Option 2: dual clip-path (inset(0) on button + inset(0.75px) on ::before). */
 .hc-btn-clip.rounded-control {
   --control-radius: var(--radius-control);
 }
@@ -111,9 +99,6 @@
   clip-path: inset(0.75px round calc(var(--control-radius, var(--radius-icon)) - 0.75px));
   pointer-events: none;
 }
-
-/* Option 3: inline SVG painting BOTH face gradient fill and 0.75px ring stroke
-   on one vector shape so there is zero HTML/SVG corner conflation seam. */
 .hc-btn-svg.control-face {
   position: relative;
   isolation: isolate;

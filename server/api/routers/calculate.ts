@@ -25,17 +25,6 @@ import { runIdSchema } from '@/server/storage/ids';
 import { modelForRun } from '@/server/storage/runs/runs';
 import { limited, router } from '../trpc';
 
-/*
-  Server-only. Calculate, through lib/engine/calculate. `get` works every
-  accepted calculation out for every record of a read, with any cross-check
-  kept for that read and rulebook; `crossCheck` asks the model to work the
-  same values out on its own, keeps its answer and returns both. A run names
-  the rulebook it calculated on, and keeps getting that one; the answer says
-  which rulebook is current, so the run can move to it.
-*/
-
-// Calculate names no process, as it never did: it is the rulebook process's
-// (server/operations/kept-processes.ts).
 const { definitions: owner } = rulebookProcess().runs;
 
 type Run = {
@@ -49,16 +38,12 @@ type Run = {
 
 async function worked(run: Run) {
   const calculation = calculate(run.owner, run.set, run.read);
-  // What a run calculates on is kept as it is, so the run can come back to
-  // it; a pinned revision was kept when it was accepted.
   if (!run.pinned)
     await putRevision(owner, run.set, { reason: 'used', run: runOf(run.at) });
   return { calculation, current: fingerprintOf(run.current) };
 }
 
 export const calculateRouter = router({
-  // A query though it may keep a revision: keeping it twice, or not again
-  // once it is kept, changes nothing.
   get: runProcedure(z.strictObject(runFields)).query(async ({ ctx, input }) => {
     if (ctx.stale) return staleReply(ctx.stale);
     const { calculation, current } = await worked(ctx);

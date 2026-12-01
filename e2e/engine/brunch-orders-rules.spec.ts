@@ -9,13 +9,6 @@ import { DRAFTING_MODELS } from '@/lib/models';
 import { mockRules, rulesReply } from '../support/rules';
 import { mockProcedure } from '../support/trpc';
 
-// Brunch orders, phase 2 (docs/processes/brunch-orders/PLAN.md): after the read, the
-// run shows the rules found in its instructions, each with a formula and
-// examples on real products. The rules are a frozen copy of those found for
-// instructions v2 (e2e/fixtures/), served in place of the kept file, which a
-// new draft replaces; no model is called and the decision test serves replies
-// in memory.
-
 const frozen = definitionSetSchema.parse(
   JSON.parse(readFileSync('e2e/fixtures/brunch-orders-rules.json', 'utf8')),
 );
@@ -43,7 +36,6 @@ test('the calculations and checks of the instructions, with examples to confirm'
     .last()
     .click();
 
-  // The model's reading of the intent, for the person to confirm.
   await expect(
     page.getByText('The intent, as the model reads it'),
   ).toBeVisible();
@@ -51,8 +43,6 @@ test('the calculations and checks of the instructions, with examples to confirm'
     page.getByRole('button', { name: 'Deny: edit the instructions' }),
   ).toBeVisible();
 
-  // One calculation and four checks, in the order they read each other,
-  // none approved yet.
   const definitions = page.getByRole('list', {
     name: 'Calculations and checks',
   });
@@ -61,11 +51,9 @@ test('the calculations and checks of the instructions, with examples to confirm'
   await expect(definitions.locator('> li')).toHaveCount(5);
   await expect(page.getByText(/^0 of 5 accepted$/).first()).toBeVisible();
 
-  // A calculation says what it gives, with a number per example product.
   const expected = calculations.getByRole('listitem', {
     name: 'Expected sales',
   });
-  // What each kind is, in words for any process, on its pill.
   const kind = expected.getByText('Calculation', { exact: true });
   await kind.hover();
   await expect(page.locator('.app-tooltip')).toContainText(
@@ -75,9 +63,6 @@ test('the calculations and checks of the instructions, with examples to confirm'
     expected.getByRole('list', { name: 'Examples for Expected sales' }),
   ).toContainText('SD-01 [Sourdough loaf 800g]');
 
-  // A check says what failing it does, in the instructions' words where it
-  // can; its examples are grouped by named product, and only a disagreement
-  // with the app's own run is shown.
   const cases = checks.getByRole('listitem', { name: 'Rule 1' });
   await expect(cases.getByText('Blocks the proposal')).toBeVisible();
   const rule = cases.getByRole('region', { name: 'Definition' });
@@ -92,8 +77,6 @@ test('the calculations and checks of the instructions, with examples to confirm'
   await expect(examples.getByText('Doesn’t match the model')).toHaveCount(0);
   await expect(examples.getByText('Matches the model').first()).toBeVisible();
 
-  // A check whose formula reads a calculation links to it, and says on
-  // hover what it gives.
   const reads = checks
     .getByRole('listitem', { name: 'Rule 4' })
     .getByRole('link', { name: 'values.expected_sales' });
@@ -110,7 +93,6 @@ test('the calculations and checks of the instructions, with examples to confirm'
   ).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(cases.getByRole('button', { name: 'Deny' })).toBeFocused();
-  // The formula is shown as the app runs it, one condition to a line.
   await expect(
     cases.getByRole('group', { name: 'Formula of Rule 1' }),
   ).toHaveText('order % record.case_size == 0');
@@ -123,9 +105,7 @@ test('the calculations and checks of the instructions, with examples to confirm'
     '|| order <= record.max_order_units',
   );
 
-  // A new draft, by a chosen model, asks before replacing what is kept.
   await expect(page.getByRole('combobox', { name: /^Model/ })).toHaveValue('');
-  // How its quota stands, before anything spends it.
   await expect(
     page.getByText(/requests today, \d+ a minute/).first(),
   ).toBeVisible();
@@ -316,8 +296,6 @@ test('a draft under way shows its last rule when it ends, through a failed reque
   let asked = 0;
   await mockProcedure(page, 'rules.get', () => {
     asked += 1;
-    // The page asks twice on arrival in development. Then a request fails, as
-    // one does while the server recompiles, and the draft ends behind it.
     if (asked <= 2) return rules(partial, true);
     if (asked === 3) return { raw: { status: 500, body: '<!DOCTYPE html>' } };
     return rules(frozen, false);
@@ -330,9 +308,6 @@ test('a draft under way shows its last rule when it ends, through a failed reque
     .last()
     .click();
   await expect(page.getByText('Not written').first()).toBeVisible();
-  // The draft has ended, and its last rule is shown, only once the page has
-  // asked again past the failed request: the card being written says
-  // "Writing" meanwhile, so the words it no longer shows prove nothing.
   await expect(
     page.locator('ol.thread').getByText('0 of 5 accepted').first(),
   ).toBeVisible({
@@ -496,8 +471,6 @@ test('a rule’s debug drawer opens from its card and gives focus back', async (
     .click();
 
   const open = page.getByRole('button', { name: `Debug ${rule.name}` });
-  // React Aria moves focus to another button as the read's goes, and focusing
-  // here can land first: wait until it stays.
   await expect(async () => {
     await open.focus();
     await page.waitForTimeout(300);
@@ -508,7 +481,6 @@ test('a rule’s debug drawer opens from its card and gives focus back', async (
   await expect(drawer.getByText('Written by')).toBeVisible();
   await expect(drawer.getByText('works a quantity out itself')).toBeVisible();
 
-  // Each sentence it came from, with what it was read as.
   await drawer.getByRole('radio', { name: 'Source' }).click();
   await expect(drawer.getByText('Check', { exact: true })).toBeVisible();
   await expect(drawer.getByText('Context', { exact: true })).toBeVisible();
@@ -533,7 +505,6 @@ test('a rule’s debug drawer opens from its card and gives focus back', async (
   await expect(drawer).toHaveCount(0);
   await expect(open).toBeFocused();
 
-  // The draft's own: every sentence, what it was read as, and what was refused.
   await page.getByRole('button', { name: 'Debug the draft' }).click();
   const draft = page.getByRole('dialog', { name: 'Debug: the draft' });
   const sentences = draft.getByRole('table', {
@@ -593,7 +564,6 @@ test('a rule being written again says so, through a reload, then shows the new o
     .getByRole('button', { name: 'Read the sheet', exact: true })
     .last()
     .click();
-  // The rule's own card, inside the thread's step, which also contains it.
   const card = page
     .getByRole('listitem')
     .filter({
@@ -601,15 +571,12 @@ test('a rule being written again says so, through a reload, then shows the new o
     })
     .last();
   await card.getByRole('button', { name: 'Write again' }).click();
-  // A morphing label is drawn twice: once to see, once to be read.
   await expect(
     card.getByText('Writing', { exact: true }).first(),
   ).toBeVisible();
   await expect(card.getByText('Being written again')).toBeVisible();
 
-  // The point of it: nothing is lost on a reload.
   await page.reload();
-  // A morphing label is drawn twice: once to see, once to be read.
   await expect(
     card.getByText('Writing', { exact: true }).first(),
   ).toBeVisible();
@@ -672,7 +639,6 @@ test('versions that disagree are shown as the sentences the app wrote, for a per
       data: rulesReply(chosen === null ? split : frozen, {
         names,
         sentences: {
-          // Another check, written as a shape: its sentence leads.
           [set.definitions[2]!.id]: {
             own: 'The proposed order must be at most the max order units.',
             versions: [],
@@ -709,7 +675,6 @@ test('versions that disagree are shown as the sentences the app wrote, for a per
   const versions = page.getByRole('region', {
     name: 'Two readings of this rule',
   });
-  // Each version as the sentence the app wrote from it, never its formula.
   await expect(
     versions.getByText(/the supplier’s cutoff is after the data is read/),
   ).toBeVisible();
@@ -719,8 +684,6 @@ test('versions that disagree are shown as the sentences the app wrote, for a per
   await expect(versions.getByText('record.hours_until_cutoff')).toHaveCount(0);
   if (process.env.CHOOSER_SHOT)
     await versions.screenshot({ path: process.env.CHOOSER_SHOT });
-  // A check written as a shape leads with its sentence, its formula shown
-  // under it with nothing to press.
   const shaped = page
     .getByRole('listitem')
     .filter({
@@ -744,8 +707,6 @@ test('versions that disagree are shown as the sentences the app wrote, for a per
     })
     .last();
   await expect(card.getByText('Versions differ')).toBeVisible();
-  // The words where they differ are marked, and what each gives where they
-  // part.
   await expect(versions.locator('mark')).toHaveText([
     'after',
     'holds',
@@ -755,10 +716,8 @@ test('versions that disagree are shown as the sentences the app wrote, for a per
   await expect(
     versions.getByText(/^On SD-01 .*, with the proposed order 8:/),
   ).toHaveCount(2);
-  // The choice comes first: Accept is drawn once a version is chosen.
   await expect(card.getByRole('button', { name: /^Accept/ })).toHaveCount(0);
 
-  // Advice opens in the assistant, and chooses nothing.
   await versions.getByRole('button', { name: 'Which is right?' }).click();
   const advice = page.getByRole('region', { name: 'Answer' });
   await expect(
@@ -815,14 +774,11 @@ test('a rule whose shape disagrees with how finding read it offers the other rea
       has: page.getByRole('heading', { name: rule.name, exact: true }),
     })
     .last();
-  // How finding read the rule is stated quietly in the model's reading, and
-  // the mismatch with what was written is the card's problem.
   await expect(card.getByText('For some products').first()).toBeVisible();
   await expect(card.getByText(problem)).toBeVisible();
   await expect(
     card.getByText('Finding read this rule as for only some products.'),
   ).toBeVisible();
-  // A card finding gave no reading of has no such control.
   await expect(
     page.getByRole('button', { name: /^This rule is for/ }),
   ).toHaveCount(1);
@@ -830,7 +786,6 @@ test('a rule whose shape disagrees with how finding read it offers the other rea
   const other = card.getByRole('button', {
     name: 'This rule is for every product',
   });
-  // Reached by keyboard: focus waits until the panel holding it has settled.
   await expect(async () => {
     await other.focus();
     await expect(other).toBeFocused({ timeout: 500 });
@@ -838,8 +793,6 @@ test('a rule whose shape disagrees with how finding read it offers the other rea
   await page.keyboard.press('Enter');
   await expect.poll(() => said).toEqual({ id: rule.id, value: 'every' });
 
-  // The control goes with the problem, the reading changes in place, and focus
-  // is on the next step: writing the rule again.
   await expect(other).toHaveCount(0);
   await expect(card.getByText(problem)).toHaveCount(0);
   await expect(card.getByText('For every product').first()).toBeVisible();

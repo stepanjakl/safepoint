@@ -10,19 +10,6 @@ import type { KeptRun } from '@/server/storage/runs/runs';
 
 import type { RunProcess } from './kept-processes';
 
-/*
-  What a run kept as running is doing: a job working for it, or nothing,
-  waiting for a person at a step. Only where a person moves the run step by
-  step and its step can be read from what the server keeps (a rulebook
-  process): no read yet is Read, a read without a pinned rulebook is Rules,
-  a pinned rulebook is Propose. Elsewhere the run says nothing more than its
-  status. The jobs are the ones those steps start: a draft of rules under
-  the run's instructions, a proposal on its read and rulebook.
-
-  A job that ended with an error, and left the step undone, has stopped the
-  run (`stopped`), as the run's screen says when it is open: so the list
-  says so too, without the run being opened first.
-*/
 export type RunActivity =
   { working: true } | { working: false; at: string; stopped?: true };
 
@@ -35,8 +22,6 @@ export async function runActivities(
   const activities = new Map<string, RunActivity>();
   if (kept.runs.evaluation !== 'rules') return activities;
   const owner = kept.runs.definitions;
-  // Runs under one version share its draft job, and runs on one read and
-  // rulebook share a proposal: each is asked once.
   const asked = new Map<string, Promise<Asked>>();
   const progressOf = (key: string, ask: () => Promise<Asked>) => {
     if (!asked.has(key))
@@ -46,7 +31,6 @@ export async function runActivities(
       );
     return asked.get(key)!;
   };
-  // Whether the step a job ended with an error at is still undone.
   const rulesUndone = async (run: KeptRun) => {
     const version = await versionByHash(kept, run.instructions.hash);
     if (!version) return false;

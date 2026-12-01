@@ -18,20 +18,11 @@ import { asKeptRulebook, seedKeptRulebooks } from '../support/kept-runs';
 import { rulesReply } from '../support/rules';
 import { mockProcedure } from '../support/trpc';
 
-// Brunch orders, Propose and Apply (docs/processes/brunch-orders/PLAN.md):
-// with every rule accepted and the values worked out, the model proposes for
-// every record and a person decides each; Apply shows what it writes, writes
-// on confirmation and can undo. The sheet is a stand-in served here.
-// Replies are frozen copies (e2e/fixtures/), held to the engine by
-// lib/engine/e2e-fixtures.test.ts; no model is called.
-
 const fixture = (name: string) =>
   JSON.parse(readFileSync(`e2e/fixtures/${name}`, 'utf8')) as unknown;
 const accepted = definitionSetSchema.parse(
   fixture('brunch-orders-accepted.json'),
 );
-// The screen pins the rulebook a calculation is on, and the server keeps a
-// pin only for a revision kept for the run's instructions.
 const frozenCalculation = fixture(
   'brunch-orders-calculation.json',
 ) as Calculation;
@@ -54,7 +45,6 @@ const frozen = asKeptRulebook(
 
 let decisions: Awaited<ReturnType<typeof mockDecisions>>;
 let lastChanges: CellChange[] = [];
-// What the screen asked of the write: the run by its id, never decisions.
 let sent: { path: string; input: object }[] = [];
 let written: Application | null = null;
 const applicationOf = (changes: CellChange[]): Application => ({
@@ -118,8 +108,6 @@ test.beforeEach(async ({ page }) => {
     sent.push({ path: 'preview', input: body });
     lastChanges = Object.entries(frozen.proposal.records).flatMap(
       ([key, record], index) => {
-        // The server takes the decisions from its own database: the stand-in
-        // reads those it holds.
         const decision = decisions.kept[key];
         const values = decision?.values ?? record.values;
         return decision && decision.kind !== 'reject' && values
@@ -151,7 +139,6 @@ test.beforeEach(async ({ page }) => {
   });
   await mockProcedure(page, 'propose.get', proposed);
   await mockProcedure(page, 'propose.start', proposed);
-  // The decisions are the server's: served here as it answers them.
   decisions = await mockDecisions(
     page,
     frozen.proposal,
@@ -344,16 +331,13 @@ test('a person decides every record, then writes what Apply shows and can undo i
   ).toBeVisible();
   await expect(table.getByRole('rowheader')).toHaveCount(11);
 
-  // What a record that blocks cannot do, and what it can.
   const chilli = table.getByRole('row', { name: /^CF-40/ });
   await expect(chilli.getByText('Blocked', { exact: true })).toBeVisible();
   await expect(chilli.getByRole('button', { name: /^Approve/ })).toBeDisabled();
 
-  // Approve every ready one at once.
   await page.getByRole('button', { name: /^Approve all 8 ready/ }).click();
   await expect(decidedFilter(page, 8)).toBeVisible();
 
-  // Change the blocked one to a whole case, from the keyboard.
   await chilli.getByRole('button', { name: 'Change' }).click();
   const order = table.getByRole('spinbutton', { name: /for CF-40/ });
   await expect(order).toBeFocused();
@@ -365,7 +349,6 @@ test('a person decides every record, then writes what Apply shows and can undo i
     chilli.getByRole('button', { name: /Changed to order 6/ }),
   ).toBeVisible();
 
-  // The two a person must decide: one approved, one rejected.
   await table
     .getByRole('row', { name: /^AV-RR/ })
     .getByRole('button', { name: /^Approve$/ })
@@ -374,7 +357,6 @@ test('a person decides every record, then writes what Apply shows and can undo i
     .getByRole('row', { name: /^SD-01/ })
     .getByRole('button', { name: /^Reject$/ })
     .click();
-  // Every record decided, Propose waits for the person to confirm them.
   await expect(proposeToggle(page)).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: 'Confirm decisions' }).click();
   await expect(proposeToggle(page)).toHaveAttribute('aria-expanded', 'false');
@@ -386,8 +368,6 @@ test('a person decides every record, then writes what Apply shows and can undo i
     page.getByRole('status').filter({ hasText: 'SD-01 rejected' }),
   ).toBeAttached();
 
-  // Only what is decided to change is written: approved values, and the
-  // change; leaving a record as it is writes nothing.
   const preview = page.getByRole('table', {
     name: 'What would be written, before and after',
   });
@@ -402,7 +382,6 @@ test('a person decides every record, then writes what Apply shows and can undo i
     /RK-60/,
     /CF-40/,
   ]);
-  // A cell that holds something says so; a new one shows a dash.
   await expect(
     preview
       .getByRole('row', { name: /^FT-200/ })
@@ -416,7 +395,6 @@ test('a person decides every record, then writes what Apply shows and can undo i
       .last(),
   ).toContainText('—');
 
-  // Writing is asked for, then confirmed, with focus on the confirmation.
   const write = page.getByRole('button', { name: 'Write 5 rows' });
   const controls = page.locator('[data-height-swap-content]').filter({
     has: page.getByRole('button', {
@@ -424,8 +402,6 @@ test('a person decides every record, then writes what Apply shows and can undo i
     }),
   });
   const heightBox = controls.locator('../..');
-  // At this width the undo note wraps below its button, so replacing it
-  // with the single write button must change the height.
   await heightBox.evaluate((element) => (element.style.width = '12rem'));
   await write.click();
   await expect(
@@ -477,7 +453,6 @@ test('a person decides every record, then writes what Apply shows and can undo i
           sawEntering ||= opacity < 1;
           resizedBeforeEntrance &&= Math.abs(height - end) < 1;
         }
-        // Check the animation's endpoints even if the browser drops frames.
         const resize = box
           .getAnimations()
           .find((animation) => animation.id === 'smooth-height');
@@ -524,8 +499,6 @@ test('a person decides every record, then writes what Apply shows and can undo i
     sawHiddenResize: true,
   });
 
-  // The screen names the run by the id the server gave it, and sends no
-  // decisions, rulebook or text of its own.
   const run = {
     process: 'brunch-orders',
     runId: expect.stringMatching(/^run-/),
@@ -624,7 +597,6 @@ test('a record opens to the model’s reason and the checks’ working', async (
   const checks = table.getByRole('list', { name: 'Checks on AV-RR' });
   await expect(checks.getByRole('listitem')).toHaveCount(5);
   await expect(checks.getByText('62.0 >= 71.5')).toBeVisible();
-  // AV-RR has no supplier maximum: that check does not apply, and comes last.
   await expect(checks.getByRole('listitem').last()).toContainText(
     /Supplier delivery limit\s*Doesn’t apply/,
   );
@@ -953,11 +925,9 @@ test('a decision shows at once, and counts as decided once the server has kept i
   page,
 }) => {
   const table = await propose(page);
-  // The server is slow to answer the next decision.
   const release = decisions.hold();
   const row = table.getByRole('row', { name: /^AV-RR/ });
   await approveRow(table, /^AV-RR/).click();
-  // The row shows it at once; the step's count waits for the server.
   await expect(row.getByText('Approved', { exact: true })).toBeVisible();
   await expect(row.getByRole('button', { name: 'Undo' })).toBeVisible();
   await proposeToggle(page).press('Enter');
@@ -978,7 +948,6 @@ test('a decision the server refuses is taken back and said where the step speaks
   await expect(
     page.getByRole('alert').filter({ hasText: 'made on an earlier proposal' }),
   ).toBeVisible();
-  // Not shown as decided: the record is as the server holds it.
   await expect(row.getByRole('button', { name: /^Approve$/ })).toBeVisible();
   await expect(row.getByText('Approved', { exact: true })).toHaveCount(0);
   await expect(decidedFilter(page, 0)).toBeVisible();
@@ -1006,8 +975,6 @@ test('decisions are kept: a reload finds them, and undoing one takes it back', a
   ]);
 });
 
-// A person changes CF-40 to a whole case, which the step checks after a
-// short pause; what the check answers is each test's own.
 async function changeChilli(page: Page) {
   const table = await propose(page);
   const chilli = table.getByRole('row', { name: /^CF-40/ });

@@ -104,7 +104,6 @@ export function ProposalRow({
   const toggleRef = useRef<HTMLButtonElement>(null);
   const nameRef = useRef<HTMLSpanElement>(null);
   const compactNameRef = useRef<HTMLSpanElement>(null);
-  // A change in progress: the values typed, and the checks on them.
   const [changing, setChanging] = useState<Record<string, number> | null>(null);
   const [checked, setChecked] = useState<{
     verdict: Verdict;
@@ -123,9 +122,6 @@ export function ProposalRow({
   }, [changing, key, onCheck]);
   const now = () => new Date().toISOString();
   const values = decision?.values ?? record.values;
-  // The checks on what would be written: a change's own once saved.
-  // What the row shows: the checks on values being typed, then on a saved
-  // change, then on the proposal.
   const assessment =
     changing && checked
       ? checked
@@ -468,9 +464,6 @@ export function ProposalRow({
               <section className="grid gap-2">
                 <h3 className="readout text-muted">Rule checks</h3>
                 <ul className="grid gap-2" aria-label={`Checks on ${key}`}>
-                  {/* Those a guard settles for this record come last: they
-                    say nothing about the values. Decisions kept before the
-                    verdicts said so read as applying. */}
                   {[...checks]
                     .sort(
                       (a, b) =>

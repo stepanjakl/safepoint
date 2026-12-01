@@ -1,19 +1,7 @@
-/*
-  Comparing one small region -- a corner, a junction -- between two captures:
-  a browser against another, a screen against a workbench specimen, a CSS
-  variant against the page as it is. Used by scripts/checks/compare-lines.ts.
-
-  Two captures of the same thing can sit a device pixel apart (text above it
-  lays out differently in each engine), so a comparison first finds the
-  offset, within a couple of pixels, at which they agree best: what is left is
-  a difference in drawing, not in position.
-*/
-
 import type { Pixels } from './png.ts';
 
 export type Crop = { width: number; height: number; data: Uint8Array };
 
-/* `size` CSS px square (or `size` by `tall`), device pixels out, from (x, y) CSS px. */
 export function cropRegion(
   image: Pixels,
   scale: number,
@@ -37,7 +25,6 @@ export function cropRegion(
 
 export type Corner = 'top left' | 'top right' | 'bottom left' | 'bottom right';
 
-/* The CSS px origin of a `size` square over a box's corner, `pad` outside it. */
 export function cornerOrigin(
   box: { x: number; y: number; width: number; height: number },
   corner: Corner,
@@ -50,12 +37,6 @@ export function cornerOrigin(
   };
 }
 
-/*
-  Which pixels of a crop lie on a corner's arc: from `inside` CSS px within
-  the curve to `outside` beyond it. Comparing only these keeps a difference in
-  what sits near the corner (a shifted rule, a row) out of a verdict on the
-  curve.
-*/
 export function arcMask(
   crop: Crop,
   scale: number,
@@ -84,16 +65,12 @@ export function arcMask(
 }
 
 export type Difference = {
-  /* Mean and worst per-pixel difference, the largest channel, 0-255. */
   mean: number;
   max: number;
-  /* Pixels more than 8 levels apart: enough to see at 2x. */
   visible: number;
-  /* The offset of `b` that agreed best, device pixels. */
   shift: { x: number; y: number };
 };
 
-/* `b` against `a`, at the best offset within `search` device pixels. */
 export function compareAligned(
   a: Crop,
   b: Crop,
@@ -136,7 +113,6 @@ export function compareAligned(
   return best;
 }
 
-/* Crops in a grid, each device pixel a `zoom`-pixel block: rows, then columns. */
 export function sheet(rows: Crop[][], zoom = 10, gap = 12): Pixels {
   const cellW = Math.max(...rows.flat().map((c) => c.width)) * zoom;
   const cellH = Math.max(...rows.flat().map((c) => c.height)) * zoom;

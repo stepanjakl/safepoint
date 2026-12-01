@@ -5,8 +5,6 @@ import type { SheetRead } from '@/lib/sheets/composio';
 
 import type { DataTab, KeptRead } from './records';
 
-// The captured read of the Brunch orders sheet, as a run keeps it: the data
-// the engine's tests run on. A test that changes a tab works on its own copy.
 const snapshot = JSON.parse(
   readFileSync('fixtures/brunch-orders/sheet-snapshot.json', 'utf8'),
 ) as SheetRead;

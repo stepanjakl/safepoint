@@ -20,12 +20,6 @@ function subscribe(onChange: () => void) {
 const read = (): Theme =>
   document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 
-/*
-  Light or dark for a visitor to the public workbench, where the design pane
-  that sets it in development is not served. It writes the same attribute the
-  pane does, and is not drawn in development, where the two would disagree
-  after a reload.
-*/
 export function ThemeToggle() {
   const theme = useSyncExternalStore<Theme>(subscribe, read, () => 'light');
 
@@ -39,9 +33,7 @@ export function ThemeToggle() {
         document.documentElement.dataset.theme = next;
         try {
           localStorage.setItem(THEME_KEY, next);
-        } catch {
-          // The choice holds for this page only.
-        }
+        } catch {}
       }}
     >
       {next === 'dark' ? 'Dark theme' : 'Light theme'}

@@ -1,6 +1,3 @@
-/* Formatting for the interface. London time throughout, because the
-   scenario's deadlines are London's. */
-
 const londonParts = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Europe/London',
   weekday: 'short',

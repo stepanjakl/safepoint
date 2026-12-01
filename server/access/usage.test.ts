@@ -46,7 +46,6 @@ describe('spend', () => {
       message: usageRefusal('model', 'yours'),
     });
     expect(await spend('model', who('b'), at)).toEqual({ ok: true });
-    // Another kind is counted apart.
     expect(await spend('runs', who('a'), at)).toEqual({ ok: true });
   });
 

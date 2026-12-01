@@ -7,15 +7,6 @@ import {
 } from './metrics.ts';
 import type { Finding, Reading } from './types.ts';
 
-/*
-  The advisory side of the perceptual checks: what the blocking contracts do not
-  decide. Reads the run's readings (COLOUR_PERCEPTION_REPORT) and prints
-  - the ensemble table: the neutral's lightness against the tones' in every
-    model, so a disagreement of sign is visible at a glance;
-  - the advisory findings, counted by contract;
-  and writes a summary beside the colour-theme report.
-  Run it with pnpm check:perception:report.
-*/
 const [, , readingsPath, visionPath, out] = process.argv;
 if (!readingsPath || !out) {
   console.error(
@@ -48,7 +39,6 @@ const mean = (values: number[]) =>
   values.reduce((a, b) => a + b, 0) / values.length;
 const signed = (value: number) => `${value >= 0 ? '+' : ''}${value.toFixed(1)}`;
 
-/* Graphite is the default family; the others are checked by the contracts. */
 const ensemble: Record<string, Record<string, number>> = {};
 for (const theme of ['light', 'dark']) {
   for (const state of [

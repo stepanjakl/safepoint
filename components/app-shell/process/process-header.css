@@ -1,20 +1,10 @@
-/* ── Process header ─────────────────────────────────────────────────────────
-   The header's data buttons: their faces, ink, count pill and condition dot.
-   ────────────────────────────────────────────────────────────────────────── */
-
 :root {
-  /* Ink in three steps: rest, pointer, open tab. The step is toward presence,
-     so in dark all three read lighter. */
   --sp-header-ink: light-dark(var(--sp-neutral-825), var(--sp-neutral-150));
   --sp-header-ink-hover: light-dark(var(--sp-neutral-925), var(--sp-neutral-100));
   --sp-header-ink-selected: light-dark(var(--sp-neutral-950), var(--sp-neutral-50));
-  /* Icons one step behind their labels in every state: supporting, not a
-     second line of equally strong ink. */
   --sp-header-icon: light-dark(var(--sp-neutral-725), var(--sp-neutral-225));
   --sp-header-icon-hover: light-dark(var(--sp-neutral-825), var(--sp-neutral-150));
   --sp-header-icon-selected: light-dark(var(--sp-neutral-925), var(--sp-neutral-100));
-  /* A button with something to report tints its own face rather than drawing
-     an edge, so it gains colour without gaining an outline the rest lack. */
   --sp-header-button-face-top-caution: light-dark(
     color-mix(in oklab, var(--sp-state-caution-11) 10%, var(--sp-header-button-face-top)),
     color-mix(in oklab, var(--sp-state-caution-11) 4%, var(--sp-header-button-face-top))
@@ -51,10 +41,6 @@
     var(--sp-state-blocked-11) 22%,
     var(--sp-header-button-face-bottom-hover)
   );
-  /* The dot sits on a face mixed from its own colour, so the bare token reads
-     only 3.1:1 at rest. A third of the way to step 12 clears 3:1 while keeping
-     77-84% of the chroma -- the hue is the message. Light only; dark's face is
-     barely tinted and already reads 5.6-8.9:1. */
   --sp-header-button-dot-caution: light-dark(
     color-mix(in oklab, var(--sp-state-caution-12) 35%, var(--sp-state-caution-11)),
     var(--sp-state-caution-11)
@@ -90,9 +76,6 @@
   --color-header-button-dot-blocked: var(--sp-header-button-dot-blocked);
   --color-header-button-count: var(--sp-header-button-count);
 }
-
-/* The header's data buttons: their own stops, and no edge. The ring draws a
-   control's border, so a transparent ring leaves it raised but not outlined. */
 @utility control-header-button {
   --control-face-top: var(--sp-header-button-face-top);
   --control-face-bottom: var(--sp-header-button-face-bottom);
@@ -105,8 +88,6 @@
   --control-face-top: var(--sp-header-button-face-top-hover);
   --control-face-bottom: var(--sp-header-button-face-bottom-hover);
 }
-
-/* The item whose tab the drawer is showing. */
 @utility control-header-button-selected {
   @apply control-header-button;
   --control-face-top: var(--sp-header-button-face-top-selected);
@@ -114,9 +95,6 @@
   --control-ring-top: var(--sp-header-button-ring-top-selected);
   --control-ring-bottom: var(--sp-header-button-ring-bottom-selected);
 }
-
-/* A button with something to report takes the condition into its whole face
-   rather than an edge. Each face utility replaces the base, so one lands. */
 @utility control-header-button-caution {
   @apply control-header-button;
   --control-face-top: var(--sp-header-button-face-top-caution);
@@ -143,29 +121,17 @@
   .process-header {
     --notch-edge: var(--sp-raised-ring);
     --notch-pane: var(--sp-surface-primary);
-    /* The sheet frame draws this arc's highlight, under the sheet, so a head's
-       band beneath the corner covers it as it covers the side's. */
     --notch-corner-highlight: transparent;
     --header-bleed: 1px;
     margin-inline: calc(var(--header-bleed) * -1);
     padding-inline: var(--header-bleed);
     padding-block-end: max(0px, var(--edge-hairline) - var(--structural-divider-border));
     border-bottom: var(--structural-divider-border) solid CanvasText;
-    /* The top edge of the sheet below, drawn as the pane's sides are: solid
-       outside, then the soft row laid on the lit line the sheet draws under it
-       (process-sheet.css). The notch's floor lies on it (notch.css). */
     box-shadow:
       inset 0 calc(var(--edge-hairline-solid) - var(--edge-hairline-depth)) 0
         color-mix(in srgb, var(--notch-edge) var(--edge-hairline-cover), var(--sp-raised-edge)),
       inset 0 calc(var(--edge-hairline-depth) * -1) 0 var(--notch-edge);
   }
-
-  /* Geometry only; the stops are utilities. The count pill sits the same
-     distance from three edges: vertically that is what the pill leaves inside
-     the face, halved, so the end padding must be that figure rather than a
-     scale step -- minus the border, which is part of the distance on that
-     side. Derived because a utility cannot compute it and a written value
-     goes stale the moment any of the three inputs moves. */
   .header-button {
     --header-button-height: calc(var(--spacing) * 8);
     --header-button-pill: calc(var(--spacing) * 5);
@@ -180,10 +146,6 @@
     height: var(--header-button-pill);
     min-width: var(--header-button-pill);
   }
-
-  /* The condition dot replaces the count pill at the button's trailing edge.
-     Its smaller size needs a matching derived inset to keep its clearance from
-     the end equal to its clearance above and below. */
   .header-button[data-has-state-dot] {
     padding-inline-end: calc(
       (var(--header-button-height) - 2 * var(--spacing-control-edge) - var(--spacing) * 1.5) / 2
@@ -192,10 +154,6 @@
 }
 
 @layer components {
-  /* Beside the sheet, the soft row is laid on the highlight the frame paints
-     under it (process-sheet.css), so a column's divider runs up to the solid
-     row through it. Bands, not an inset shadow: the solid row is not the last.
-     The soft row starts past the side's soft column, or the two double there. */
   @media (width >= 56.25rem) and (forced-colors: none) {
     .process-header {
       --header-rule-soft: calc(var(--edge-hairline-depth) - var(--edge-hairline-solid));
@@ -221,7 +179,6 @@
     :is(.process-header, .shell-menu-notch) {
       --slant-height: 2.25rem;
       --narrow-slant-width: 2.75rem;
-      /* The clipped ring starts at the padding box, so the notch measures from it. */
       --slant-layout-border-width: 0px;
       --slant-paint-bleed: var(--spacing-control-edge);
       --notch-side-cover: '';
@@ -230,7 +187,6 @@
       --slant-radius: var(--radius-icon);
       --narrow-notch-edge: var(--edge-ring);
       --narrow-notch-floor-inset: calc(var(--notch-gap) + var(--narrow-notch-edge));
-      /* The notch's slope crosses its midpoint below the flush control's midpoint. */
       --narrow-notch-slope-inset: calc(
         var(--notch-gap) / cos(var(--notch-angle)) - var(--narrow-notch-floor-inset) / 2 *
           tan(var(--notch-angle))
@@ -242,8 +198,6 @@
       --notch-corner-highlight: var(--sp-raised-edge);
       --narrow-notch-width: calc(var(--narrow-slant-width) + var(--narrow-notch-slope-inset));
       grid-template-columns: minmax(0, 1fr);
-      /* The rule's painted depth keeps the foot on a device pixel; the wide
-         header gets there by pulling its row up an edge instead. */
       padding-block-end: max(0px, var(--edge-hairline-depth) - var(--structural-divider-border));
     }
 
@@ -251,11 +205,8 @@
       content: '';
       position: absolute;
       inset-block-start: 100%;
-      /* Meet the side highlights at the ring's inner edge in both modes. */
       inset-inline: calc(var(--edge-ring) - var(--spacing-pane-inset) + 1px);
       block-size: var(--spacing-pane-inset);
-      /* What shows of the pane's sheen under the rule, which paints its first
-         --edge-hairline-depth, as a side's ring does. */
       box-shadow:
         inset 0 calc(var(--ring-pane-solid) - var(--edge-hairline-depth)) 0 var(--sp-raised-edge),
         inset 0 calc(var(--ring-pane-soft) - var(--edge-hairline-depth)) 0
@@ -266,8 +217,6 @@
     .process-header-title {
       position: relative;
       block-size: var(--narrow-title-height);
-      /* The floor's rule is tuned on its fraction; what follows starts on the
-         next device pixel, or every ring below sits between two. */
       margin-block-end: calc(
         round(up, var(--narrow-title-height), var(--dp)) - var(--narrow-title-height)
       );
@@ -298,7 +247,6 @@
     }
 
     @supports (clip-path: shape(from 0 0, line to 1px 1px)) {
-      /* The notches own the turns. Join on the flat floor, inside each tangent. */
       .process-header-title::before,
       .process-header-title::after {
         inset-inline: calc(var(--notch-corner) - var(--spacing-pane-inset));
@@ -327,12 +275,10 @@
 
     :is(.shell-menu-notch, .process-header .process-assistant-notch) {
       --notch-edge-width: var(--narrow-notch-edge);
-      /* One antialiased band on the title's rule, which draws it so. */
       --notch-edge-solid: var(--notch-edge-width);
       --notch-edge-cover: 0%;
       --notch-floor: var(--notch-edge-width);
       --notch-highlight-start: var(--notch-edge-width);
-      /* The side ring resumes at the tangent. Overlap thickens its fractional edge. */
       --notch-side-tail: 0px;
       position: absolute;
       block-size: var(--narrow-title-height);
@@ -349,8 +295,6 @@
       z-index: 20;
       padding-inline: 0 var(--narrow-notch-slope-inset);
     }
-
-    /* Bleed the mirrored paint box past its turn so only the path antialiases the edge. */
     .shell-menu-notch :is(.notch-face, .notch-edge) {
       right: calc(-1 * var(--notch-edge-width));
     }

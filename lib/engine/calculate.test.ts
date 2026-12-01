@@ -16,8 +16,6 @@ import { definition, TEXT } from './set.fixture';
 import { fingerprintOf } from './fingerprint';
 import type { DefinitionSet } from './types';
 
-// The two calculations as accepted for the Brunch orders instructions, so the
-// test does not follow whatever set a later draft keeps.
 const ACCEPTED = '2026-10-09T12:00:00.000Z';
 const expectedSales = definition('expected_sales', {
   formula:
@@ -64,9 +62,6 @@ const setOf = (definitions = [expectedSales, targetStock, wholeCases]) =>
     definitions,
   }) satisfies DefinitionSet;
 
-// Worked out by hand from the captured sheet: the four weekends' average,
-// 40% more on offer, 10% more and 40 kits for the kit's ingredients, 15% more
-// otherwise, rounded up; then the category's safety margin on top.
 const BY_HAND: Record<string, [number, number]> = {
   'SD-01': [73, 80.3],
   'AV-RR': [65, 71.5],
@@ -136,7 +131,6 @@ describe('calculating', () => {
         ]),
       ),
     ).not.toBe(before);
-    // What is not accepted is not part of it.
     expect(
       fingerprintOf(
         setOf([
@@ -153,7 +147,6 @@ describe('calculating', () => {
 describe('the model cross-checking', () => {
   const { database: db } = inScratchStorage();
   beforeEach(() => keepStandInRead(db(), 'test'));
-  // One entry per record, every value under its id.
   const everyRecord = (change: (key: string, id: string) => number | null) =>
     Object.entries(BY_HAND).map(([key, [sales, target]]) => ({
       key,
@@ -186,8 +179,6 @@ describe('the model cross-checking', () => {
       working: 'By hand.',
       agrees: false,
     });
-    // The model works from the plain words and how the declared tabs fit
-    // together, never the formulas.
     expect(told(model)).toContain('Order enough');
     expect(told(model)).toContain('matched by the sku column');
     expect(told(model)).toContain(
@@ -225,7 +216,6 @@ describe('the model cross-checking', () => {
     });
     expect(check).toMatchObject({ agreed: 22, total: 22 });
     expect(model.doGenerateCalls).toHaveLength(2);
-    // SD-01 is in the first batch, OO-500 in the second; Parameters is whole.
     expect(told(model, 0)).toContain('SD-01');
     expect(told(model, 0)).not.toContain('OO-500');
     expect(told(model, 1)).toContain('OO-500');
@@ -256,7 +246,6 @@ describe('the model cross-checking', () => {
   });
 
   it('refuses a value filed under something other than a record', async () => {
-    // What went wrong on 9 October: the value's id where the key belongs.
     const swapped = always(
       answer({
         records: [

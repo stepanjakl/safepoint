@@ -31,7 +31,7 @@ type Drag = {
 };
 
 const HOVER_SETTLE_MS = 90;
-const HOVER_SPEED_LIMIT = 0.35; // CSS pixels per millisecond.
+const HOVER_SPEED_LIMIT = 0.35;
 
 export function useResizableSidebar({
   side,
@@ -69,7 +69,6 @@ export function useResizableSidebar({
   const helpId = useId();
 
   useEffect(() => {
-    // Track the approach outside the narrow edge, without rendering on moves.
     const sample = (event: globalThis.PointerEvent) => {
       if (event.pointerType === 'touch') return;
       pointerSample.current = {
@@ -90,16 +89,11 @@ export function useResizableSidebar({
     hoverTimer.current = null;
   }, []);
 
-  // Stable, because the handle observes its own grip with it: a leave that was
-  // rebuilt every render would tear that observer down on every render too.
   const leaveHover = useCallback(() => {
     clearHoverTimer();
     setHovered(false);
   }, [clearHoverTimer]);
 
-  // Resolve lengths in the browser, including the viewport cap and rem scale.
-  // CSS owns every width and the breakpoint; a hidden probe has zero width
-  // below that breakpoint, so JS cannot disagree with the responsive layout.
   useLayoutEffect(() => {
     const element = probes.current;
     if (!element) return;
@@ -111,8 +105,6 @@ export function useResizableSidebar({
         minimum && normal && maximum && unit && closed !== undefined
           ? { min: minimum, normal, max: maximum, unit, closed }
           : null;
-      // The observer fires on every resize; an unchanged measurement keeps
-      // its object, so effects that read bounds do not restart.
       setBounds((previous) =>
         previous &&
         next &&
@@ -167,11 +159,6 @@ export function useResizableSidebar({
           Math.max(0, (preview - bounds.closed) / (bounds.min - bounds.closed)),
         )
       : 1;
-  // Each gesture starts neutral. Only after crossing into the opposite state
-  // do arrows track both sides of the threshold for the rest of that gesture.
-  // At rest the grip points at what a click would do instead: open when hidden,
-  // hide when open. Paths are drawn for the left edge and mirrored for the
-  // right, so 'open' is always the arrow that points into the sheet.
   const gripHint =
     preview !== null
       ? directionArmed
@@ -249,8 +236,6 @@ export function useResizableSidebar({
 
   function updateHover(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType === 'touch' || drag.current) return;
-    // A settling edge can enter the stationary pointer after release. Only
-    // actual pointer movement should re-enable its hover treatment.
     const released = releasedAt.current;
     if (
       released &&
@@ -273,7 +258,6 @@ export function useResizableSidebar({
     ) {
       setHovered(true);
     } else {
-      // A fast arrival can still be intentional if it comes to rest here.
       hoverTimer.current = setTimeout(() => {
         hoverTimer.current = null;
         setHovered(true);
@@ -288,8 +272,6 @@ export function useResizableSidebar({
       return;
     }
     if (session.pointer !== event.pointerId || !bounds) return;
-    // A little pointer slop keeps a click a click; once a drag begins, coming
-    // back to the starting point must not turn its release into a collapse.
     if (
       !session.moved &&
       Math.hypot(event.clientX - session.x, event.clientY - session.y) < 5
@@ -327,7 +309,6 @@ export function useResizableSidebar({
     }
     if (session.moved && bounds) {
       if (session.next <= snapThreshold) {
-        // Closing preserves the last usable width, never the narrow preview.
         onChange({ ...preferences, collapsed: true });
       } else if (session.next < bounds.min) {
         resize(bounds.min);

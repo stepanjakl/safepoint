@@ -44,7 +44,6 @@ const LINES = [
   'Totals agree with the till export, and confirmations are drafted for 39 customers',
 ];
 
-/* The popover on the plain surface above the text; the tooltip on the text. */
 function Backdrop({
   popover,
   tooltip,
@@ -91,7 +90,6 @@ function PopoverBox({ outerLine, highlight, chosen }: Edge) {
   );
 }
 
-/* The shipped tooltip, drawn static: the box and its arrow as Tooltip builds them. */
 function TooltipBox({ outerLine, highlight, chosen }: Edge) {
   return (
     <div

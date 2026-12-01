@@ -9,17 +9,6 @@ import { namesOf, type KeptRead } from './records';
 import { sentencesOf } from './shapes';
 import type { DefinitionProcess, DefinitionSet } from './types';
 
-/*
-  Server-only. Advice on two writes of one definition that disagree: which
-  says what the instructions mean, resting on a sentence of them quoted
-  exactly. It is advice and never a decision: a third reading of the same
-  words is a vote, and over three drafts the two-of-three answer was wrong on
-  2 of 6 such rules. A person still chooses (decide.ts, choose); nothing here
-  is kept.
-*/
-
-// Flash reads instructions best; advice decides nothing, so where Flash is
-// busy or spent a lighter answer is better than none, and names its model.
 const ADVICE_MODELS = [...DRAFT_MODELS, ...WRITE_MODELS];
 
 export const adviceSchema = z.object({
@@ -42,14 +31,12 @@ export const adviceSchema = z.object({
 
 export type Advice = {
   verdict: z.infer<typeof adviceSchema>['verdict'];
-  // Null where the model's quote was not in the instructions, twice.
   quote: string | null;
   reason: string;
   rephrase: string | null;
   model: string;
 };
 
-// Quotes are compared without the differences typing makes.
 const plain = (text: string) =>
   text
     .replace(/[“”]/g, '"')
@@ -65,11 +52,6 @@ const SYSTEM = [
   'If the instructions can honestly be read either way, say unclear, and rewrite the quoted words so they can be read only one way. A person decides; you only advise.',
 ].join('\n');
 
-/*
-  What the model is given: the instructions, the definition, each version in
-  words where the app has them (a check's sentence, or the groups the two
-  fill differently, with the formula), and the records where they part.
-*/
 function promptFor(
   owner: DefinitionProcess,
   text: string,
@@ -152,7 +134,6 @@ export async function advise(
   const count = set.definitions.find((d) => d.id === id)!.agreement!.versions
     .length;
   let last: Advice | null = null;
-  // A quote not in the instructions is asked for once more, then left out.
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const { output, model } = await ask(
       modelsFor(preference, ADVICE_MODELS),
@@ -168,7 +149,6 @@ export async function advise(
         purpose: 'advise',
         definitionId: id,
         asked: { versions: count, again: attempt > 0 },
-        // Refused when its quote is not in the instructions.
         judged: (answer) => ({
           refused: !(
             answer.quote.trim() && plain(text).includes(plain(answer.quote))

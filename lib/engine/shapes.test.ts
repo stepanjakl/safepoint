@@ -38,10 +38,6 @@ import {
 } from './types';
 import { applies } from './working';
 
-// Checks written as shapes: the formula and the sentence come from code, so
-// what a hand-written formula got wrong cannot be written. Run on the captured
-// read (read Thu 17:03; every cutoff that Thursday has passed).
-
 const earlier: Definition[] = [
   definition('stock_available', {
     name: 'Stock available',
@@ -67,7 +63,6 @@ const contextOn = (
   ...more,
 });
 
-// The shape's formula on one record, with this much proposed.
 function outcome(
   shape: Shape,
   key: string,
@@ -183,7 +178,6 @@ describe('a check written as a shape', () => {
 
   it('covers a target with its margin, and leaves the rest to a person', () => {
     const decide = { consequence: 'decide' as const };
-    // SD-01: nothing in stock, 28 expected, 10% margin: 30.8 is needed.
     expect(outcome(COVER, 'SD-01', 0, decide)).toBe(false);
     expect(outcome(COVER, 'SD-01', 30, decide)).toBe(false);
     expect(outcome(COVER, 'SD-01', 31, decide)).toBe(true);
@@ -194,7 +188,6 @@ describe('a check written as a shape', () => {
 
   it('flags an old count whatever is proposed, as hours since a moment', () => {
     const decide = { consequence: 'decide' as const };
-    // AV-LS was counted on Tuesday; SD-01 on Thursday morning.
     expect(outcome(FRESH_COUNT, 'AV-LS', 0, decide)).toBe(false);
     expect(outcome(FRESH_COUNT, 'SD-01', 0, decide)).toBe(true);
   });
@@ -276,7 +269,6 @@ describe('a check written as a shape', () => {
     expect(named('Expected Sales', 'Stock Available')).toBe(
       named('Expected sales', 'Stock available'),
     );
-    // Not every word is capitalised: only the first letter is lowered.
     expect(named('Sales expected on Saturday', 'Stock')).toContain(
       'the sales expected on Saturday',
     );
@@ -432,7 +424,6 @@ describe('two shapes', () => {
 });
 
 describe('a shape written loosely, where only one thing is meant', () => {
-  // The same rule, spelt as the canonical shape: formula and sentence agree.
   const says = (
     loose: Shape,
     canonical: Shape,
@@ -461,7 +452,6 @@ describe('a shape written loosely, where only one thing is meant', () => {
 
   it('reads conditions on a kind with none of its own as its scope, never dropping them', () => {
     const ripe = [{ left: 'column:ripe', op: 'is_yes' as const, right: null }];
-    // Dropped, the limit would hold for every record, with nothing to say so.
     says(
       { ...SUPPLIER_MAX, when: ripe },
       { ...SUPPLIER_MAX, only_for_when: ripe },
@@ -472,7 +462,6 @@ describe('a shape written loosely, where only one thing is meant', () => {
     expect(
       withoutUnused({ ...SUPPLIER_MAX, when: ripe }).only_for_when,
     ).toEqual(ripe);
-    // Beside another scope they could mean two things: said, not guessed.
     const refused = [
       'limit does not read when: put what limits the rule to some products in only_for_when alone, or use only_when.',
     ];
@@ -500,7 +489,6 @@ describe('a shape written loosely, where only one thing is meant', () => {
     expect(
       problems({ ...SUPPLIER_MAX, field: null }, { subject: two }),
     ).toEqual(['limit needs field: the fields are order, extra.']);
-    // A flag is about no field, and needs none.
     expect(
       problems(FRESH_COUNT, { consequence: 'decide', subject: two }),
     ).toEqual([]);
@@ -509,7 +497,6 @@ describe('a shape written loosely, where only one thing is meant', () => {
   it('reads a group of "" or the word null as no group', () => {
     for (const group of ['', 'null', ' Null ', 'NULL'])
       says({ ...WHOLE_CASES, only_for_group: group }, WHOLE_CASES);
-    // Still a group where one is named, and still not with conditions.
     expect(problems({ ...WHOLE_CASES, only_for_group: 'kit' })).toEqual([
       'No group kit: declare it with the words that name its records.',
     ]);
@@ -522,7 +509,6 @@ describe('a shape written loosely, where only one thing is meant', () => {
   });
 
   it('reads the kind a name is where a prefix names the wrong one and it is only one', () => {
-    // An earlier number written as a column, and a column written as a value.
     says(
       {
         ...COVER,
@@ -554,14 +540,12 @@ describe('a shape written loosely, where only one thing is meant', () => {
     expect(
       problems({ ...SUPPLIER_MAX, amount: 'column:nothing_here' }),
     ).toEqual(['No column nothing_here.']);
-    // A moment is not a number whichever prefix it is given.
     expect(problems({ ...SUPPLIER_MAX, amount: 'column:cutoff' })).toEqual([
       'No column cutoff.',
     ]);
     expect(problems({ ...SUPPLIER_MAX, amount: 'moment:cutoff' })[0]).toMatch(
       /is a moment, not a number/,
     );
-    // Moments are never reread as another kind.
     expect(
       problems(
         shape({
@@ -570,14 +554,12 @@ describe('a shape written loosely, where only one thing is meant', () => {
         }),
       )[0],
     ).toMatch(/^before puts one moment against another/);
-    // case_size is a column and a constant: written as a value, it is neither.
     expect(
       problems(
         { ...WHOLE_CASES, amount: 'value:case_size' },
         { constants: [{ id: 'case_size', value: 6, quote: '6' }] },
       ),
     ).toEqual(['No earlier definition case_size to read.']);
-    // Written with the right kind, a name that exists is never reread.
     expect(problems({ ...WHOLE_CASES, amount: 'column:product' })).toEqual([
       'product is not a number.',
     ]);
@@ -596,7 +578,6 @@ describe('a shape written loosely, where only one thing is meant', () => {
       field: 'proposed:order',
       at: 'most',
       amount: 'cap',
-      // Cleared: a limit reads none of these.
       base: 'value:stock_available',
       only_for_group: 'null',
     });
@@ -614,22 +595,17 @@ describe('a shape written loosely, where only one thing is meant', () => {
         context,
       ),
     ).toEqual({ constants: [], group: 'all' });
-    // What cannot be read is returned as it is, and names nothing.
     const broken = { ...loose, amount: 'nothing_here' };
     expect(canonicalShape(broken, context).amount).toBe('nothing_here');
     expect(referencesOf(broken, context)).toBeNull();
   });
 });
 
-// ---- Blank cells, from the data profile ------------------------------------
-
-// A shape as a model writes it now: what a blank means is the profile's.
 const fresh = (one: Shape): Shape => {
   const rest = { ...one };
   delete rest.if_blank;
   return rest;
 };
-// The captured read on a confirmed profile with these blank answers.
 function onProfile(
   answers: Record<string, 'skip' | 'fail' | null> = {},
   more: Partial<ShapeContext> = {},
@@ -746,7 +722,6 @@ describe('what a blank cell means, column by column', () => {
     expect(formulaOf(COUNT, one)).toBe(
       '((has(category.max_count_age_hours)) && (has(record.moment__counted)) && (!((0.0 - record.moment__counted) > double(category.max_count_age_hours))))',
     );
-    // The start is never blank, so it is never asked for.
     expect(formulaOf(fresh(ARRIVES), onProfile())).not.toContain(
       'has(record.moment__start)',
     );
@@ -780,7 +755,6 @@ describe('what a blank cell means, column by column', () => {
     ).toContain(
       'Where the max order units is blank, it does not apply. Where the category ripe cover days is blank, it fails.',
     );
-    // No blank in this read, nothing said.
     expect(sentenceOf(fresh(WHOLE_CASES), onProfile())).not.toContain('blank');
   });
 
@@ -840,7 +814,6 @@ describe('a rule in words a person approves', () => {
     expect(sentenceOf(FRESH_COUNT, context)).toBe(
       'Flag it for a person when the hours from the stock count to when the data is read is more than the category max count age hours.',
     );
-    // The start is the opening the process declares, whatever the read.
     const later = { ...capturedRead(), readAt: '2026-10-27T08:00:00Z' };
     expect(
       sentenceOf(

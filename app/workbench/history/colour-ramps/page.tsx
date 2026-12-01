@@ -45,8 +45,6 @@ export default function ColourRampsPage() {
 
   const rolesByRevision: Record<string, WorkbenchRole[]> = {};
 
-  /* Every family shares one ramp shape and one set of role assignments, so
-     they are the same page five times over at different hues. */
   const revisions: WorkbenchRevision[] = report.families.map((family) => {
     rolesByRevision[family.id] = activeRoles;
     const ramp = family.ramp as WorkbenchTheme['steps'];

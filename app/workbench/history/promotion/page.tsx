@@ -27,7 +27,6 @@ export default async function PromotionRunPage({
   const params = await searchParams;
   const initialItemId = parseSkuParam(params.sku) ?? undefined;
   const recorded = promotionProcess.runs.find((run) => run.current);
-  // A link into the review names an item of the recorded run, so it opens it.
   const initialRunId =
     (typeof params.run === 'string' ? params.run : null) ??
     recorded?.id ??

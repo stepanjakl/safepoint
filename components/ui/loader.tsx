@@ -13,15 +13,6 @@ import {
 import { cx } from '@/lib/ui/cx';
 import { DURATION_PANE } from '@/lib/ui/motion';
 
-/*
-  A wait: the working mark and its words, the words crossed by one pass of
-  the mark's colour each turn of its petals (the glint, loader.css). Three sizes --
-  page:   a whole pane with nothing in it yet (the rulebook, the process sheet);
-  panel:  a drawer or aside waiting for its content;
-  inline: a line in a flow that is otherwise there (a status, a count).
-  Driven by useLoader: 'waiting' draws nothing, so a quick reply never shows
-  it, and 'slow' says it is taking long.
-*/
 export type LoaderSize = 'page' | 'panel' | 'inline';
 
 const SIZES: Record<LoaderSize, { box: string; mark: string; words: string }> =
@@ -43,10 +34,8 @@ const SIZES: Record<LoaderSize, { box: string; mark: string; words: string }> =
     },
   };
 
-// The words' pass takes one turn of the mark's petals.
 const TURN = { '--loader-turn': `${WORKING_TURN_MS}ms` } as CSSProperties;
 
-// "Loading the read…" becomes "Still loading the read…".
 const still = (label: string) =>
   `Still ${label.charAt(0).toLowerCase()}${label.slice(1)}`;
 
@@ -62,7 +51,6 @@ export function Loader({
   label: string;
   slowLabel?: string;
   size?: LoaderSize;
-  // False where a status region around it already says the words.
   announce?: boolean;
   className?: string;
 }) {
@@ -70,8 +58,6 @@ export function Loader({
   const settled = useScreenSettled();
   const box = useRef<HTMLElement>(null);
   const shown = phase !== 'waiting';
-  // The pass on the document's clock, as the petals are (WorkingMark), so it
-  // crosses the words at the same point of every turn.
   useLayoutEffect(() => {
     box.current?.getAnimations({ subtree: true }).forEach((pass) => {
       if (pass instanceof CSSAnimation) pass.startTime = 0;

@@ -54,8 +54,6 @@ const VARIANTS: readonly { id: Variant; name: string; note: string }[] = [
   },
 ];
 
-// The real step, as it would be while a draft runs. Today it stays `attention`
-// throughout: orders-run.tsx is not told a draft is running.
 function stepOf(variant: Variant, set: DefinitionSet, scene: Scene) {
   const base = ORDER_STEPS.find((step) => step.id === 'rules')!;
   const count = set.definitions.length;
@@ -84,13 +82,11 @@ function stepOf(variant: Variant, set: DefinitionSet, scene: Scene) {
       name: scene.found ? `Writing ${rule}` : 'Finding the rules',
       label: scene.found ? `${scene.written} of ${count}` : undefined,
     };
-  // Their count is in the body, with the bar.
   if ((variant === 'bar' || variant === 'sticky') && scene.running)
     return { ...step, label: undefined };
   return step;
 }
 
-// The progress bar's own parts, which grow as the count ticks.
 function Bar({ scene, count }: { scene: Scene; count: number }) {
   return (
     <div aria-hidden className="flex h-1.5 gap-0.5">
@@ -109,7 +105,6 @@ function Bar({ scene, count }: { scene: Scene; count: number }) {
   );
 }
 
-// What sits at the top of the step's body, where a variant puts anything there.
 function Above({
   variant,
   set,
@@ -121,7 +116,6 @@ function Above({
 }) {
   const count = set.definitions.length;
   const { headline, detail } = summaryOf(set, scene);
-  // A finished draft has said all this: the head goes back to what is accepted.
   const shown = scene.found && (scene.running || scene.error);
   const reason = scene.error ? (
     <p className="text-meta text-muted">{scene.error}</p>
@@ -252,12 +246,6 @@ function Option({
   );
 }
 
-/*
-  Where the count, bar and rule being written could live on or around the real
-  thread step, each walked through the draft on /workbench/draft-progress. Only
-  simulated: the step's status and facts are set here, as orders-run.tsx would
-  set them.
-*/
 export function ThreadProgress({
   look,
   set,

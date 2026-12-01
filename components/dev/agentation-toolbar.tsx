@@ -3,19 +3,11 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { Agentation, type Annotation } from 'agentation';
 
-// The Agentation server `pnpm dev` starts (scripts/runtime/dev.ts); agents read it
-// through the agentation MCP server and wait on it with `pnpm agentation:wait`.
 const ENDPOINT = 'http://localhost:4747';
 
 type Pending = { annotations: { id: string; sessionId: string }[] };
 type Delivery = { delivered: { total: number } };
 
-/*
-  Send Annotations hands the batch to a waiting agent. The server already holds
-  every annotation; this marks the batch ready. It fails, and the toolbar says
-  so, when the server is down or no agent is waiting; the annotations stay
-  pending for the next agent either way.
-*/
 async function sendToAgent(output: string, annotations: Annotation[]) {
   const pending = (await (
     await fetch(`${ENDPOINT}/pending`)
@@ -74,9 +66,7 @@ function readStoredAnnotations(
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) stored = parsed as Annotation[];
     }
-  } catch {
-    // Ignore storage read/parse errors; fall back to in-memory annotations.
-  }
+  } catch {}
 
   if (extraById.size === 0) return stored;
   const seen = new Set(stored.map((a) => a.id));
@@ -190,7 +180,6 @@ function positionMarker(
     return;
   }
 
-  // Portal host is position:fixed, so non-fixed layers still need window scroll compensation.
   marker.style.translate = isFixedLayer
     ? ''
     : `${-window.scrollX}px ${-window.scrollY}px`;
@@ -401,8 +390,6 @@ function AgentationWithTopLayer() {
   );
 }
 
-// scripts/runtime/dev.ts sets the flag, and sets it off where it starts no annotation
-// server (AGENTATION=off): the toolbar then neither renders nor touches storage.
 export function AgentationToolbar() {
   if (process.env.NODE_ENV !== 'development') return null;
   if (process.env.NEXT_PUBLIC_AGENTATION !== 'on') return null;

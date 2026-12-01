@@ -9,20 +9,6 @@ import {
   type Solid,
 } from '@/components/ui/extrusion';
 
-/*
-  Line illustrations for a page with nothing on it. Every number is derived
-  here, from the lockup's own geometry, so a figure can be checked by reading
-  its constants rather than by measuring a drawing:
-
-  - the box is 96 x 96 with its centre at (48, 48);
-  - the lockup's three lobes turn about (503, 590) in its own 1152-unit frame,
-    and its tip lies 515 from that point, so SCALE puts the tip 40 from the
-    centre, 8 inside the box, and the lobes stand at multiples of 120°.
-
-  Drawn at 96px, one unit to the pixel, so the stroke is a true 1px. The lobes are transformed in their path data
-  rather than by a transform attribute, which would scale the stroke with them.
-  Ink is currentColor; the one accented part takes the mark's colour.
-*/
 const BOX = 96;
 const C = BOX / 2;
 const R = 40;
@@ -55,12 +41,6 @@ function Frame(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-/*
-  The lobe's path, turned by `deg` about the lockup's turning point and scaled
-  into the box. The path is absolute and uses only M, C, L, V, H and Z, so each
-  point maps on its own; V and H become L, because a turned axis line is not
-  axis-aligned.
-*/
 function lobePath(deg: number, scale: number) {
   const cos = Math.cos(rad(deg));
   const sin = Math.sin(rad(deg));
@@ -97,7 +77,6 @@ function lobePath(deg: number, scale: number) {
   return out;
 }
 
-/* The three lobes, outlined and turned to the lockup's own angles. */
 function Lobes({ scale = R / LOBE_TURN.tip }: { scale?: number }) {
   return (
     <>
@@ -108,7 +87,6 @@ function Lobes({ scale = R / LOBE_TURN.tip }: { scale?: number }) {
   );
 }
 
-/* A. The lockup undone to its outline, a point at its turning centre. */
 function Outline(props: SVGProps<SVGSVGElement>) {
   return (
     <Frame {...props}>
@@ -124,11 +102,6 @@ function Outline(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-/*
-  B. The outline laid on the ground of the isometric figures and given depth,
-  as thick as its slot is wide. Drawn by the extrusion generator, which keeps
-  the curves exact and removes hidden lines; /workbench/states turns it.
-*/
 const SLOT = 535 - 471;
 export const LOCKUP: Solid = {
   loops: [0, 120, 240].flatMap((deg) => {
@@ -143,23 +116,14 @@ export const LOCKUP: Solid = {
     );
   }),
   height: SLOT,
-  // The lobes' turning point, so the solid spins about its symmetry.
   axis: [0, 0],
 };
-// It lies flat, so it fills the slot's width, its line just inside, and its
-// box is cut to its height: a square box would leave the same gap above and
-// below it again.
 const ISOMETRIC_LAYERS = drawExtrusion(LOCKUP, ISOMETRIC, 'view', BOX - STROKE);
 
 function Isometric(props: SVGProps<SVGSVGElement>) {
   return <Extrusion layers={ISOMETRIC_LAYERS} crop {...props} />;
 }
 
-/*
-  C. The isometric solid with the drawing turned 30° anticlockwise. Its box
-  centre sits 3.9px left of where its area balances, so it is centred on the
-  balance, to stand centred over the text below it.
-*/
 const ROLLED_LAYERS = drawExtrusion(
   LOCKUP,
   { ...ISOMETRIC, roll: -30 },

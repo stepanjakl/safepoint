@@ -26,23 +26,9 @@ import type { KeptRun } from '@/server/storage/runs/runs';
 
 import type { RunProcess } from './kept-processes';
 
-/*
-  Server-only. A person's decisions on the records of a run's proposal, made
-  through the server: checked here as the screens and the write check them,
-  then kept as events (server/storage/runs/decisions.ts).
-*/
-
-// What a decision is refused with when it was made on an earlier proposal,
-// in the words the write uses (server/api/routers/apply.ts).
 export const EARLIER_PROPOSAL =
   'These decisions were made on an earlier proposal. Decide on the current one.';
 
-/*
-  The run key a kept run's proposal and write are kept under, or null while
-  it has none: before it has read its data, or, for a process with a
-  rulebook, before it pinned one. A process with no rulebook proposes under
-  the empty rulebook of its instructions (noRules).
-*/
 export async function runKeyOfKept(
   kept: RunProcess,
   run: KeptRun,
@@ -64,9 +50,7 @@ export async function runKeyOfKept(
 
 export type CurrentDecisions = {
   kind: 'decisions';
-  // The proposal they are on: the current one for the run's key.
   proposal: { id: number; at: string } | null;
-  // In the proposal's own record order.
   decisions: Record<string, KeptDecision>;
 };
 
@@ -80,8 +64,6 @@ const inRecordOrder = (
     ),
   );
 
-// A kept run's current decisions on its current proposal; none while it
-// has no proposal.
 export async function decisionsOfRun(
   kept: RunProcess,
   run: KeptRun,
@@ -109,23 +91,12 @@ export type Asked = {
   values?: Record<string, number> | undefined;
 };
 
-// What a run is decided under, as a run procedure opens it.
 type Opened = {
   owner: DefinitionProcess;
   set: DefinitionSet;
   read: KeptRead;
 };
 
-/*
-  The event a decision is kept as, with what the person was shown, worked
-  out here rather than taken from the browser: the record's verdict and
-  checks as the proposal has them (as a person reviews it, asReviewed), or,
-  for a change, the checks on the values set now. Refused as the screens
-  refuse it: a record not in the proposal; an approval of a blocked record;
-  a change to values that are not whole numbers at or above each field's
-  least (valueProblems, the rule the write applies) or that a blocking
-  check stops.
-*/
 function eventOf(
   { owner, set, read }: Opened,
   evaluation: 'rules' | 'model',
@@ -155,7 +126,6 @@ function eventOf(
         verdict: null,
         checks: null,
       };
-    // An approval or a rejection is kept with how the proposal stood.
     case 'approve':
     case 'reject':
       if (asked.kind === 'approve' && record.verdict === 'blocked')
@@ -190,7 +160,6 @@ function eventOf(
         throw new Refused(
           `${asked.key} cannot be changed to these values: ${blocking(checked.checks)} fails.`,
         );
-      // Ordered as the process lists its fields, as the screen sends them.
       const ordered = Object.fromEntries(fields.map((id) => [id, values[id]!]));
       return {
         recordKey: asked.key,
@@ -203,13 +172,6 @@ function eventOf(
   }
 }
 
-/*
-  Records decisions on a kept run's current proposal, which the person names
-  by its time (`proposedAt`, the proposal's own `at`), as the write names
-  the one it was decided on: a decision made on an earlier one is refused in
-  the write's words. Every one is checked before any is kept, so several at
-  once (approving every ready record) are kept all or none.
-*/
 export async function decide(
   opened: Opened,
   kept: RunProcess,

@@ -10,19 +10,8 @@ import { DATA_TABS } from '@/lib/processes/brunch-orders/data';
 import { capturedTabs } from './captured.fixture';
 import { KEPT_ENGINE_SOURCES } from './engine-sources.fixture';
 
-/*
-  The engine names no process. Every word Brunch orders supplies -- its tabs,
-  column headers, record words, proposal fields, lookups, moments, and the
-  keys and names of its records -- is gathered from its declaration and its
-  captured read, and no engine source may hold one: not in code, strings or
-  comments. A word the engine also uses as its own is allowed only in the
-  phrases listed below, each with its reason.
-*/
-
 const DIRECTORY = 'lib/engine';
 
-// Engine sources: what a process plugs into, never its tests or fixtures; and
-// the engine's logic that keeps its files, which lives under server/.
 const sources = [
   ...readdirSync(DIRECTORY)
     .filter((name) => name.endsWith('.ts'))
@@ -31,7 +20,6 @@ const sources = [
   ...KEPT_ENGINE_SOURCES,
 ].map((name) => ({ name, text: readFileSync(name, 'utf8') }));
 
-// Everything the Brunch process supplies, as words a source could repeat.
 function brunchWords(): string[] {
   const { id, subject } = BRUNCH_ORDERS_DEFINITIONS;
   const { data } = subject;
@@ -66,7 +54,6 @@ function brunchWords(): string[] {
     subject.reader,
     ...subject.proposal.flatMap((f) => [f.id, f.label, f.unit]),
     ...headers,
-    // The records' keys and names, and the keys of the rows they look up.
     ...columnOf(first, data.records.key),
     ...columnOf(first, data.records.name),
     ...data.lookups.flatMap((l) => columnOf(l.tab, l.key)),
@@ -75,10 +62,6 @@ function brunchWords(): string[] {
     .filter((word) => word.length > 1);
 }
 
-/*
-  Phrases where a Brunch word is the engine's own, or plain English, and not
-  the process speaking. Kept short: each one is a place the test is blind.
-*/
 const ALLOWED: { phrase: RegExp; why: string }[] = [
   {
     phrase: /\bunit\b/gi,
@@ -99,7 +82,6 @@ const ALLOWED: { phrase: RegExp; why: string }[] = [
 
 const escaped = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Each place a source says one of these words, allowed phrases aside.
 function leaksIn(text: string, words: string[]) {
   const bare = ALLOWED.reduce(
     (rest, { phrase }) => rest.replace(phrase, (m) => ' '.repeat(m.length)),
@@ -118,7 +100,6 @@ describe('the engine’s sources', () => {
   const words = brunchWords();
 
   it('gathers the Brunch words from its declaration and data', () => {
-    // A guard on the guard: if this list came out empty, nothing is checked.
     expect(words).toEqual(
       expect.arrayContaining([
         'sku',
@@ -151,19 +132,10 @@ describe('the engine’s sources', () => {
   );
 });
 
-/*
-  Nor does the engine assume its source is a sheet: no string or template a
-  person or a model could read says tab, sheet or spreadsheet, or holds a
-  cell address in A1 notation. What a source calls its parts and how it
-  addresses a value come from its kind (`sourceOf`). Comments are not read,
-  so the historical field names can be explained where they are declared.
-*/
 const SHEET_WORDS = /\b(tabs?|sheets?|spreadsheets?)\b/i;
 const A1 =
   /(?<![\w-])[A-Z]{1,3}[1-9]\d*(?::[A-Z]{1,3}[1-9]\d*)?(?![\w-])|![A-Z]{1,3}[1-9]/;
 
-// Strings that say one of these words and are never read by a person or a
-// model. Kept short: each one is a place the test is blind.
 const SHEET_ALLOWED: { text: RegExp; why: string }[] = [
   {
     text: /^@\/lib\/sheets\//,
@@ -179,7 +151,6 @@ const SHEET_ALLOWED: { text: RegExp; why: string }[] = [
   },
 ];
 
-// Every string and piece of template text in a source, with its line.
 function stringsIn(name: string, text: string) {
   const file = ts.createSourceFile(name, text, ts.ScriptTarget.Latest, true);
   const found: { line: number; text: string }[] = [];

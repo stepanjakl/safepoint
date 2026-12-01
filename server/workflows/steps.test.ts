@@ -34,13 +34,6 @@ import * as proposal from './proposal-work';
 import { holdStandIns } from './stand-ins';
 import type { DraftFind, Found, ProposalRun } from './types';
 
-/*
-  A job's steps, each done twice, as a retry or a server that stopped part
-  way through one does them: the second time asks no model and keeps
-  nothing different. The models of the second go are ones that refuse to be
-  asked.
-*/
-
 const { database: db } = inScratchStorage();
 
 const refusing = () => {
@@ -54,7 +47,6 @@ const begin: DraftProgress = {
   writing: null,
 };
 
-// A job claimed as a start claims it, with its claim's models.
 async function claimed(job: DraftFind['job'], initial: DraftProgress = begin) {
   const claim = await claimJob(
     { ...job, schema: draftProgressSchema, interrupted: 'Stopped.' },
@@ -152,7 +144,6 @@ describe('a draft’s steps, done twice', () => {
       done: { id: string; name: string }[];
     };
     await draft.write(run, done[0]!, { index: 0, of: 1 }, null);
-    // What a rewrite records when it starts, then its step twice.
     const before = await draft.writtenNow(owner, TEXT, 'two_weekends');
     expect(await draft.write(run, done[0]!, null, before)).toEqual({
       done: null,

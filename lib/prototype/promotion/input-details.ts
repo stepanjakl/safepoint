@@ -17,32 +17,16 @@ import {
   type PromotionPack,
 } from './system-links';
 
-/*
-  What an input actually gave this run: the records its JSON file holds, with
-  the facts a reviewer checks pulled out and the review items that cited each
-  one. Built on the server from the same replay the review reads, so the
-  detail can never disagree with the evidence the review cites.
-
-  One detail per file. The files are analysed extracts, treated as the run's
-  source of truth and produced outside Safepoint; the source labels their
-  records carry are kept as provenance, so a file whose records name two
-  sources is still one input.
-*/
-
 export type InputField = { label: string; value: string };
 
 export type InputRecordDetail = {
   evidenceId: string;
   title: string;
-  // The SKU or SKUs the record is about; null for a record about the whole run.
   subject: string | null;
   unavailableReason: string | null;
   fields: InputField[];
-  // Free text from the file. Notes are untrusted evidence: shown, never
-  // treated as instruction.
   text: string | null;
   untrusted: boolean;
-  // The record exactly as the file holds it.
   raw: string;
   citedBy: { sku: Sku; label: string }[];
 };
@@ -53,9 +37,7 @@ export type InputDetail = {
   icon: IconKey;
   file: string;
   observedAtLabel: string;
-  // For an input whose currency is a version rather than an observation time.
   version: string | null;
-  // The source labels the file's records carry, as provenance.
   sources: string[];
   records: InputRecordDetail[];
   unavailableCount: number;
@@ -102,8 +84,6 @@ function presented(
   };
 }
 
-// One presenter per file. Each says which facts of a record are worth reading
-// at a glance; the raw record stays one disclosure away for everything else.
 const PRESENTERS: {
   [K in PackKey]: (record: PackRecord<K>, name: Name) => Presented;
 } = {
@@ -245,7 +225,6 @@ function recordsOf<K extends PackKey>(
     EvidenceMeta)[];
 }
 
-// Which review items, and which readiness checks, cited each evidence record.
 function citations(replay: ReviewedReplay) {
   const skus = new Map<string, Set<Sku>>();
   const checks = new Map<string, Set<string>>();
@@ -299,7 +278,6 @@ export function presentPromotionInputDetails(
       const shown = present(record, name);
       const skus = [...(cited.skus.get(record.evidenceId) ?? [])].sort();
       sources.add(record.sourceLabel);
-      // An input is only as current as its oldest record.
       if (oldest === null || record.observedAt < oldest) {
         oldest = record.observedAt;
       }

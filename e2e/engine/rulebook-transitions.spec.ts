@@ -37,7 +37,6 @@ test('returning to Rules retains its known empty state while refreshing', async 
   await expect(
     page.getByText('Nothing is accepted yet.', { exact: true }),
   ).toBeVisible();
-  // Each tab once shown is kept, hidden: the one on screen is the visible one.
   await expect(
     page.locator('.process-sheet-swap').filter({ visible: true }),
   ).toHaveCSS('opacity', '1');
@@ -157,7 +156,6 @@ test('changed instructions never show the previous version’s retained rules', 
     if (changed) await refreshed;
     return { data: changed ? noRules() : rulebook };
   });
-  // The publish is served, as the server would answer it: the next label.
   await mockProcedure(page, 'instructions.publish', () => ({
     data: {
       version: listedInstructions(brunchOrdersProcess, [
@@ -171,7 +169,6 @@ test('changed instructions never show the previous version’s retained rules', 
   const list = page.getByRole('list', { name: 'Accepted rules' });
   await expect(list.locator('> li')).toHaveCount(accepted.definitions.length);
 
-  // Write and publish the next version from the Instructions tab.
   await page
     .getByRole('button', { name: /^Instructions/ })
     .first()

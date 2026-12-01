@@ -7,13 +7,6 @@ import { TooltipArrowShape } from '@/components/ui/tooltip';
 
 import { Pair, Swatch } from '../measure';
 
-/*
-  The colour system as the page paints it. Every swatch and
-  every ratio is read live, so switching theme or neutral family in the design
-  pane updates the page in place. Step numbers come from the generated colour
-  report, which `pnpm check:colours` keeps in step with the stylesheets.
-*/
-
 type Role = { cssVariable: string; light: number; dark: number };
 const roles = report.roles as Record<string, Role>;
 const stepsOf = (variable: string) => {
@@ -56,9 +49,6 @@ const STATES = [
 ] as const;
 const STATE_STEPS = [1, 3, 4, 5, 6, 7, 9, 10, 11, 12] as const;
 
-/* Each structural edge on the face it is drawn over. */
-/* Sheens are one ramp step above their face by design -- present, not
-   prominent -- so they are held to a step's worth, not to a divider's floor. */
 const SHEENS = [
   ['--sp-raised-edge', '--sp-surface-primary', 'Pane sheen and dividers'],
   ['--sp-floating-edge', '--sp-surface-floating', 'Floating sheen'],
@@ -76,9 +66,6 @@ const EDGES = [
   ['--sp-field-edge-active', '--sp-field-face', 'Field edge, focused'],
 ] as const;
 
-/* Dark-theme steps for the tooltip, compared side by side: face, edge,
-   highlight. Light keeps the shipped roles. Slate faces lighter than any
-   panel, the edge lighter than the face and the highlight darker. */
 const TOOLTIP_CANDIDATES: readonly (readonly [
   number,
   number,
@@ -112,9 +99,6 @@ const TOOLTIP_CANDIDATES: readonly (readonly [
   [750, 650, 850, 'Mid edge, deeper sheen'],
 ];
 
-/* Above 800 the shipped dark ink (100 / 325) holds. Lighter faces lighten the
-   ink, since it loses contrast and hierarchy otherwise; so do the deep ones,
-   where a brighter label sharpens the contrast. */
 const TOOLTIP_INK: Record<number, readonly [ink: number, muted: number]> = {
   750: [50, 300],
   725: [25, 275],
@@ -126,7 +110,6 @@ const TOOLTIP_INK: Record<number, readonly [ink: number, muted: number]> = {
   950: [25, 275],
 };
 
-/* Grouped by face, lightest first; within a face, by edge then sheen. */
 const TOOLTIP_GROUPS = Object.entries(
   Object.groupBy(
     [...TOOLTIP_CANDIDATES].sort(
@@ -204,7 +187,6 @@ function OnGround({
   );
 }
 
-/* A popover as the app builds one, on the surface the variant names. */
 function PopoverSample({ surface }: { surface: 'floating' | 'popover' }) {
   return (
     <div
@@ -225,8 +207,6 @@ function PopoverSample({ surface }: { surface: 'floating' | 'popover' }) {
   );
 }
 
-/* The tooltip faces to review beside a popover: dark-theme steps as
-   face / edge / highlight. Light is the shipped slate in every row. */
 const PAIRINGS: readonly {
   name: string;
   note: string;
@@ -261,8 +241,6 @@ const PAIRINGS: readonly {
 
 const RAMP = Array.from({ length: 41 }, (_, index) => index * 25);
 
-/* A recess cut into each surface, built as the app builds them: the recess
-   takes its steps from the ground-* its surface hands down. */
 function RecessStack({
   label,
   on,
@@ -295,8 +273,6 @@ function RecessStack({
   );
 }
 
-/* The surface-following roles as they paint inside each surface: every
-   value here comes from the ground-* utility the surface applies. */
 type Ground = 'canvas' | 'pane' | 'floating' | 'recess';
 
 function FollowingSamples() {

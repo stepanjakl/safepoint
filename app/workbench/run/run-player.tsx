@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-// Deep import, as in thread-step.tsx: the barrel is the whole library.
 import CircleCheckFilled from 'blode-icons-react/icons/circle-check-filled';
 
 import {
@@ -22,14 +21,11 @@ const LOOKS: { look: ThreadLook; label: string }[] = [
   { look: 'proposed', label: 'Proposed' },
 ];
 
-// The two thread looks side by side in time rather than in space: one switch
-// for the player and every stage below it, so a stage is compared with itself.
 export function RunWorkbench({
   draft,
   brunch,
 }: {
   draft: { set: DefinitionSet; names: Record<string, string> };
-  // A Brunch orders run with no rulebook, at every stage (brunch-direct.ts).
   brunch: { mainLine: ScriptedStage[]; branches: ScriptedStage[] };
 }) {
   const [look, setLook] = useState<ThreadLook>('proposed');
@@ -120,19 +116,12 @@ const PHASE_LABELS: Record<MarkPhase, string> = {
   done: 'Done',
 };
 
-// How long each resting phase holds when it plays itself; the moving phases
-// end on their own animations, so these never need to match the stylesheet.
 const HOLD_MS: Partial<Record<MarkPhase, number>> = {
   idle: 900,
   running: 5100,
   done: 1400,
 };
 
-/*
-  The running mark's arrival and departure, one mark at the rail's size and
-  one magnified, so the motion can be judged before it goes into the thread.
-  Slow motion slows every animation in the figure and the holds with them.
-*/
 function MarkLifecycle() {
   const [phase, setPhase] = useState<MarkPhase>('idle');
   const [auto, setAuto] = useState(true);

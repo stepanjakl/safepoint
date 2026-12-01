@@ -3,13 +3,6 @@ import type { AdapterMode } from '@/lib/shell/system-links';
 import type { GlyphName } from '@/components/ui/glyph';
 import type { Tone } from '@/components/ui/status-label';
 
-/*
-  Shape and tone for every state the interface shows. Shape is primary so
-  meaning survives without colour; the same pairs are used in the run rows and
-  the thread.
-*/
-
-// What a run counts: a line held, one needing a decision, one put aside.
 export const outcomeMarker: Record<
   'needs_attention' | 'held' | 'excluded',
   { glyph: GlyphName; tone: Tone }
@@ -19,10 +12,6 @@ export const outcomeMarker: Record<
   excluded: { glyph: 'dash', tone: 'unavailable' },
 };
 
-// A thread step's own outcome. `attention` and `held` share the triangle and
-// the square with the row states above on purpose: the marks mean the same
-// thing one level up, and a step that needs a person is the same news whether
-// it is a step or a line.
 export const stepMarker: Record<StepStatus, { glyph: GlyphName; tone: Tone }> =
   {
     complete: { glyph: 'check', tone: 'verified' },
@@ -32,12 +21,6 @@ export const stepMarker: Record<StepStatus, { glyph: GlyphName; tone: Tone }> =
     pending: { glyph: 'minus', tone: 'unavailable' },
   };
 
-/*
-  A run's state, as a tone only. The shape is not here: a run is a lifecycle
-  rather than an outcome, and it is drawn by `RunStatusIcon` as one circle
-  whose interior changes through the stages. See that file for why the two
-  vocabularies are kept apart.
-*/
 export const runTone: Record<RunStatus, Tone> = {
   queued: 'unavailable',
   running: 'advisory',
@@ -57,13 +40,6 @@ export const modeMarker: Record<AdapterMode, { glyph: GlyphName; tone: Tone }> =
     preview_only: { glyph: 'dotted', tone: 'preview' },
   };
 
-/*
-  The same tones as colours rather than classes, for the places a tone is the
-  payload of a custom property instead of the colour of text -- a row that
-  publishes its state to a rail and a pill, say. Named one by one rather than
-  built from the tone string, so a tone that gains a token or loses one fails
-  at the type level instead of resolving to nothing at paint time.
-*/
 export const toneVar: Record<Tone, string> = {
   neutral: 'var(--sp-rule-strong)',
   advisory: 'var(--sp-state-advisory)',

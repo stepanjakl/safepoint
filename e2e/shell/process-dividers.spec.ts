@@ -23,10 +23,6 @@ async function dividerPaint(
   );
 }
 
-// The header's rule is the top edge of the sheet under it, solid outside:
-// the soft row first, then the ring at the hairline's whole depth. 0.75px is
-// 0.5px solid and a half-strength row to 1px; 1px is all solid. Narrow, where
-// no sheet frame lies under it, it is drawn as these two shadows.
 function headerRule(mode: string) {
   const [soft, depth] =
     mode === 'retina' ? ['-0.5px', '-1px'] : ['0px', '-1px'];
@@ -48,14 +44,9 @@ for (const mode of ['default', 'retina'] as const) {
     const header = page.locator('.process-header');
     const runs = page.locator('.process-runs');
     const runHead = runs.locator('.sheet-head').first();
-    // Beside the sheet the rule is drawn as bands; its pixels, and the column
-    // dividers meeting it, are read below.
     await expect
       .poll(() => dividerPaint(header, 'bottom'))
       .toMatchObject({ border: '0px' });
-    // A section head's rule is drawn as the header's, as bands (solid
-    // outside, then the soft row short of the ring's); surface-edges.spec.ts
-    // reads its pixels where it meets the side and each divider.
     await expect
       .poll(() => dividerPaint(runHead, 'bottom'))
       .toMatchObject({ border: '0px' });
@@ -68,8 +59,6 @@ for (const mode of ['default', 'retina'] as const) {
         ),
       )
       .toMatch(new RegExp(`^100% ${ruleSolid}, .+ ${ruleSoft}$`));
-    // The divider likewise, across: its solid column from the left, then the
-    // soft column, mixed with the sheet's sheen, from the right.
     const [solid, soft] =
       mode === 'retina' ? ['0.5px', '-0.5px'] : ['1px', '0px'];
     await expect
@@ -135,7 +124,6 @@ for (const mode of ['default', 'retina']) {
         await page.getByRole('button', { name: tab }).click();
         const grid = page.locator(column);
         await expect(grid).toBeVisible();
-        // The divider is the right edge of the grid's first track.
         const { x, bottom } = await grid.evaluate((element) => {
           const box = element.getBoundingClientRect();
           const style = getComputedStyle(element);
@@ -150,8 +138,6 @@ for (const mode of ['default', 'retina']) {
         });
         await expect
           .poll(async () => {
-            // From the rule's top row down past the header; the divider's
-            // ring is its last device pixel, the rule's ring its first row.
             const image = await page.screenshot({
               clip: {
                 x: Math.floor(x) - 30,
@@ -180,7 +166,6 @@ for (const mode of ['default', 'retina']) {
                     (row * bitmap.width + column) * 4 + 3,
                   );
                 const ring = at(0, 0);
-                // The divider's solid column is its outer, left device pixel.
                 const column = Math.round(dividerX * 2) - 2;
                 let worst = 0;
                 for (let row = 0; row < bitmap.height; row++) {
@@ -232,11 +217,9 @@ for (const mode of ['default', 'retina']) {
       const tangent = right - radius;
       const clipX = Math.floor(tangent) - 1;
       const paneRight = Math.floor(right);
-      // The floor and curve meet in the last two CSS pixels above the notch bottom.
       const image = await page.screenshot({
         clip: {
           x: clipX,
-          // From the floor itself, which can sit on a half pixel at 2x.
           y: bottom - 2,
           width: paneRight + 3 - clipX,
           height: 4,
@@ -286,7 +269,6 @@ for (const mode of ['default', 'retina']) {
               }
             }
           }
-          // The inside of the arc crosses this row one CSS pixel below the floor.
           const innerRow = 3 * devicePixelRatio * bitmap.width * 4;
           let highlightStep = 0;
           for (
@@ -311,7 +293,6 @@ for (const mode of ['default', 'retina']) {
           canvasX: paneRight - 5 - clipX,
         },
       );
-      // Blink can round an otherwise identical canvas colour by one channel level.
       expect(differences.streak).toBeLessThanOrEqual(2);
       expect(differences.join).toBeLessThanOrEqual(6);
       expect(differences.highlightStep).toBeLessThanOrEqual(6);

@@ -8,15 +8,7 @@ import type {
   Proposal,
 } from './types';
 
-// The acknowledgement a write needs where its data changed since the read
-// (apply.ts): one id, so the controls can word it apart from a check.
 export const CHANGED_SINCE_READ = 'changed-since-read';
-
-/*
-  Working out the block of cells a set of decided writes touches on a tab's
-  grid, with no model or storage dependency, so both the engine's write
-  preparation (apply.ts) and client-side previews or mock runs can compute it.
-*/
 
 const sourceOf = (data: DefinitionProcess['subject']['data']) =>
   sourceTermsOf(data.source);
@@ -29,8 +21,6 @@ export type DecisionMade = {
 
 export type Block = { range: string; before: unknown[][]; after: unknown[][] };
 
-// The latest write to a process's output, of any run, as a page summarises
-// it; null when nothing has been written.
 export type LastWrite = Pick<
   Application,
   'at' | 'tab' | 'status' | 'undoneAt'
@@ -45,16 +35,10 @@ const cellValue = (raw: unknown): CellChange['before'] =>
     ? null
     : (raw as CellChange['before']);
 
-/*
-  The block a set of writes touches on a tab's grid: its header when the tab is
-  empty, a column for any field it has no column for, and a row for any key it
-  has no row for.
-*/
 export function blockFor(
   grid: unknown[][],
   owner: DefinitionProcess,
   writes: { key: string; values: Record<string, number> }[],
-  // The header a field is written under, where it is not the field's id.
   headers: Record<string, string> = {},
 ): { block: Block | null; changes: CellChange[]; problems: string[] } {
   const { output } = owner.subject.data;
@@ -113,7 +97,6 @@ export function blockFor(
         cell: address.value({
           resource: output.tab,
           column: { index: column, header: headers[field] ?? field },
-          // Listed more than once, the key does not name the row alone.
           row: { index: row, key: found.length > 1 ? undefined : key },
         }),
         before: cellValue(cellAt(grid, row, column)),
@@ -153,8 +136,6 @@ export function blockFor(
   };
 }
 
-// A block's cells as a tab holds them now, read at the block's own place;
-// null where its address is not one this source gives.
 export function cellsOfBlock(
   grid: unknown[][],
   block: Block,
@@ -172,7 +153,6 @@ export const sameBlock = (a: unknown[][], b: unknown[][] | null) =>
   b !== null &&
   a.every((row, r) => row.every((cell, c) => sameCell(cell, b[r]?.[c])));
 
-// What the decisions write: nothing for a rejection or a record left as it is.
 export function writesOf(
   proposal: Proposal,
   decisions: Record<string, DecisionMade>,

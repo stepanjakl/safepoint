@@ -43,12 +43,6 @@ import type {
   ThreadLook,
 } from '@/components/app-shell/thread/thread-step';
 
-/*
-  The promotion's thread at one stage. The steps come from the lifecycle; the
-  box for each comes from here, and how they move from thread-arrivals.tsx, so
-  the home page and the workbench draw the same run the same way and differ
-  only in which stage they ask for.
-*/
 export function RunThread({
   stage,
   facts,
@@ -73,25 +67,20 @@ export function RunThread({
   requestLabel: string;
   initialItemId?: string;
   trigger?: RunTrigger;
-  // The instructions the run ran under, named on its request.
   instructionsVersion?: string;
   look?: ThreadLook;
 }) {
   const progress = stageProgress(stage, facts);
   const review = reviewAt(stage, plan);
-  // Ids do not depend on counts, so the arrivals can be worked out first.
   const arrivals = useThreadArrivals(
     stage,
     stepsAt(stage, facts, requestLabel, trigger).map((step) => step.id),
     look,
   );
-  // Watched live, a running step's count ticks up once the step has
-  // arrived, rather than standing at the stage's figure from the start.
   const sourcesRead = useCountUp(
     progress.sourcesRead,
     countingFor(arrivals, stage === 'reading', 'sources'),
   );
-  // Slower: the bar fills beside it, and it is the step a demo pauses on.
   const evaluated = useCountUp(
     progress.evaluated,
     countingFor(arrivals, stage === 'evaluating', 'evaluation'),
@@ -102,12 +91,6 @@ export function RunThread({
     evaluated,
   });
 
-  /*
-    A flag goes to what it names: the line policy overruled, the change a
-    commit withheld, the input that was not current. Opening the review is a
-    request the card's host answers; opening an input is the sheet's, and
-    where there is no sheet -- the workbench -- that flag stays a label.
-  */
   const sheet = useContext(ProcessSheetActions);
   const [reviewRequest, setReviewRequest] = useState<ReviewOpenRequest | null>(
     null,
@@ -146,11 +129,6 @@ export function RunThread({
       : undefined,
   };
 
-  /*
-    The instructions the run ran under, on its request: the one fact the rail
-    beside it does not carry per run. It says so when they have since moved
-    on, and opens that version's change log where there is a sheet to.
-  */
   const now = sheet?.currentVersion;
   const reference: StepReference | undefined = instructionsVersion
     ? {
@@ -219,5 +197,4 @@ export function RunThread({
   );
 }
 
-// The evaluation's count is slower: the bar fills beside it.
 const EVALUATE_SPAN_MS = 4500;

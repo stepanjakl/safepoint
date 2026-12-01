@@ -10,16 +10,6 @@ import {
   surfaceFaults,
 } from '../support/edge-pixels';
 
-/*
-  Every line in the app meets the edge of the surface it lies on without
-  crossing it or stopping short (e2e/support/edge-pixels.ts has the three
-  rules). Read on the app's pane in every tab and both themes, and on
-  cards with their own section rules. Inside the pane, every column divider
-  meets the header's rule and each section head's rule as one line
-  (crossingFaults). e2e/shell/edge-junctions.spec.ts holds
-  the pane's notch and dividers on a specimen; this holds the app itself.
-*/
-
 test.use({
   deviceScaleFactor: 2,
   launchOptions: { args: ['--force-device-scale-factor=2'] },
@@ -34,11 +24,9 @@ async function open(page: Page, path: string, theme: string) {
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
   await expect(page.locator('html')).toHaveAttribute('data-edges', 'retina');
   await page.evaluate(() => document.fonts.ready);
-  // The development toolbar sits over the bottom of the viewport.
   await page.addStyleTag({
     content: '.sp-devctl { display: none !important; }',
   });
-  // Off every row, so none is lit by the pointer.
   await page.mouse.move(0, 0);
 }
 
@@ -54,7 +42,6 @@ for (const theme of ['light', 'dark'] as const) {
       await button.first().click();
       await page.mouse.move(0, 0);
       await expect(button.first()).toHaveAttribute('aria-current', 'true');
-      // The pane's own edges, below the header and its notch's turn.
       const { top, header, turn, radius } = await pane.evaluate((element) => {
         const box = element.getBoundingClientRect();
         const head = element
@@ -78,17 +65,12 @@ for (const theme of ['light', 'dark'] as const) {
       const clear = Math.ceil(radius * 2) + 6;
       const faults = Object.fromEntries(
         Object.entries({
-          // From the header's rule down: where it meets the side is a
-          // junction like any other.
           left: edgeFaults(
             sides.left,
             y(header) - 2,
             sides.length.down - clear,
           ),
           right: edgeFaults(sides.right, y(turn), sides.length.down - clear),
-          // The sheet scrolls under the foot: what runs out of view there
-          // may stop at the soft row. Its dividers' joins are held by
-          // edge-junctions.spec.ts and process-dividers.spec.ts.
           bottom: edgeFaults(sides.bottom, clear, sides.length.across - clear, {
             content: true,
           }),
@@ -101,7 +83,6 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-// The sheets with a column divider, and the grid whose first track it ends.
 const DIVIDED = [
   { tab: /^Runs$/, grid: '.process-runs' },
   { tab: /^Instructions:/, grid: '.process-panels[data-tab="instructions"]' },
@@ -118,8 +99,6 @@ for (const theme of ['light', 'dark'] as const) {
       await page.mouse.move(0, 0);
       const sheet = page.locator(grid);
       await expect(sheet).toBeVisible();
-      // The divider, the header's rule, and every head beside the divider
-      // with the sides it lies on.
       const { x, crossings } = await sheet.evaluate((element) => {
         const box = element.getBoundingClientRect();
         const style = getComputedStyle(element);
@@ -156,7 +135,6 @@ for (const theme of ['light', 'dark'] as const) {
             lit: [],
           };
           crossing.sides.push(side);
-          // The row under the head lit: the rule's soft row is its fill.
           if (
             head.nextElementSibling?.matches(
               '.sheet-list:has(> li:first-child > .sheet-row:is([data-current], :hover, :focus-visible, :focus-within))',
@@ -176,8 +154,6 @@ for (const theme of ['light', 'dark'] as const) {
           height: 16,
         };
         const image = await regionPixels(page, clip);
-        // The divider's solid column is its outer, left device pixel; the
-        // rule's solid row the first of its two.
         const found = crossingFaults(
           image,
           Math.round((x - clip.x) * 2) - 2,
@@ -192,10 +168,6 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-// A lit row's fill reaches the solid row of every line it meets: the pane's
-// ring beside it, and above the first row the head's rule, with no soft row
-// between: the pixel at depth 1 beside the row, and the head's soft row above
-// it, are the fill.
 for (const theme of ['light', 'dark'] as const) {
   test(`a lit row's fill meets the solid rows round it, ${theme}`, async ({
     page,
@@ -209,7 +181,6 @@ for (const theme of ['light', 'dark'] as const) {
     const row = page.locator('.process-panel-list .sheet-row[data-current]');
     await expect(row).toBeVisible();
     const head = page.locator('.process-panel-list > .sheet-head');
-    // The first row is the lit one, under the head.
     await expect(
       page.locator(
         '.process-panel-list .sheet-list > li:first-child > .sheet-row',
@@ -229,7 +200,6 @@ for (const theme of ['light', 'dark'] as const) {
     if (Math.abs(soft! - fill!) > SAME)
       faults.push(`beside the row: ${ring}/${soft}/${fill}`);
     for (const x of [top.x + 40, top.x + top.width - 6]) {
-      // The rule's solid row, its soft row, and the row's fill below.
       const rule = await regionPixels(page, {
         x,
         y: top.y + top.height - 1,
@@ -246,9 +216,6 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-// Below 52rem the list is a strip across the top: a lit item's fill meets the
-// head rule's solid row above it and the strip rule's below, with no soft row
-// between (.sheet-strip, runs-list.css).
 for (const theme of ['light', 'dark'] as const) {
   test(`a lit strip item's fill meets the solid rows round it, ${theme}`, async ({
     page,
@@ -274,9 +241,6 @@ for (const theme of ['light', 'dark'] as const) {
         foot: element.getBoundingClientRect().bottom,
       };
     });
-    // Two CSS px either side of each rule, so four device rows of each: the
-    // head's solid and soft rows are rows 2 and 3, the fill from row 4; over
-    // the strip's foot the fill runs to row 1, then the soft and solid rows.
     const column = async (y: number) =>
       regionPixels(page, { x: Math.floor(x), y: y - 2, width: 1, height: 4 });
     const above = await column(head);

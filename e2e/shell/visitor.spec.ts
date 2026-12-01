@@ -1,11 +1,5 @@
 import { expect, test } from '@playwright/test';
 
-/*
-  Every visitor is given a name and an orb before they have said who they are,
-  kept in a signed cookie: a fresh browser shows one in the account row, a
-  reload keeps it, and another fresh browser is given its own.
-*/
-
 const COOKIE = 'safepoint-visitor';
 
 const accountName = (page: import('@playwright/test').Page) =>

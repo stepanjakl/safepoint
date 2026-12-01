@@ -1,11 +1,3 @@
-/* ── Edge scroll ────────────────────────────────────────────────────────────
-   The fades of a horizontal scroller (edge-scroll.tsx): each side fades out
-   while there is more to show beyond it. The hook reads --edge-fade as the
-   width of the zone that scrolls on hover, so the two are one number.
-   ────────────────────────────────────────────────────────────────────────── */
-
-/* Registered so the hook reads a length, not the token's text, and so each
-   side's fade can ease in and out. */
 @property --edge-fade {
   syntax: '<length>';
   inherits: true;
@@ -30,8 +22,6 @@
     transition:
       --edge-fade-start var(--duration-state) ease-out,
       --edge-fade-end var(--duration-state) ease-out;
-    /* Safari < 26 misreads rem while an @property transitions
-       (STYLING-SYSTEM.md → Motion). */
     @supports not (anchor-name: --a) {
       transition: none;
     }
@@ -39,8 +29,6 @@
   .edge-scroll::-webkit-scrollbar {
     display: none;
   }
-  /* Masked only while it can scroll: a mask clips to the border box, and
-     would cut a focus ring or a bleed short when there is nothing to fade. */
   .edge-scroll[data-edge-scrollable] {
     mask-image: linear-gradient(
       to right,

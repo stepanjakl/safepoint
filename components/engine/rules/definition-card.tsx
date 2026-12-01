@@ -47,9 +47,6 @@ export function statusOf(item: Definition): { tone: Tone; label: string } {
   return { tone: 'decision', label: 'Waiting for you' };
 }
 
-// A status's tone as its severity rank, for the dots that follow it.
-
-// What failing a check does to a proposal, as the model read it.
 export const CONSEQUENCE: Record<
   'block' | 'decide',
   { tone: Tone; label: string }
@@ -58,8 +55,6 @@ export const CONSEQUENCE: Record<
   decide: { tone: 'decision', label: 'A person decides' },
 };
 
-// The two kinds of definition, said the same for any process: a calculation
-// gives a number, a check holds or fails on a proposal.
 const KINDS = [
   {
     result: 'number',
@@ -79,8 +74,6 @@ const kindOf = (item: Definition) =>
 
 export const words = (value: string) => value.replace(/\s+/g, ' ').trim();
 
-// What waits on a person is drawn as a card: a floating face that stands off
-// the step around it.
 export const ASKS = 'control-face surface-floating rounded-shell';
 
 export function AcceptDecision({
@@ -114,12 +107,8 @@ export function AcceptDecision({
   );
 }
 
-// What the app shows of a check written as a shape: the sentence code wrote
-// from it, and from each version where writes disagreed.
 export type Sentences = { own: string | null; versions: (string | null)[] };
 
-// How finding read a check, in the process's words for its records: said of
-// the reading, and of the other one a person may say instead.
 const appliesToWords = ({
   record,
 }: DefinitionSubject): Record<
@@ -140,7 +129,6 @@ const appliesToWords = ({
   },
 });
 
-// What a definition is and what failing it does, as pills.
 function DefinitionPills({ item }: { item: Definition }) {
   const kind = kindOf(item);
   return (
@@ -160,8 +148,6 @@ function DefinitionPills({ item }: { item: Definition }) {
   );
 }
 
-// The definition itself, read two ways: in words as the model reads it, and
-// exactly, as the app runs it.
 function DefinitionReading({
   subject,
   item,
@@ -178,9 +164,7 @@ function DefinitionReading({
   names: Record<string, string>;
   reads: Definition[];
   headingId: string;
-  // A check written as a shape: what it checks, written by the app.
   sentence?: string | null;
-  // Drawn where the formula goes until there is one.
   awaitedFormula?: ReactNode;
 }) {
   const appliesTo = useMemo(() => appliesToWords(subject), [subject]);
@@ -277,36 +261,23 @@ export function DefinitionCard({
   awaitedFormula,
   awaitedExamples,
 }: {
-  // What the process's records and proposal are called and read as.
   subject: DefinitionSubject;
   item: Definition;
-  // The item is the instructions' own words, not the model's restatement.
   quoted: boolean;
   names: Record<string, string>;
-  // The app's own working of each example, in the examples' order.
   working: string[][];
-  // The check's sentence, and each version's, where it is written as a shape.
   sentences?: Sentences;
-  // The definitions its formula reads.
   reads: Definition[];
   busy: boolean;
   canWrite: boolean;
   onWrite: () => void;
   onDecide: (decision: 'accept' | 'deny', note?: string) => void;
-  // A button for what code finds of this rule.
   debug?: ReactNode;
-  // Takes one of the versions, where writes disagreed.
   onChoose?: (index: number) => void;
-  // Asks which version the instructions support, for the assistant to show.
   onAdvise?: () => Promise<Advice>;
-  // Leads to the data profile, where an unanswered blank is answered.
   onShowProfile?: () => void;
-  // Says how the rule is really meant, where finding read it the other way.
   onSetAppliesTo?: (value: AppliesTo) => void;
-  // The rest are only passed by /workbench/draft-progress, which compares what
-  // a card could show while a draft runs: its pill, in place of its status...
   chip?: ReactNode;
-  // ...a line under its title, and what stands in for what is still to come.
   activity?: ReactNode;
   awaitedFormula?: ReactNode;
   awaitedExamples?: ReactNode;
@@ -320,18 +291,12 @@ export function DefinitionCard({
   const [denying, setDenying] = useState(false);
   const [note, setNote] = useState('');
   const noteId = useId();
-  // Focus follows the swap: into the note when it opens, back to Deny when it
-  // closes, so it is never left on a control that has gone.
   const denyButton = useRef<HTMLButtonElement>(null);
   const close = () => {
     setDenying(false);
-    // Deny is drawn again on the next render; focus it once it is there.
     requestAnimationFrame(() => denyButton.current?.focus());
   };
   const open = !item.approvedAt;
-  // The shape written disagrees with how finding read the rule: a person can
-  // say which is right. The control goes once the reading is changed, so focus
-  // is handed to Write again, the next step.
   const mismatch = Boolean(
     item.appliesTo && item.formula && item.problem?.includes(SCOPE_MISMATCH),
   );

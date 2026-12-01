@@ -1,9 +1,5 @@
 import { AssistantButtonOptions } from './assistant-button';
 
-/*
-  Ways for the assistant's notch button to say the panel is
-  open, once the panel no longer has a heading and close button of its own.
-*/
 export default function AssistantButtonWorkbenchPage() {
   return (
     <main

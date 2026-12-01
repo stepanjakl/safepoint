@@ -48,7 +48,6 @@ describe('interpretCell', () => {
 
   it('reads dates and date-times in the time zone, across a clock change', () => {
     const london = { kind: 'date', timeZone: 'Europe/London' } as const;
-    // 15 Oct 2026 is summer time: midnight in London is 23:00 UTC the day before.
     expect(interpretCell(46310, london, true)).toMatchObject({
       value: Date.parse('2026-10-14T23:00:00Z'),
       display: '2026-10-15',
@@ -60,7 +59,6 @@ describe('interpretCell', () => {
       /without a time/,
     );
     const at = { kind: 'datetime', timeZone: 'Europe/London' } as const;
-    // 29 Mar 2026, 08:45: the morning the clocks went forward.
     expect(interpretCell(46110 + 0.3645833333333333, at, true)).toMatchObject({
       value: Date.parse('2026-03-29T07:45:00Z'),
       display: '2026-03-29 08:45',
@@ -75,7 +73,6 @@ describe('interpretCell', () => {
       value: 450,
       display: '07:30',
     });
-    // Sheets returns 08:45 with floating-point noise.
     expect(
       interpretCell(0.3645833333333333, { kind: 'time_of_day' }, true).display,
     ).toBe('08:45');
@@ -89,7 +86,6 @@ describe('interpretCell', () => {
     expect(interpretCell('Yes', yesNo, true).value).toBe(true);
     expect(interpretCell('no', yesNo, true).value).toBe(false);
     expect(interpretCell('TRUE', yesNo, true).value).toBe(true);
-    // A ticked checkbox in Sheets reads as a boolean, not as text.
     expect(interpretCell(true, yesNo, true)).toMatchObject({
       value: true,
       display: 'yes',

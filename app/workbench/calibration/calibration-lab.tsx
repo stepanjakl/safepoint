@@ -29,7 +29,7 @@ const TABS: FilterTab[] = [
   { key: 'ready', short: 'Ready', label: 'Ready', count: 14, severity: 3 },
 ];
 const TONES = ['blocked', 'decision', 'ready'];
-const STEP = 0.0224; // one ramp step's worth of OKLab lightness
+const STEP = 0.0224;
 const SURFACES = {
   canvas: 'bg-canvas',
   primary: 'control-face surface-raised',
@@ -39,7 +39,6 @@ type Surface = keyof typeof SURFACES;
 type Part = 'rest-chip' | 'pill-top' | 'pill-bottom';
 const PARTS: Part[] = ['rest-chip', 'pill-top', 'pill-bottom'];
 
-/* Machado et al. (2009), severity 1, as an SVG filter for the human view. */
 const CVD: Record<string, string> = {
   protanopia:
     '0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0',
@@ -72,7 +71,6 @@ export function CalibrationLab() {
   const [phase, setPhase] = useState(0);
   const probe = useRef<HTMLDivElement>(null);
 
-  /* The real parts, read from real strips in this surface. */
   useEffect(() => {
     const read = () => {
       const root = probe.current;
@@ -246,7 +244,6 @@ export function CalibrationLab() {
             </div>
           ))}
         </div>
-        {/* The real strips the colours are read from. */}
         <div
           ref={probe}
           aria-hidden="true"

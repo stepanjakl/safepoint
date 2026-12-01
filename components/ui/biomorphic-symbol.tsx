@@ -26,7 +26,6 @@ export function BiomorphicSymbol({
       focusable="false"
       viewBox="-73 14 1152 1152"
     >
-      {/* The square frame shares the rotation centre; 590 keeps the lobes apart. */}
       {[0, 120, 240].map((rotation, index) =>
         renderPiece ? (
           <g key={rotation} transform={`rotate(${rotation} 503 590)`}>

@@ -6,14 +6,7 @@ import {
 } from '@/lib/processes/brunch-orders/process';
 import type { ProcessSummary } from './model';
 
-/*
-  Where each process lives. The root is none of them: it opens the process the
-  reader was last in (app/(shell)/page.tsx), so a process needs an address of
-  its own for its link to mean that process.
-*/
 export const PROCESS_ROUTES: { process: ProcessSummary; href: string }[] = [
-  // The two processes a deployment exists to show, built step by step
-  // (docs/processes/brunch-orders/PLAN.md).
   { process: brunchOrdersDirectProcess, href: BRUNCH_ORDERS_DIRECT_HREF },
   { process: brunchOrdersProcess, href: BRUNCH_ORDERS_HREF },
 ];

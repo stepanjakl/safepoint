@@ -18,22 +18,6 @@ import { useProcessSchedule } from './schedule-store';
 
 const FIELD = 'field text-dense text-primary min-h-9 w-full px-3';
 
-/*
-  The setup drawer's Settings tab: what applies to the process as a whole
-  rather than to its instructions or its systems, in the order it is most
-  often reached for -- what it is called, when it runs, who hears about it,
-  and last, ending it.
-
-  The name and the schedule are live, on the same stores as the header title
-  and the runs rail's schedule, so a change here is already there. The rest
-  are placeholders, shown where they will live.
-
-  Archive before delete. A process that has run owns a record of what it
-  changed, and Safepoint's point is that the record survives: archiving stops
-  the schedule and hides the process but keeps its runs and reviews, while
-  deleting -- which takes the record with it -- is only for a process that has
-  never run.
-*/
 export function ProcessSettings({ process }: { process: ProcessSummary }) {
   const [schedule, update] = useProcessSchedule(process.id, process.schedule);
   return (
@@ -133,8 +117,6 @@ export function ProcessSettings({ process }: { process: ProcessSummary }) {
   );
 }
 
-// A settings group: a rule above every one but the first, and its heading --
-// given here, or drawn by the content when it has to share a row.
 function Section({
   id,
   title,
@@ -159,11 +141,6 @@ function Section({
   );
 }
 
-/*
-  The name, as a plain field. Enter keeps the change and stays in the field;
-  so does leaving it. Escape puts back a name that was being changed, and
-  otherwise is left to close the drawer. A blank name keeps the old one.
-*/
 function NameField({
   processId,
   fallback,
@@ -210,7 +187,6 @@ function NameField({
   );
 }
 
-// Keep the switch beside its label; recipient guidance sits underneath.
 function ToggleRow({
   title,
   description,

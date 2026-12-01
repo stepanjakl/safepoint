@@ -38,7 +38,6 @@ export function initialReviewId(
   );
 }
 
-// Keep the selected row on the rendered page, including host deep links.
 export function reviewPage(effects: Effect[], selectedId: string) {
   const size = effects.length > 200 ? 50 : 200;
   const index = Math.max(

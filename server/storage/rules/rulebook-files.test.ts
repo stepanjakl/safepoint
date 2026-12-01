@@ -26,12 +26,6 @@ import {
 import { exportRulebooks, seedRulebooks } from './rulebook-files';
 import { headOf, loadSet, saveSet } from './rulebooks';
 
-/*
-  fixtures/ seeds a database that lacks it, and the export gives it back,
-  byte for byte. Read-only on fixtures/: a test that changes a file works on
-  a copy in a scratch directory, and every export goes to one.
-*/
-
 const db = inScratchDatabase();
 const FIXTURES = 'fixtures';
 const PROCESS = owner.id;
@@ -52,11 +46,9 @@ const filesUnder = (root: string): string[] =>
     })
     .sort();
 
-// The files the export owns: each process's rulebooks and profile.
 const keptFiles = (root: string) =>
   filesUnder(root).filter((file) => /^[^/]+\/(rulebooks|profile)\//.test(file));
 
-// Everything the tables hold, to tell whether a seed changed anything.
 const snapshot = async () => ({
   current: await db().select().from(currentRulebooks),
   revisions: await db()
@@ -68,7 +60,6 @@ const snapshot = async () => ({
   confirmed: await db().select().from(dataProfiles),
 });
 
-// A copy of fixtures/ to change, as a scratch fixtures/ folder.
 const copyOfFixtures = () => {
   const root = path.join(scratch, 'copy');
   cpSync(FIXTURES, root, { recursive: true });
@@ -78,7 +69,6 @@ const copyOfFixtures = () => {
 describe('seeding from fixtures/', () => {
   it('inserts every rulebook, revision, head and profile, and a second seed changes nothing', async () => {
     const first = await seedRulebooks(db(), PROCESS, FIXTURES);
-    // 2 current, 4 revisions, 2 heads, 1 current profile, 1 confirmed.
     expect(first).toEqual({ inserted: 10, present: 0 });
     const seeded = await snapshot();
     expect(await seedRulebooks(db(), PROCESS, FIXTURES)).toEqual({
@@ -139,7 +129,6 @@ describe('seeding from fixtures/', () => {
     const at = path.join(root, file);
     writeFileSync(at, tamper(readFileSync(at, 'utf8')));
     await expect(seedRulebooks(db(), PROCESS, root)).rejects.toThrow(said);
-    // Nothing of it is inserted.
     expect(await db().select().from(rulebookRevisions)).toEqual([]);
   });
 
@@ -196,7 +185,6 @@ describe('the export', () => {
       'rulebooks/v3-86c4ba5959e9/current.json',
     );
     expect(JSON.parse(readFileSync(file, 'utf8')).intent).toBe('Changed here.');
-    // Read into an empty database and out again, it is the same.
     const before = await snapshot();
     await db().execute(
       sql`truncate table current_rulebooks, rulebook_heads, current_profiles, rule_decisions restart identity`,

@@ -8,22 +8,14 @@ import { Tooltip } from '@/components/ui/tooltip';
 import { cx } from '@/lib/ui/cx';
 import { SOURCE_KINDS, type SourceKind } from '@/lib/sources/model';
 
-// Each kind's mark, drawn in its hue without a face of its own.
 const SOURCE_MARKS: Record<
   SourceKind,
   ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean }>
 > = {
   'google-sheets': TableFilled,
-  // The engine's test-only second kind; no source the app declares has it.
   database: TableFilled,
 };
 
-/*
-  The head of every card about a source -- what a process reads, what a run
-  writes: its kind's mark and name over the card's rule, and whatever the
-  card offers at the far end. Text starts 5 in; controls end 3.5 in, as far
-  as they sit from the head's top and bottom.
-*/
 export function SourceHead({
   kind,
   title,
@@ -31,8 +23,6 @@ export function SourceHead({
   children,
 }: {
   kind: SourceKind;
-  // One source by its own title -- a file -- in a compact head, its mark
-  // saying the kind; without one, the kind itself, as a panel's title.
   title?: string;
   titleId?: string;
   children?: ReactNode;

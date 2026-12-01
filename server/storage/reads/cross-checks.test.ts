@@ -13,9 +13,6 @@ import {
   keptCrossCheck,
 } from './cross-checks';
 
-// A cross-check is the model's answer to compare: a new one replaces the old,
-// and one that cannot be read is worked out again rather than reported.
-
 const db = inScratchDatabase();
 
 const READ = '2026-10-08T21-46-29-441Z-6e93bf09';

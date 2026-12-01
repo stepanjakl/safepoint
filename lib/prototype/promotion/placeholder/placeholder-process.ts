@@ -1,7 +1,3 @@
-// Placeholder processes. Nothing here is produced by the engine yet: it fills
-// the process model (model.ts) with the two processes the portfolio shows, so
-// the review can be seen in the context it will actually appear in.
-
 import type { ProcessSummary } from '@/lib/shell/model';
 
 export const promotionProcess: ProcessSummary = {
@@ -16,8 +12,6 @@ export const promotionProcess: ProcessSummary = {
     timezone: 'Europe/London',
   },
   outputs: [
-    // Modes and undo copy from the effect planner's destination table; see
-    // EFFECT_DESTINATIONS in lib/review-presentation/labels.ts.
     {
       id: 'pricebook',
       label: 'Pricebook',
@@ -55,11 +49,6 @@ export const promotionProcess: ProcessSummary = {
       mode: 'simulated',
     },
   ],
-  /*
-    Three versions, each written in answer to a run that went wrong. The dates
-    agree with the runs below: the runs of 14 and 21 Aug ran under v3, and v4
-    was published between the run of 21 Aug and the next one.
-  */
   instructions: {
     version: 'v4',
     updatedAt: 'Updated 24 Aug 2026',
@@ -123,8 +112,6 @@ Never apply a change. Produce a release plan for a person to review.`,
       },
     ],
   },
-  // No `steps`: this run's thread is drawn from its stage by run-lifecycle.ts,
-  // which is where each step's label and status are derived.
   analysis: {
     summary:
       'Read the shortlist against the current pricebook and the recorded brief, then priced every candidate that clears policy. Four candidates could not be priced at all, and seven need a decision that is not mine to make.',
@@ -134,12 +121,6 @@ Never apply a change. Produce a release plan for a person to review.`,
       'Two evidence packs were older than the policy window, so their candidates are held rather than priced.',
     ],
   },
-  /*
-    Revisions of the rulebook, which move on their own schedule: R2 after the
-    run of 14 Aug found two unit conversions wrong, R3 with v4, R4 after the
-    run of 28 Aug. The runs below put the four ways a boundary can read side
-    by side -- rules alone, both together, instructions alone.
-  */
   rulebookRevisions: [
     {
       revision: 'R1',
@@ -163,14 +144,6 @@ Never apply a change. Produce a release plan for a person to review.`,
     },
   ],
   itemNoun: 'item',
-  /*
-    Newest first, which is also the order the rail reads: the run a person came
-    for is the one at the top. The current run's counts are the recorded plan's
-    own -- `evaluationCounts` over its effects -- and a test holds them to it,
-    because the rail and the review describe the same run and a reader who sees
-    them disagree has no way to tell which is lying. The run of 21 Aug is superseded rather than
-    applied -- it is the run that prompted v4, and its plan was never approved.
-  */
   runs: [
     {
       id: 'run-104',
@@ -241,7 +214,6 @@ export const supportProcess: ProcessSummary = {
     timezone: 'Europe/London',
   },
   outputs: [
-    // Nothing in the support example reaches a real system.
     {
       id: 'queue',
       label: 'Support queue',
@@ -270,7 +242,6 @@ export const supportProcess: ProcessSummary = {
       mode: 'preview_only',
     },
   ],
-  // v2 was published after the run of 5 Sep, the last under v1.
   instructions: {
     version: 'v2',
     updatedAt: 'Updated 5 Sep 2026',

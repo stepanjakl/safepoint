@@ -10,7 +10,6 @@ vi.mock('next/headers', () => ({
   cookies: async () => jar,
   headers: async () => new Headers({ host: host.value }),
 }));
-// The real redirect throws to end the action; so does this.
 vi.mock('next/navigation', () => ({
   redirect: (to: string) => {
     throw Object.assign(new Error('NEXT_REDIRECT'), { to });

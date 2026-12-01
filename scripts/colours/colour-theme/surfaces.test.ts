@@ -9,7 +9,6 @@ import {
   recessRoles,
 } from './config.ts';
 
-/* Step numbers grow darker: 0 is the lightest end of the ramp. */
 const stepsOf = (variable: string) =>
   SURFACE_STEPS.get(variable as `--${string}`) ??
   RELATIVE_STEPS.get(variable as `--${string}`)!;
@@ -21,8 +20,6 @@ const flush = new Set<string>(
   ),
 );
 
-/* Every edge a surface paints: [ring, highlight, face, ground]. A recess's
-   ground is the surface it is cut into. */
 const edges = layers.flatMap((surface) => {
   const cut = recessRoles(surface.recess);
   const own =
@@ -52,8 +49,6 @@ describe('surface stack', () => {
     ];
     expect(pairs.length).toBeGreaterThan(edges.length);
     for (const [highlight, face] of pairs) {
-      /* A flush surface is already the lightest step, so its highlight stops
-         at the face in light. */
       const light = stepsOf(highlight).light;
       if (flush.has(highlight))
         expect(light, highlight).toBe(stepsOf(face).light);
@@ -68,7 +63,6 @@ describe('surface stack', () => {
     for (const [ring, , face, ground] of edges) {
       for (const theme of THEMES) {
         const sides = [stepsOf(face)[theme], stepsOf(ground)[theme]];
-        /* Darker than both in light, lighter than both in dark. */
         if (theme === 'light')
           expect(stepsOf(ring).light, ring).toBeGreaterThan(Math.max(...sides));
         else expect(stepsOf(ring).dark, ring).toBeLessThan(Math.min(...sides));

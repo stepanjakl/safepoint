@@ -15,18 +15,6 @@ import {
   type TypefaceSet,
 } from '@/lib/ui/typography';
 
-/*
-  <html> is the store: data-typeface, data-mono and data-theme are what
-  the stylesheet actually reads, so mirroring them into React state would just
-  create a second copy that can disagree. The picker subscribes to these
-  through useSyncExternalStore, which also gives hydration the right shape --
-  the server snapshot is the token default, and the client snapshot is whatever
-  DesignPreferencesScript already applied.
-
-  These live outside the component on purpose: the React Compiler's
-  immutability rule (correctly) rejects mutating globals from render scope.
-*/
-
 const listeners = new Set<() => void>();
 
 export function subscribe(listener: () => void) {
@@ -42,7 +30,6 @@ function emit() {
   }
 }
 
-/** Snapshots return primitives, so React compares them by value. */
 export function readTypeface(): TypefaceSet {
   const value = document.documentElement.dataset.typeface;
   return isTypefacePickerSet(value) ? value : DEFAULT_TYPEFACE_SET;
@@ -70,7 +57,6 @@ export function setTypeface(next: TypefaceSet) {
 }
 
 export function setMono(next: MonoChoice) {
-  // 'match' means no attribute, leaving the typeface set's own mono in place.
   if (next === 'match') {
     delete document.documentElement.dataset.mono;
   } else {
@@ -87,7 +73,6 @@ export function setTypescale(next: Typescale) {
 }
 
 export function setTheme(next: ThemeChoice) {
-  // 'system' means no attribute at all, so `color-scheme: light dark` applies.
   if (next === 'system') {
     delete document.documentElement.dataset.theme;
   } else {
@@ -97,8 +82,6 @@ export function setTheme(next: ThemeChoice) {
   emit();
 }
 
-/* The neutral family: which hue the one generated ramp is sampled at. The
-   default binds on :root, so it is the absence of the attribute. */
 export const NEUTRAL_STORAGE_KEY = 'safepoint.dev.neutral';
 export const NEUTRALS = ['graphite', 'steel', 'clay', 'moss', 'ash'] as const;
 export type Neutral = (typeof NEUTRALS)[number];
@@ -138,8 +121,6 @@ export function setNeutral(next: Neutral) {
   emit();
 }
 
-/* Retina edge & highlight mode (`app/styles/geometry.css`).
-   The 1× preset binds on :root when the attribute is absent. */
 export const EDGES_STORAGE_KEY = 'safepoint.dev.edges';
 export const EDGE_PRESETS = ['default', 'retina', 'highlights'] as const;
 export type EdgePreset = (typeof EDGE_PRESETS)[number];
@@ -177,13 +158,10 @@ export function setEdgePreset(next: EdgePreset) {
   emit();
 }
 
-/** Private browsing and blocked site data throw rather than no-op. */
 function persist(key: string, value: string) {
   try {
     window.localStorage.setItem(key, value);
-  } catch {
-    // A picker that cannot remember the choice is still a usable picker.
-  }
+  } catch {}
 }
 
 export const MOTION_STORAGE_KEY = 'safepoint.dev.motion-speed';
@@ -202,13 +180,6 @@ export function setMotionSpeed(next: MotionSpeed) {
   emit();
 }
 
-/*
-  One multiplier for all six of the tiles' saturation ceilings in app/styles/geometry.css.
-  1 is the ceilings as written, and means no attribute: the default moves with
-  the tokens. Anything else is an inline --tile-chroma-scale on <html>, which
-  outranks :root. TILE_CHROMA_SCALE_MAX puts the highest ceiling above any
-  chroma either palette gives a tile, so the far end is effectively uncapped.
-*/
 export const TILE_CHROMA_SCALE_STORAGE_KEY = 'safepoint.dev.tile-chroma-scale';
 export const DEFAULT_TILE_CHROMA_SCALE = 1;
 export const TILE_CHROMA_SCALE_MIN = 0.25;
@@ -235,11 +206,6 @@ export function setTileChromaScale(next: number) {
   emit();
 }
 
-/*
-  How far a slanted corner's radius follows its angle, for tuning by eye. 0.5
-  is the token as written and means no inline value, so the default moves with
-  app/styles/geometry.css; anything else is an inline --slant-corner-balance on <html>.
-*/
 export const CORNER_BALANCE_STORAGE_KEY = 'safepoint.dev.corner-balance';
 export const DEFAULT_CORNER_BALANCE = 0.5;
 const CORNER_BALANCE_PROPERTY = '--slant-corner-balance';
@@ -264,12 +230,6 @@ export function setCornerBalance(next: number) {
   emit();
 }
 
-/*
-  The radius a slanted control's corners start from, before the corner
-  balance scales each by its angle; the notch's foot follows it. In px for the
-  slider. The default is --radius-shell at the default root size and means no
-  inline value, so the rules' own fallback stands.
-*/
 export const SLANT_RADIUS_STORAGE_KEY = 'safepoint.dev.slant-radius';
 export const DEFAULT_SLANT_RADIUS = 10;
 export const SLANT_RADIUS_MIN = 0;
@@ -296,12 +256,6 @@ export function setSlantRadius(next: number) {
   emit();
 }
 
-/*
-  Alignment guides. A development-only overlay that draws the sidebar's icon
-  axis and a crosshair through the centre of every icon sitting on it, so the
-  rail can be checked rather than trusted. Kept on <html> like every other
-  preference here, which is also what lets the guides be pure CSS.
-*/
 export const RAIL_GUIDES_STORAGE_KEY = 'safepoint.dev.rail-guides';
 
 export function readRailGuides(): boolean {
@@ -318,12 +272,6 @@ export function setRailGuides(next: boolean) {
   emit();
 }
 
-/*
-  Step-by-step run debugging. Off by default so a deterministic run advances
-  automatically from reading the source through calculating and proposing; on,
-  it reveals each step's manual trial setup, model picker, cross-check, and
-  rule debuggers.
-*/
 export const RUN_DEBUG_STORAGE_KEY = 'safepoint.dev.run-debug';
 
 export function readRunDebug(): boolean {

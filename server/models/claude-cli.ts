@@ -7,25 +7,6 @@ import path from 'node:path';
 
 import { APICallError } from 'ai';
 
-/*
-  Development only: Claude, asked through the Claude Code CLI on this
-  machine (`claude -p`), as a model the engine can draft with, so a run can
-  compare it with the others without an API key. Each call is a new session
-  in an empty folder, with no tools, no settings, hooks or MCP servers of
-  this machine, and nothing saved: it sees only what the engine sends, as
-  any other model does.
-
-  The engine asks in one of three ways, and each is put to the CLI as JSON
-  it must fill (`--json-schema`): an answer to a schema (finding); a call to
-  one of the tools it is given (writing and proposing, which require one on
-  every step), as `{ tool, input }`; or plain text. The conversation so far
-  (earlier calls and what each tool answered) is written out in full, since
-  no session is kept between calls.
-
-  It draws on the Claude plan the CLI is signed in to, so it is for local
-  trials, never for the app's users.
-*/
-
 type Json = Record<string, unknown>;
 type Part = { type: string; [key: string]: unknown };
 type Message = { role: string; content: string | Part[] };
@@ -50,13 +31,11 @@ const URL = 'claude-cli://local';
 const asText = (value: unknown) =>
   typeof value === 'string' ? value : JSON.stringify(value);
 
-// What a tool answered, as the engine gave it.
 function resultText(output: unknown): string {
   const o = output as { type?: string; value?: unknown } | undefined;
   return o && 'value' in o ? asText(o.value) : asText(output);
 }
 
-// The conversation after the system prompt, written out for a new session.
 function transcript(messages: Message[]): string {
   const lines: string[] = [];
   for (const message of messages) {
@@ -83,7 +62,6 @@ type Ask =
   | { kind: 'tool'; schema: Json; tools: FunctionTool[] }
   | { kind: 'text' };
 
-// How this call is to be answered, from what the engine asked for.
 function askOf(options: CallOptions): Ask {
   const tools = (options.tools ?? []).filter(
     (t): t is FunctionTool => t.type === 'function',
@@ -103,15 +81,12 @@ function askOf(options: CallOptions): Ask {
     return {
       kind: 'tool',
       tools: allowed,
-      schema:
-        // The CLI's schema must be an object at its top: a choice of
-        // calls is one property of it.
-        {
-          type: 'object',
-          properties: { call: { anyOf: allowed.map(call) } },
-          required: ['call'],
-          additionalProperties: false,
-        },
+      schema: {
+        type: 'object',
+        properties: { call: { anyOf: allowed.map(call) } },
+        required: ['call'],
+        additionalProperties: false,
+      },
     };
   }
   if (options.responseFormat?.type === 'json' && options.responseFormat.schema)
@@ -138,7 +113,6 @@ type CliResult = {
   api_error_status?: number | null;
 };
 
-// One call of the CLI: the prompt on its standard input, its JSON answer out.
 async function runCli(
   args: string[],
   prompt: string,
@@ -272,7 +246,6 @@ async function generate(modelId: string, options: CallOptions) {
   };
 }
 
-// A language model, in the shape the AI SDK calls (LanguageModelV4).
 export function claudeCli(modelId = 'opus') {
   return {
     specificationVersion: 'v4' as const,

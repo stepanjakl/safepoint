@@ -63,37 +63,14 @@ import { sharedRulesLocked } from '@/server/access/shared-rules';
 
 import { failed, gatedProcedure, limited, router } from '../trpc';
 
-/*
-  Server-only. The definitions of one version of the instructions (its text),
-  through lib/engine. `get` reads them, with any draft running; `draft`
-  finds them again and writes each on the server; `write` gives one a formula
-  and examples on the read, on the server too; `intent` confirms what the model
-  understood; `decide` accepts one (rechecked in full) or denies it, with what
-  is wrong; `appliesTo` says whether a check is meant for every record or only
-  some, where finding read it the other way; `choose` takes a version where
-  writes disagreed, and `advise` says which the instructions support, for a
-  person to weigh. `profile`, `profileColumn` and `confirmProfile` keep the
-  data profile the rules are drafted on. Each of those replies with the rules
-  as they stand: the records the examples are about, the draft's progress, the
-  profile and the rulebook's revisions. `debug` and `debugDraft` say what code
-  finds of one definition, or of the draft, on the read: they ask no model.
-*/
-
-// The procedures here name no process, as they never did: they are the
-// rulebook process's (server/operations/kept-processes.ts).
 const { definitions: owner, reads } = rulebookProcess().runs;
 const keptRead = (id: string) => keptReadOf(reads, id);
 
 const text = z.string().min(1).max(20_000);
-// A definition's id is the model's own name for it, snake_cased by finding
-// (lib/engine/find.ts), which sets no length: a name a sentence long is kept.
 const id = z.string().max(400);
-// The model to ask, falling back within its family; the default otherwise.
 const model = draftingModelSchema.optional();
 const column = z.string().min(1).max(160);
 
-// What the routes answered for anything that went wrong while working: its
-// message, as a bad gateway. A thrown error is not an unexpected one here.
 const rulesProcedure = <Schema extends z.ZodType>(input: Schema) =>
   gatedProcedure.input(input).use(async ({ next }) => {
     const result = await next();
@@ -116,14 +93,10 @@ async function profileState(readId: string | null): Promise<ProfileState> {
       fitting(read, owner.subject.data);
       proposed = profileOf(read, owner.subject.data);
     }
-  } catch {
-    // A read that does not fit suggests nothing; the Read step says why.
-  }
+  } catch {}
   return { state: 'none', proposed };
 }
 
-// The kept profile, changed and kept as under review, by compare-and-set;
-// what it comes to.
 async function changeProfile(
   change: (profile: DataProfile) => DataProfile,
   actor: string | null,
@@ -133,7 +106,6 @@ async function changeProfile(
   return changed;
 }
 
-// The revisions, each with what it changed from its parent.
 async function historyOf(at: RulebookAt) {
   const text = textOf(at);
   const history = await listRevisions(owner, at);
@@ -152,7 +124,6 @@ async function historyOf(at: RulebookAt) {
   return { ...history, revisions };
 }
 
-// The rules as they stand, beside how the draft and the profile do.
 async function reply(
   at: RulebookAt,
   readId: string | null,
@@ -162,29 +133,23 @@ async function reply(
   const profile = await profileState(readId);
   if (!set) return { kind: 'none' as const, drafting, profile };
   const read = set.readId ? await keptRead(set.readId) : null;
-  // Read on the profile the set was drafted on, if it names one.
   const reading = await ownerFor(owner, set);
   return {
     kind: 'rules' as const,
     set,
     names: read ? namesOf(read, reading.subject.data) : {},
-    // The app's own working of each example, by definition.
     working: read
       ? Object.fromEntries(
           set.definitions.map((d) => [d.id, workingOf(reading, set, read, d)]),
         )
       : {},
-    // Each check's sentence, and each version's where writes disagreed.
     sentences: read ? sentencesOf(reading.subject, set, read) : {},
     drafting,
     profile,
-    // Every accepted revision, newest first, and the one in use.
     history: await historyOf(at),
   };
 }
 
-// Progress first: rules read after it are at least as new as it says, so
-// "finished" never arrives beside rules from before the end.
 async function replyWith(
   at: RulebookAt,
   readId: string | null,
@@ -194,16 +159,9 @@ async function replyWith(
   return reply(at, readId, await load(), drafting);
 }
 
-// Where a procedure's rules are kept: the run's own, if it keeps one.
 const placeOf = (input: { text: string; runId?: string }) =>
   rulebookAtFor(owner.id, input.runId, input.text);
 
-/*
-  Where a deployment is open to anyone, the rulebook a run shares with every
-  other run is read-only (server/access/shared-rules.ts): a procedure that
-  changes it, or the profile under it, asks this first. A run's own rulebook
-  stays its own to change.
-*/
 async function mayChange(
   ctx: { open?: boolean },
   input: { text: string; runId?: string },
@@ -215,7 +173,6 @@ async function mayChange(
 const SHARED_RULES_LOCKED =
   'In this public demo the shared rules are fixed, so a run can use them but not change them.';
 
-// Every procedure on the rules may name the run it is for.
 const runId = runIdSchema.optional();
 
 const readOf = async (readId: string) => {
@@ -296,8 +253,6 @@ export const rulesRouter = router({
         (kept) => (kept.confirmedAt ? kept : confirmProfile(kept)),
         ctx.actor,
       );
-      // Rules under review move onto it, so an answer takes effect without
-      // a redraft; accepted rules keep the profile they were accepted on.
       const set = await loadSet(owner, at);
       if (set && !complete(set) && set.readId)
         await rebaseSet(owner, at, await readOf(set.readId), confirmed);
@@ -320,7 +275,6 @@ export const rulesRouter = router({
     .use(limited('model'))
     .mutation(async ({ input }) => {
       const at = await placeOf(input);
-      // The engine drafts without a profile too; a person's draft does not.
       const profile = await loadProfile(owner);
       if (!profile?.confirmedAt) throw new Error(CONFIRM_FIRST);
       await startDraft(owner, at, input.version, await readOf(input.readId), {
@@ -391,7 +345,6 @@ export const rulesRouter = router({
       );
     }),
 
-  // Asks the model, so a mutation though it keeps nothing.
   advise: rulesProcedure(z.strictObject({ text, id, runId }))
     .use(limited('model'))
     .mutation(async ({ input }) => {

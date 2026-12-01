@@ -88,7 +88,6 @@ function makeLayer(header: Header, content: Content, item = 1): AsideLayer {
   };
 }
 
-// Pause the components' own CSS animations; the production motion stays the source.
 function Still({
   children,
   progress = 1,

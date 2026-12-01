@@ -49,47 +49,27 @@ const capitalise = (text: string) =>
 const count = (n: number, one: string, many = `${one}s`) =>
   `${n} ${n === 1 ? one : many}`;
 
-/*
-  Text starts 5 in from the sides. Controls at the end of the header and of
-  the table's rows end 3.5 in, as far as Add sheet sits from the header's top
-  and bottom. The file's column keeps 5 on both sides. Each column ends 3
-  below its last item, as near as the title sits to its band's top. Rows run
-  on a 10 rhythm. The first band of each column -- the file's title, the
-  table's heading -- is 10 inside its rule (box-content), an even height, so
-  the 6-high Edit pill centres on a whole pixel and the two columns start on
-  one line.
-*/
 const BAND = 'box-content min-h-10';
-// The table heading's face, padded here rather than by DATA_TABLE_HEAD.
 const HEAD = DATA_TABLE_HEADING;
-// Name, rows, columns, and the row's own control.
 const TABLE = 'grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-3 pb-3';
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
 const CELLS = 'col-span-3 grid grid-cols-subgrid items-center py-2.5 pl-5';
 const OPENS = cx(CELLS, 'list-row text-dense cursor-pointer text-left');
-// The whole row lights, its own control included, for the pointer or the keyboard.
 const LIT_ROW = cx(
   ROW,
   'control-wash hover:bg-row-hover has-focus-visible:bg-row-hover',
 );
-// Controls at a row's end sit as Add sheet does in the header: 3.5 from
-// the edge, its margin above and below.
 const ACTIONS = 'flex items-center justify-end pr-3.5';
 const ROUND = cx(ICON_BOX, 'size-7.5 rounded-full');
-// Eyebrow over its value, at the app's eyebrow gap.
 const LABELLED = 'grid gap-1.5';
 const VALUE = 'text-dense text-primary font-medium tabular-nums';
-// A figure's cell, padded 3 above and below its label and value; the divider
-// runs between the row's rules, and a lone cell takes the row.
 const CELL = cx(
   LABELLED,
   'border-rule-faint content-start py-3 not-first:border-l not-first:pl-5 only:col-span-2',
 );
 
-// How long a landed read's time takes in the verified tone: in, held, out.
 const FRESH_MS = 3000;
 
-// The resources whose size a new read changed, or that it found anew.
 function changedBetween(
   before: SourceSummary,
   after: SourceSummary,
@@ -108,11 +88,6 @@ function changedBetween(
   );
 }
 
-/*
-  A control drawn as it will be, which does nothing yet: focusable and lit
-  on hover, so the layout can be judged, and announced as unavailable.
-  Its name is its tooltip.
-*/
 function Placeholder({
   label,
   className,
@@ -131,18 +106,6 @@ function Placeholder({
   );
 }
 
-/*
-  The sources of one kind a process uses, as one section: the service named
-  once at the top, then each source of it -- a file, for a spreadsheet -- on
-  a band of its own: what it is, what it holds and when it was read on the
-  left, the resources the process uses on the right, each opening what was
-  last read of it. Nothing here says what the process does with them; that
-  belongs to the process.
-
-  `side` picks a use's inputs or outputs; a resource the source does not
-  have shows a dash for its figures. Adding and removing
-  are placeholders until a process's choice is kept outside the code.
-*/
 export function SourceView({
   kind: kindKey,
   uses,
@@ -153,9 +116,7 @@ export function SourceView({
   kind: SourceKind;
   uses: readonly SourceUse[];
   side: 'inputs' | 'outputs';
-  // The latest read of each source as the server had it.
   initial: Parameters<typeof useSources>[1];
-  // More about each source as this side sees it, under its last read.
   details?: ReactNode;
 }) {
   const kind = SOURCE_KINDS[kindKey];
@@ -178,7 +139,6 @@ export function SourceView({
           const entry = entries.find((one) => one.id === use.source);
           return entry ? (
             <SourceFile
-              // Index too: one source may be shown twice while previewing.
               key={`${use.source}-${index}`}
               use={use}
               entry={entry}
@@ -193,11 +153,6 @@ export function SourceView({
   );
 }
 
-/*
-  One source on its band: on the left its title, what it holds and when it
-  was read, with its actions at the foot; on the right a row for each
-  resource this side uses.
-*/
 function SourceFile({
   use,
   entry,
@@ -213,12 +168,8 @@ function SourceFile({
 }) {
   const titleId = useId();
   const [editing, setEditing] = useState(false);
-  // Drawn only once a read has taken a moment, and held long enough to be
-  // seen (useLoader), so a quick read does not flicker.
   const loader = useLoader(entry.reading);
   const summary = entry.summary.kind === 'ready' ? entry.summary.value : null;
-  // What the last read changed, worked out when a new one lands: its rows
-  // light once, keyed by the read so the next change lights them again.
   const [seen, setSeen] = useState(summary);
   const [changed, setChanged] = useState<{
     readId: string;
@@ -237,14 +188,8 @@ function SourceFile({
     entry.reading && (loader.phase === 'shown' || loader.phase === 'slow'),
     reduced,
   );
-  // A read that lands shows its time in the verified tone once the ring has
-  // gone -- at once if none was shown: it eases in, holds, and eases back to
-  // ink. Played afresh for every read without remounting the time, which
-  // morphs to its new value meanwhile.
   const readTime = useRef<HTMLSpanElement>(null);
   const shownFor = useRef<string | null>(null);
-  // The time on screen keeps the last read's until the ring has gone, then
-  // changes in the same moment the highlight starts.
   const [readAt, setReadAt] = useState(summary?.readAt ?? null);
   if (!ring.phase && readAt !== (summary?.readAt ?? null))
     setReadAt(summary?.readAt ?? null);
@@ -271,8 +216,6 @@ function SourceFile({
 
   const table = (view?: (resource: string) => void) => (
     <div className={TABLE}>
-      {/* Draw the rule outside `HEAD`'s `ground-band` so it matches the rest of
-          the file's `rule-faint` borders rather than shifting to the band's step. */}
       <div className="border-rule-faint border-b-section col-span-full grid grid-cols-subgrid">
         <div className={cx(ROW, BAND, HEAD, 'pl-5')}>
           <span aria-hidden>{kind.resource.singular}</span>
@@ -330,8 +273,6 @@ function SourceFile({
       className="grid lg:grid-cols-[22rem_minmax(0,1fr)]"
     >
       <div className="border-rule-faint flex flex-col border-b lg:border-r lg:border-b-0">
-        {/* Inset as the figures' rules are: its rule is their top one, on the
-            table heading's line. */}
         <div
           className={cx(
             BAND,
@@ -347,8 +288,6 @@ function SourceFile({
         </div>
 
         <div className="flex flex-1 flex-col gap-2.5 px-5 pb-3">
-          {/* Two rows of figures: what the file holds, and when it was read
-              (and, beside it, anything the side adds -- Last write). */}
           <div className="grid">
             {summary ? (
               <dl className="border-rule-faint grid grid-cols-2 border-b">
@@ -374,7 +313,6 @@ function SourceFile({
                       {entry.summary.message}
                     </span>
                   ) : null}
-                  {/* Said once, plainly; the page shows it by the ring. */}
                   <span role="status" className="sr-only">
                     {entry.reading
                       ? 'Reading…'
@@ -392,12 +330,10 @@ function SourceFile({
               The read failed: {entry.readError}
             </AlertBox>
           ) : null}
-          {/* At the foot, and never nearer the figures than 30 (gap and pad). */}
           <div className="mt-auto flex items-center gap-1.5 pt-5">
             {summary?.url ? (
               <SourceOpenLink kind={declaration.kind} href={summary.url} />
             ) : null}
-            {/* The ring travels round the button while a read is under way. */}
             <span className="source-read">
               <IconButton
                 label={
@@ -445,13 +381,6 @@ function SourceFile({
   );
 }
 
-/*
-  The ring round the Read button: three segments, as the brand mark has three
-  petals. They grow in together and turn while a read is under way. When it
-  ends they finish at least one whole turn -- a quick read does not flash --
-  then shrink back out and are gone (null). Without motion they stand still
-  and go as the read ends.
-*/
 type RingPhase = 'turning' | 'leaving' | null;
 
 function useReadRing(reading: boolean, reduced: boolean | null) {
@@ -500,9 +429,6 @@ function ReadRing({ phase, onTurn, onGone }: ReturnType<typeof useReadRing>) {
   );
 }
 
-// A moment in the file's figures, drawn as Last read is: its name, the time
-// in the app's date shape. Spans, not paragraphs, so a
-// panel's rise-in for its lines (process-sheet.css) leaves the figures still.
 export function Moment({ label, at }: { label: string; at: string | null }) {
   return (
     <div className={CELL}>
@@ -521,12 +447,6 @@ const POPOVER =
 const MENU_ITEM =
   'text-dense data-[disabled]:text-muted rounded-control flex h-8 cursor-default items-center px-2.5 outline-none';
 
-/*
-  Adding a resource is choosing one the source already has: the menu lists
-  only those this side does not use yet, as the last read found them, and
-  offers no way to name a new one. Choosing is not wired yet -- what a process
-  uses is set in its code -- so each choice is shown but cannot be taken.
-*/
 function AddResource({
   kind,
   available,
@@ -600,9 +520,7 @@ function ResourceList({
 }: {
   label: string;
   rows: { name: string; found: SourceResource | undefined }[];
-  // Whether each row's remove control shows.
   removing: boolean;
-  // The rows a read just changed, which light once.
   changed: { readId: string; names: ReadonlySet<string> } | null;
   view?: (resource: string) => void;
 }) {
@@ -613,7 +531,6 @@ function ResourceList({
     >
       {rows.map(({ name, found }) => (
         <li
-          // A changed row is drawn afresh, so its light plays again.
           key={changed?.names.has(name) ? `${name}:${changed.readId}` : name}
           data-changed={changed?.names.has(name) ? '' : undefined}
           className={LIT_ROW}
@@ -645,8 +562,6 @@ function ResourceList({
             </div>
           )}
           <span className={ACTIONS}>
-            {/* Always there, so it can fade both ways; hidden, it cannot be
-                reached (source-card.css). */}
             <span
               className="source-row-remove"
               data-shown={removing || undefined}

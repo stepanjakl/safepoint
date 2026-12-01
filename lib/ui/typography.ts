@@ -1,9 +1,3 @@
-/*
-  Names and storage keys for the typography roles. Deliberately free of any
-  next/font import so the development picker can read them without pulling
-  font loading into the client bundle; app/typography.ts does the loading.
-*/
-
 export type TypefaceSet =
   | 'geist'
   | 'geist-orbitron'
@@ -36,7 +30,6 @@ export function isTypefacePickerSet(value: unknown): value is TypefaceSet {
   );
 }
 
-/** display role · interface sans role · tabular utility role. */
 export const TYPEFACE_SET_LABELS: Record<TypefaceSet, string> = {
   geist: 'Geist · Geist Mono',
   'geist-orbitron': 'Geist · Geist · Orbitron tabular',
@@ -55,11 +48,6 @@ export const TYPEFACE_SET_LABELS: Record<TypefaceSet, string> = {
   inter: 'Inter Tight · Inter · Inter tabular',
 };
 
-/*
-  The utility role is a second axis rather than part of the set: which mono
-  suits a sans is exactly the open question, so any pairing has to be reachable.
-  'match' means no attribute at all, leaving the set's own choice in place.
-*/
 export const MONO_CHOICES = [
   'match',
   'sans',
@@ -91,12 +79,6 @@ export const MONO_CHOICE_LABELS: Record<MonoChoice, string> = {
   commit: 'Commit Mono',
 };
 
-/*
-  Two constructions of the same scale, compared live rather than argued about.
-  'base' is the 2px-baseline scale; 'sharp' keeps the dense lower half and
-  pushes the upper half for stronger hierarchy contrast. See the typescale
-  blocks in app/styles/type.css.
-*/
 export const TYPESCALES = ['base', 'sharp'] as const;
 
 export type Typescale = (typeof TYPESCALES)[number];
@@ -120,21 +102,9 @@ export function isThemeChoice(value: unknown): value is ThemeChoice {
   return THEME_CHOICES.includes(value as ThemeChoice);
 }
 
-// Rendered on <html> by the layout. 'system' is the absence of the attribute,
-// so it is a choice a person makes, never the default.
 export const DEFAULT_THEME: ThemeChoice = 'dark';
 
-// Development preferences, kept as the others are: safepoint.dev.<thing>.
 export const TYPEFACE_STORAGE_KEY = 'safepoint.dev.typeface';
 export const MONO_STORAGE_KEY = 'safepoint.dev.mono.v2';
-export const LEGACY_MONO_STORAGE_KEY = 'safepoint.dev.mono';
 export const THEME_STORAGE_KEY = 'safepoint.dev.theme';
 export const TYPESCALE_STORAGE_KEY = 'safepoint.dev.typescale';
-// Their names before 12 October 2026, moved over once by the preferences
-// script. Drop once no browser in use still holds them.
-export const RENAMED_STORAGE_KEYS: [string, string][] = [
-  ['safepoint:typeface', TYPEFACE_STORAGE_KEY],
-  ['safepoint:mono', LEGACY_MONO_STORAGE_KEY],
-  ['safepoint:theme', THEME_STORAGE_KEY],
-  ['safepoint:typescale', TYPESCALE_STORAGE_KEY],
-];

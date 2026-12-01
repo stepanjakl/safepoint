@@ -20,7 +20,6 @@ export function ChoiceGroup<Value extends string>({
 }: {
   label: string;
   options: readonly Choice<Value>[];
-  // Null: none chosen yet.
   value: Value | null;
   onChange: (value: Value) => void;
   isDisabled?: boolean;

@@ -1,10 +1,3 @@
-/* ── Assistant button ───────────────────────────────────────────────────────
-   The notch button's open face: a fill across pink, violet and cyan, white
-   ink, shaded top to bottom as the neutral face is. Closed, every colour is
-   the button's own stop, so opening fades one face into the other. Chosen
-   on /workbench/assistant-button (option 6c).
-   ────────────────────────────────────────────────────────────────────────── */
-
 @property --assistant-top-pink {
   syntax: '<color>';
   inherits: true;
@@ -82,8 +75,6 @@
 }
 
 @layer components {
-  /* control-face's own list (app/styles/controls.css) plus the colours above:
-     a transition list replaces, so the face's entries are repeated here. */
   .assistant-button {
     transition-property:
       color, background-color, box-shadow, opacity, --control-face-top, --control-face-bottom,
@@ -95,19 +86,12 @@
       --assistant-sheen;
     transition-duration: var(--duration-state);
     transition-timing-function: ease-out;
-    /* Safari < 26 misreads rem while an @property transitions
-       (STYLING-SYSTEM.md → Motion). */
     @supports not (anchor-name: --a) {
       transition-property: color, background-color, box-shadow, opacity;
     }
-    /* Ink on the label and icon, not the button, whose own text utility
-       would outrank this layer. */
     --assistant-ink: var(--sp-text-primary);
     --assistant-icon: var(--sp-text-muted);
     --assistant-sheen: var(--control-highlight);
-    /* Face and edge in two rows each, through the slant's hooks
-       (components/ui/notch.css): the bottom row is the layer, the top row
-       laid over it, fading out downwards. */
     --slant-face-image: linear-gradient(
       to right,
       var(--assistant-bottom-pink),
@@ -149,7 +133,6 @@
   .assistant-button:is([data-hovered], [data-focus-visible], [data-pressed]) {
     --assistant-icon: var(--sp-text-primary);
   }
-  /* At phone width the icon is the button's only content, so it is ink. */
   @media (width < 40rem) {
     .assistant-button {
       --assistant-icon: var(--sp-text-primary);
@@ -169,18 +152,11 @@
   .assistant-button-icon {
     color: var(--assistant-icon);
   }
-
-  /* Open. Each row is its hue moved in lightness: the top lifted, the bottom
-     dropped, from a base deep enough that white ink keeps 4.5:1 on all three
-     at rest and under the pointer. The edge sits off the fill, most at the
-     top, as the neutral face's does. */
   .assistant-button[aria-expanded='true'] {
     --assistant-top-l: calc(l - 0.03);
     --assistant-bottom-l: calc(l - 0.12);
     --assistant-edge-top: 0.15;
     --assistant-edge-bottom: 0.07;
-    /* The pointer's step, as the neutral face's: deeper in light, lighter in
-       dark. 0.05, not its 0.055, keeps pink's white ink above 4.5:1. */
     --assistant-hover: 0;
     --assistant-edge-hover: 0;
     --assistant-ink: white;

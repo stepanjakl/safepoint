@@ -50,15 +50,10 @@ export function ProposalTable({
   icons = false,
   source,
 }: {
-  // Once every record is decided, a person confirms them, which offers the
-  // write; none where the run moves on by itself.
   onConfirm?: () => void;
   confirmed?: boolean;
-  // Decisions as their marks alone, each named in its tooltip.
   icons?: boolean;
-  // The kind of source read, which says how a cited cell names its resource.
   source?: SourceKind;
-  // What each record's proposal sets: a column each.
   fields: ProposalField[];
   proposal: Proposal;
   names: Record<string, string>;
@@ -76,7 +71,6 @@ export function ProposalTable({
   const needYou = records.filter(
     ([key, record]) => !decisions[key] && needsPerson(record.verdict),
   );
-  // Those nothing asks a person about, whether checked or not.
   const ready = records.filter(
     ([key, record]) => !decisions[key] && !needsPerson(record.verdict),
   );

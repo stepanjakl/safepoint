@@ -1,22 +1,3 @@
-/*
-  pnpm db:import [--dry-run]
-
-  Copies what the server kept as files under data/ into the database the app
-  would open (server/db/client.ts): DATABASE_URL, else PGlite at data/pglite/
-  under the working directory: every kind the server once kept as files
-  (scripts/db/import-kept-data/kinds.ts).
-
-  Safe to run twice: a row already there with the same content is left alone
-  and counted as present, and one there with other content is reported and
-  not overwritten. It never writes, moves or deletes a file. --dry-run reports
-  the same counts and writes nothing.
-
-  The folder is SAFEPOINT_DATA_DIR, else data/ under the working directory.
-  Exit 0 done, 1 something was refused, 2 it could not run.
-
-  Run with Node's `react-server` condition and the alias resolver
-  (package.json), as scripts/db/db.ts is.
-*/
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
@@ -52,7 +33,6 @@ const target =
     ? `PGlite at ${driver.dataDir}`
     : `the server at ${new URL(driver.url).host}`;
 
-// A dry run opens no database that is not there: it would have to make one.
 const nothingYet = driver.kind === 'pglite' && !existsSync(driver.dataDir);
 
 let exitCode = 0;
@@ -61,10 +41,7 @@ try {
     `${dryRun ? 'Dry run: ' : ''}importing ${dataDir} into ${target}${dryRun && nothingYet ? ' (not there yet: all of it would be new)' : ''}`,
   );
   const opened = await open(
-    dryRun && nothingYet
-      ? // An empty one of its own, in memory: the same counts, nothing on disk.
-        { kind: 'pglite', dataDir: 'memory://' }
-      : driver,
+    dryRun && nothingYet ? { kind: 'pglite', dataDir: 'memory://' } : driver,
     { migrate: driver.kind === 'pglite' },
   );
   try {

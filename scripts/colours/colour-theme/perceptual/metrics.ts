@@ -1,12 +1,5 @@
 import Color from 'colorjs.io';
 
-/*
-  The measurements the perceptual checks are made of: each takes CSS colour
-  strings (whatever getComputedStyle returned) and returns a number. Nothing
-  here knows about the app; see docs/interface/COLOUR-TESTING.md for what each
-  one means and what it must not be asked.
-*/
-
 const parse = (colour: string | Color) =>
   typeof colour === 'string' ? new Color(colour) : colour;
 
@@ -15,39 +8,27 @@ const xyz100 = (colour: string | Color) =>
     .to('xyz-d65')
     .coords.map((value) => (value ?? 0) * 100) as [number, number, number];
 
-/* CIE L*: lightness from relative luminance alone, so it is the same for a
-   grey and a saturated colour of equal luminance. */
 export function lstar(colour: string | Color) {
   const y = xyz100(colour)[1] / 100;
   return y > 216 / 24389 ? 116 * Math.cbrt(y) - 16 : (24389 / 27) * y;
 }
 
-/* OKLab lightness, 0 to 1. The space the surface lift is measured in. */
 export function oklabL(colour: string | Color) {
   return parse(colour).to('oklab').coords[0] ?? 0;
 }
 
-/* CIEDE2000, with kL = kC = kH = 1: distance including chroma and hue, so a
-   grey and a saturated colour of equal lightness are not zero apart. */
 export function deltaE2000(a: string | Color, b: string | Color) {
   return parse(a).deltaE(parse(b), '2000');
 }
 
-/* WCAG 2 contrast ratio, 1 to 21. The only text-contrast measure that is a
-   standard today. */
 export function wcag(foreground: string | Color, background: string | Color) {
   return parse(foreground).contrastWCAG21(parse(background));
 }
 
-/* APCA lightness contrast, signed: positive for dark text on a light ground.
-   Advisory: WCAG 3 has no contrast algorithm yet. */
 export function apca(foreground: string | Color, background: string | Color) {
   return parse(background).contrastAPCA(parse(foreground));
 }
 
-/* ── Colour-vision deficiency ───────────────────────────────────────────────
-   Machado, Oliveira and Fernandes (2009), severity 1.0, applied in linear sRGB.
-   Cross-checked against Chrome's own emulation in metrics.test.ts. */
 export type Deficiency =
   'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia';
 
@@ -106,18 +87,8 @@ export function simulate(colour: string | Color, kind: Deficiency) {
   ).to('srgb');
 }
 
-/* ── Hellwig and Fairchild (2022) with the Helmholtz–Kohlrausch extension ──
-   CAM16 with the revised lightness-to-brightness relation (HF22) and the
-   lightness term for saturated colours looking brighter than greys of the
-   same luminance (Hellwig, Stolitzka and Fairchild 2022). Ported from the
-   colour-science implementation and validated against its published vector in
-   metrics.test.ts. The H-K term is a model, not a measurement: the literature
-   has it overpredicting the weaker effect found in older datasets, so use the
-   result as a band across viewing conditions, never as a single truth. */
 export type Viewing = {
-  /* Adapting field luminance, cd/m². About a fifth of the display white. */
   adaptingLuminance: number;
-  /* Luminous factor of the background, % of white. */
   backgroundFactor: number;
   surround: 'average' | 'dim' | 'dark';
 };
@@ -128,7 +99,6 @@ const SURROUND = {
   dark: { F: 0.8, c: 0.525, Nc: 0.8 },
 } as const;
 
-/* A UI on an 80 cd/m² display, in a lit room. */
 export const UI_VIEWING: Viewing = {
   adaptingLuminance: 16,
   backgroundFactor: 20,
@@ -216,7 +186,6 @@ export function hellwig(
   return { J, Q, M, C, h, JHK, QHK };
 }
 
-/* A CSS colour through the model, against the white of the sRGB display. */
 export function appearance(
   colour: string | Color,
   viewing: Viewing = UI_VIEWING,
@@ -224,11 +193,6 @@ export function appearance(
   return hellwig(xyz100(colour), xyz100('white'), viewing);
 }
 
-/* ── Ensemble ───────────────────────────────────────────────────────────────
-   One colour's lightness in every model we trust to say something, on a common
-   0-100 scale. The models are built differently and answer different
-   questions: where they agree the number is safe; where they disagree on sign,
-   the question is for a person, not for whichever model flatters the fix. */
 export type LightnessModels = {
   oklab: number;
   cieLstar: number;
@@ -254,8 +218,6 @@ export function lightnessModels(
   };
 }
 
-/* How far a colour sits from a reference, per model: positive means lighter
-   than the reference. */
 export function lightnessGap(
   colour: string | Color,
   reference: string | Color,

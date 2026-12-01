@@ -5,13 +5,6 @@ import { BRUNCH_ORDERS_DEFINITIONS as owner } from '@/lib/processes/brunch-order
 import { capturedRead } from './captured.fixture';
 import { recordsOf } from './records';
 
-/*
-  Brunch orders’ weekly timing, held still while moments learn other forms:
-  every worked-out column of every record, at three read times in London,
-  as the code gave them before dated moments existed (captured from commit
-  2fc3a72). A change that moves one is a change to the one real process.
-*/
-
 const COLUMNS = [
   'count_age_hours',
   'hours_until_cutoff',
@@ -21,7 +14,6 @@ const COLUMNS = [
   'moment__delivery',
 ] as const;
 
-// Each record’s values in COLUMNS order.
 const CAPTURED: Record<
   string,
   { when: string; rows: Record<string, number[]> }

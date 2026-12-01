@@ -1,14 +1,10 @@
 import { APICallError } from 'ai';
 
-// What Google says about a refused request: which limit, and when to retry.
 export type Quota = {
   limit: string | null;
   retryAfterMs: number | null;
-  // How long the limit runs over, when Google says.
   window: 'minute' | 'day' | null;
-  // How many requests it allows; null when it limits something else, tokens.
   requests: number | null;
-  // The model the limit is counted on, which may not be the one asked.
   model: string | null;
 };
 

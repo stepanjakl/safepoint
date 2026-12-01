@@ -11,29 +11,6 @@ import { ensureProcess } from '@/server/db/scope';
 import { JOB_KINDS, jobs } from '@/server/db/schema';
 import { runner, type RunStatus } from '@/server/workflows/runner';
 
-/*
-  Server-only. The one place a background job is started and its progress
-  read. The work is a Vercel Workflow run (server/workflows/), so a job
-  carries on across a restart or a redeploy; the `jobs` row is its progress,
-  which every screen reads, written by the run's steps as they go.
-
-  Starting claims the key in the database first, so of two starts at once
-  (two browsers, two instances) one starts a run: an upsert that changes the
-  row only where no job is running, or where the one kept as running is
-  over. The claim names itself (`holder`); the run is then started under the
-  key's token, which at most one live run owns, and its id recorded. A step
-  writes only while its claim or its run still holds the row, so a run that
-  lost the key cannot write over the one that has it.
-
-  Whether a job kept as running is running is its run's status, not a
-  heartbeat: a run that ended without its last word, failed past its retries,
-  or whose World no longer knows it, reads as interrupted, in the words of the
-  job's kind. A claim that recorded no run within LEASE_MS was abandoned
-  between the claim and the start, and reads as interrupted too; a start may
-  take it over. A kind of job names its own key, schema and wording; nothing
-  here knows what a job does.
-*/
-
 type Progress = {
   step: string;
   running: boolean;
@@ -42,9 +19,7 @@ type Progress = {
   activity?: ProposalActivity | undefined;
 };
 
-// A job by its key: what a step is handed, to write its progress.
 export type JobKey = {
-  // Keeps one kind of job from taking another's key.
   kind: (typeof JOB_KINDS)[number];
   process: string;
   key: string;
@@ -52,16 +27,10 @@ export type JobKey = {
 
 export type JobRecord<P extends Progress> = JobKey & {
   schema: z.ZodType<P>;
-  // Said of a job kept as running whose run is over or gone.
   interrupted: string;
 };
 
-// A claim that has recorded no run this long after it was made was abandoned
-// between the claim and the start (its process stopped); a start takes it
-// over. Judged by the database's clock, so instances whose clocks differ
-// agree on it.
 export const LEASE_MS = 60_000;
-// A row written this recently is taken at its word; older, its run is asked.
 const FRESH_MS = 10_000;
 
 const whereJob = (job: JobKey) =>
@@ -75,7 +44,6 @@ const olderThan = (ms: number) =>
   sql`${jobs.heartbeatAt} < now() - make_interval(secs => ${ms / 1000})`;
 const lapsed = sql`(${jobs.runId} is null and coalesce(${olderThan(LEASE_MS)}, true))`;
 
-// What a row says of progress, as the columns and not the schema keep it.
 const columns = (progress: Progress) => ({
   step: progress.step,
   running: progress.running,
@@ -109,8 +77,6 @@ async function keptRow(job: JobKey): Promise<Kept | null> {
   return row ?? null;
 }
 
-// What a row says, read through the kind's schema; a row that does not fit it
-// is a job nobody can read, taken for none.
 function progressOf<P extends Progress>(
   schema: z.ZodType<P>,
   row: Pick<Kept, 'step' | 'running' | 'error' | 'writing' | 'activity'>,
@@ -128,11 +94,6 @@ function progressOf<P extends Progress>(
 const live = (status: RunStatus) =>
   status === 'pending' || status === 'running';
 
-/*
-  Whether a row kept as running is: 'live' while its run is (or a claim is
-  still young), 'over' once its run has ended or is gone, or the claim was
-  abandoned. A World that cannot be asked cannot say it stopped: 'live'.
-*/
 async function standing(row: Kept): Promise<'live' | 'over'> {
   if (!row.runId) return row.lapsed ? 'over' : 'live';
   if (row.fresh) return 'live';
@@ -150,16 +111,9 @@ export async function jobProgress<P extends Progress>(
   const kept = row && progressOf(job.schema, row);
   if (!row || !kept) return null;
   if (!kept.running || (await standing(row)) === 'live') return kept;
-  // Kept as running, but nothing is doing it: it stopped part way.
   return { ...kept, running: false, error: job.interrupted };
 }
 
-/*
-  Takes the key for a new start, unless a job is running under it: an upsert
-  that changes the row only where it is not running, where its claim was
-  abandoned, or where it still names the run seen to be over. Returns the
-  claim's holder, or what the row says when another start has the key.
-*/
 export async function claimJob<P extends Progress>(
   job: JobRecord<P>,
   initial: P,
@@ -195,7 +149,6 @@ export async function claimJob<P extends Progress>(
   return { other: row && progressOf(job.schema, row) };
 }
 
-// Who may write a job's row: the claim that started it, or its run.
 export type Fence = { holder: string; runId?: string | null };
 
 const fenced = (job: JobKey, { holder, runId }: Fence) =>
@@ -206,8 +159,6 @@ const fenced = (job: JobKey, { holder, runId }: Fence) =>
       : eq(jobs.holder, holder),
   );
 
-// Records the run a claim started, or the run already holding the key's
-// token, which then writes as the claim would.
 export async function recordRun(job: JobKey, holder: string, runId: string) {
   await (
     await database()
@@ -217,8 +168,6 @@ export async function recordRun(job: JobKey, holder: string, runId: string) {
     .where(fenced(job, { holder }));
 }
 
-// The progress a step starts from, the row as it is whoever wrote it last,
-// and when the job was claimed.
 export async function readJob<P extends Progress>(
   job: JobKey,
   schema: z.ZodType<P>,
@@ -234,11 +183,6 @@ export async function readJob<P extends Progress>(
     : null;
 }
 
-/*
-  Writes a job's progress, if the fence still holds the row; false when it
-  does not (another start took the key over). A run names itself, so a run
-  whose id the start could not record still holds its row.
-*/
 export async function noteJob(
   job: JobKey,
   fence: Fence,
@@ -261,28 +205,17 @@ export async function noteJob(
   return written.length > 0;
 }
 
-// The token at most one live run of a key owns.
 const tokenOf = ({ kind, process, key }: JobKey) =>
   `safepoint:${kind}:${process}:${key}`;
 
 const firstLine = (error: unknown) =>
   error instanceof Error ? error.message.split('\n')[0]! : 'Failed.';
 
-/*
-  Starts a job unless one is running under its key, here or anywhere: claims
-  the key, starts the workflow (given the claim's holder, which its steps
-  write under) and records the run. A run already owning the key's token is
-  recorded instead of a second one. A start that fails is the job's error.
-  Returns the progress as it stands: the claim's own, or a copy of what the
-  row says when another start has the key.
-*/
 export async function startJob<P extends Progress, I>(
   job: JobRecord<P> & {
     initial: P;
     workflow: (input: I) => Promise<unknown>;
     input: (holder: string) => NoInfer<I>;
-    // Called once the key is held, before the run starts: for a test's
-    // stand-ins, which are kept by the holder.
     held?: (holder: string) => void;
   },
 ): Promise<P> {

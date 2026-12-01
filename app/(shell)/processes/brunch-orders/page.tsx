@@ -23,11 +23,6 @@ import {
 import { lastWrite } from '@/server/storage/writes/applications';
 import { latestSummary } from '@/server/storage/reads/source-reads';
 
-/*
-  Brunch orders, built one step at a time (docs/processes/brunch-orders/PLAN.md).
-  A run is started by hand and moves only when a person
-  acts; it is kept in this browser, its read of the sheet on the server.
-*/
 export default async function BrunchOrdersPage({
   searchParams,
 }: PageProps<'/processes/brunch-orders'>) {
@@ -42,8 +37,6 @@ export default async function BrunchOrdersPage({
         <ProcessView
           process={brunchOrdersProcess}
           initialRunId={typeof run === 'string' ? run : null}
-          // Keyed: an element made here and drawn inside a client component is
-          // checked as a list child there, and warns without one.
           liveThread={<OrdersRun key="live" process={brunchOrdersProcess} />}
           inputs={SHEET_INPUTS}
           inputsPanel={

@@ -11,13 +11,10 @@ import {
 
 export type CitedCell = { top: number; left: number; label: string };
 
-// Paint the sticky header as one band so fractional column widths cannot expose seams.
-// The corner repeats its face to cover the headings that scroll under it.
 const EDGE = COMPACT_TABLE_CELL;
 const CELL = `${EDGE} text-left`;
 const ROW_NUMBER = `${EDGE} text-muted bg-surface-inset sticky left-0 z-1 text-right font-normal`;
 
-// A cell as the sheet returned it: unformatted, so a time is its serial number.
 const cellText = (cell: unknown) =>
   cell === null || cell === undefined ? '' : String(cell);
 

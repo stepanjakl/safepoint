@@ -12,11 +12,6 @@ import { asKeptRulebook, call, seedKeptRulebooks } from '../support/kept-runs';
 import { rulesReply } from '../support/rules';
 import { mockProcedure } from '../support/trpc';
 
-// Brunch orders, phase 1 (docs/processes/brunch-orders/PLAN.md): a run started by hand
-// shows its instructions, reads the sheet, and keeps that read. By default it
-// advances automatically through the deterministic steps without debug setup;
-// turning on the step-by-step debug preference reveals the manual setup controls.
-
 const serious = async (page: Page, include: string) =>
   (await new AxeBuilder({ page }).include(include).analyze()).violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')
@@ -38,7 +33,6 @@ test('a run shows its instructions, reads the sheet and keeps the read', async (
   expect(await page.evaluate(() => devicePixelRatio)).toBe(2);
   await page.getByRole('button', { name: 'Start run' }).first().click();
 
-  // The instructions the run answers to, open as its request.
   await expect(page.getByText('What this is for')).toBeVisible();
   await expect(
     page.getByText(/^Each week, suggest how many of each product to order/),
@@ -103,19 +97,16 @@ test('a run shows its instructions, reads the sheet and keeps the read', async (
   ).toHaveAttribute('aria-current', 'true');
   await page.getByRole('button', { name: 'Runs', exact: true }).click();
 
-  // It waits for a person to read the sheet.
   const read = page.getByRole('button', {
     name: 'Read the sheet',
     exact: true,
   });
   await expect(page.getByText('Waiting for you to read.')).toBeVisible();
   await read.last().click();
-  // The first read can wait on the dev server compiling its route.
   await expect(read.first()).toHaveAttribute('aria-expanded', 'false', {
     timeout: 30_000,
   });
   await read.first().click();
-  // The read just taken opens its card under its own header.
   const head = page.getByRole('button', {
     name: /^Google Sheets 5 tabs Read · /,
   });
@@ -140,7 +131,6 @@ test('a run shows its instructions, reads the sheet and keeps the read', async (
     /rounded-icon/,
   );
 
-  // The data, one tab at a time, from the keyboard.
   const view = page.getByRole('button', { name: 'View data' });
   await view.focus();
   await page.keyboard.press('Enter');
@@ -198,7 +188,6 @@ test('a run shows its instructions, reads the sheet and keeps the read', async (
   await expect(drawer).toHaveCount(0);
   await expect(view).toBeFocused();
 
-  // A tab's row opens the drawer at that tab, and hands focus back to it.
   const salesRow = card.getByRole('button', {
     name: /^Sales, \d+ rows\. View its data\.$/,
   });
@@ -210,7 +199,6 @@ test('a run shows its instructions, reads the sheet and keeps the read', async (
   await expect(salesRow).toBeFocused();
   expect(await serious(page, 'ol.thread')).toEqual([]);
 
-  // A reload finds the run where it was, read and all.
   await page.reload();
   await page
     .getByRole('button', { name: 'Read the sheet', exact: true })
@@ -327,7 +315,6 @@ test('by default a run advances automatically from reading to proposing, and Twe
   expect(readSources).toEqual(['live']);
   expect(proposalStarted).toBe(1);
 
-  // None of the trial/debug setup sections are rendered by default.
   await expect(page.getByRole('region', { name: 'Read setup' })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Draft setup' })).toHaveCount(
     0,
@@ -342,7 +329,6 @@ test('by default a run advances automatically from reading to proposing, and Twe
     page.locator('ol.thread').getByText('22 values worked out').first(),
   ).toBeAttached();
 
-  // Toggling Step by step in Design controls reveals the debug sections.
   const panel = page.locator('.sp-devctl');
   await panel.getByRole('button', { name: 'Design controls' }).click();
   await panel

@@ -1,22 +1,8 @@
-/* ── Base ───────────────────────────────────────────────────────────────────
-   Document defaults, and the two type treatments Tailwind has no utility for.
-   ────────────────────────────────────────────────────────────────────────── */
-
 @layer base {
-  /* @supports (corner-shape: superellipse(1.16)) {
-    :where(*, *::before, *::after) {
-      corner-shape: superellipse(1.16);
-    }
-  } */
-
   html {
-    /* Keep this at the viewport: on nested content it stops wheel input from
-       reaching the pane that scrolls the run. */
     overscroll-behavior: none;
     background-color: var(--sp-canvas);
     color: var(--sp-text-primary);
-    /* iOS draws a grey box over a tapped control; every control has its own
-       pressed face. Inherited, so this covers the app. */
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -25,13 +11,8 @@
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
     -webkit-font-smoothing: antialiased;
-    /* Per-family; the tag numbers are not portable between typefaces. */
     font-feature-settings: var(--sp-font-features);
   }
-
-  /* No outline of the app's own: a control draws keyboard focus in the face
-     its hover already has. Forced colours drop author backgrounds, so there
-     the system outline comes back. */
   :focus-visible {
     outline: none;
   }
@@ -45,10 +26,6 @@
   summary {
     cursor: default;
   }
-
-  /* Here rather than on each button, so a hand-styled control is born with
-     both and nothing has to opt in. The components layer outranks this, so
-     these are fallbacks for a control that states no cursor of its own. */
   :where(button, [role='button']) {
     cursor: pointer;
     user-select: none;
@@ -69,17 +46,11 @@
     }
   }
 }
-
-/* ── Type utilities ─────────────────────────────────────────────────────── */
-/* Tracked uppercase readouts for legends, sources, modes and states. */
 @utility readout {
   font-family: var(--font-mono);
-  /* Read from --sp-* rather than the theme name: `@theme inline` substitutes
-     those only into generated utilities, never a hand-written one. */
   font-size: var(--sp-text-micro);
   line-height: var(--sp-text-micro--lh);
   font-weight: var(--sp-mono-weight);
-  /* Not inherited from body: the utility family can differ from the sans. */
   font-feature-settings: var(--sp-mono-features);
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -94,8 +65,6 @@
   color: var(--sp-thread-fact-ink);
   background-color: var(--sp-thread-fact-face);
 }
-
-/* Tabular values: prices, quantities, percentages, identifiers, times. */
 @utility value {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;

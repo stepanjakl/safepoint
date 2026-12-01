@@ -38,15 +38,8 @@ const DIRECTIONS: { id: Direction; name: string; note: string }[] = [
 
 const NAME = 'Reading sources';
 const TOTAL = 9;
-// Two beats of the ring, so the ticks keep time with the rows' beats.
 const TICK_MS = 4400;
 
-/*
-  The shimmer directions for the running step's name, side by side and in
-  time with one another, each on a running step drawn with the thread's own
-  classes. Restart remounts them all: they resync, and E shows its first
-  beats again.
-*/
 export function ShimmerDirections() {
   const [rate, setRate] = useState(1);
   const [run, setRun] = useState(0);
@@ -157,8 +150,6 @@ function ShimmerRow({
           </span>
           <span className="thread-step-facts">
             <span className="thread-step-fact">
-              {/* Keyed on the count, so each tick mounts it and B's bump
-                  plays once; the pill around it keeps its beat. */}
               <span key={count} className="shimmer-direction-count">
                 {count} of {TOTAL}
               </span>

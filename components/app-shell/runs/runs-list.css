@@ -1,30 +1,13 @@
-/* ── Sheet list ─────────────────────────────────────────────────────────────
-   A sticky first row naming the section, then rows separated by hairlines.
-   The name is a row of the list rather than a header above it, so the four
-   sections each say what they are without paying for the space twice -- and
-   sticky, so it keeps saying it while the list scrolls.
-   ────────────────────────────────────────────────────────────────────────── */
-
 :root {
   --sp-sheet-completed-label: var(--sp-text-muted);
-  /* A run row is a control, so its stamp reads the ramp rather than the prose
-     text roles. Three rungs each, one per row state; the day sits darker than
-     the time, so the pair reads as one stamp at two resolutions. */
   --sp-sheet-date: light-dark(var(--sp-neutral-800), var(--sp-neutral-200));
   --sp-sheet-date-hover: light-dark(var(--sp-neutral-825), var(--sp-neutral-200));
   --sp-sheet-date-current: light-dark(var(--sp-neutral-925), var(--sp-neutral-50));
   --sp-sheet-time: light-dark(var(--sp-neutral-625), var(--sp-neutral-275));
   --sp-sheet-time-hover: light-dark(var(--sp-neutral-725), var(--sp-neutral-225));
   --sp-sheet-time-current: light-dark(var(--sp-neutral-825), var(--sp-neutral-150));
-  /* The chosen row's fade starts at the ring's own colour, so its edge is the
-     border rather than a near match beside it. */
   --sp-sheet-current: var(--sp-raised-ring);
-  /* The seam a run under the pointer draws where it meets another run: the
-     pane itself, so beside a run at rest it is not there, and beside the
-     chosen one it divides them. */
   --sp-sheet-seam: var(--sp-surface-primary);
-  /* Mock run badge in the tally slot: Radix cyan to match the mock CTA and
-     brand mark, stepping up on hover and selection like the tally segments. */
   --sp-sheet-mock-face: light-dark(var(--radix-cyan-4), var(--radix-cyan-dark-4));
   --sp-sheet-mock-face-hover: light-dark(var(--radix-cyan-5), var(--radix-cyan-dark-5));
   --sp-sheet-mock-face-current: light-dark(var(--radix-cyan-6), var(--radix-cyan-dark-6));
@@ -53,9 +36,6 @@
   --sp-sheet-hover-end: light-dark(var(--sp-neutral-75), var(--sp-neutral-800));
 }
 /* End of generated roles. */
-
-/* The lit fill's two stops, registered so the gradient animates between
-   states; `background-image` itself cannot transition. */
 @property --sheet-fill {
   syntax: '<color>';
   inherits: false;
@@ -66,7 +46,6 @@
   inherits: false;
   initial-value: transparent;
 }
-/* Registered so the runs column's top/bottom fades ease in and out on scroll. */
 @property --runs-fade-top {
   syntax: '<length>';
   inherits: true;
@@ -77,32 +56,17 @@
   inherits: true;
   initial-value: 0px;
 }
-
-/* Lets a sheet's rules reach the pane's ring across its lit edge (.sheet-bleed);
-   without it the frames around the sheet clip them at the edge. Clamped to at
-   least 1px so a 0.75px retina bleed does not land on a half 2x device pixel
-   (260.75px -> 521.5) and snap inward, exposing a white sliver beside the ring. */
 @utility clip-past-pane-highlight {
   overflow: clip;
   overflow-clip-margin: 1px;
-
-  /* Safari has no clip margin and would cut every bleed short of the ring.
-     Clip the paint instead, a pixel out, with --clip-past-round giving the
-     element's corner radii grown by that pixel (process-sheet.css). */
   @supports not (overflow-clip-margin: 1px) {
     overflow: visible;
     clip-path: inset(-1px round var(--clip-past-round, 0px));
     @media (width < 56.25rem) {
-      /* The pane clips mobile content. Clipping here cuts dividers short. */
       clip-path: none;
     }
   }
 }
-
-/* A column against the pane's side runs over its highlight to the ring, so
-   its rules reach it; text pads itself back. Its bands paint --band-start
-   short (sheet-band), clear of the ring's soft row; its rows' fills reach the
-   solid row (--row-band-start, .sheet-row). */
 @utility sheet-bleed {
   --sheet-bleed: 1px;
   --band-start: max(0px, var(--edge-ring-depth) + var(--sheet-bleed) - var(--spacing-pane-inset));
@@ -112,19 +76,15 @@
   );
   margin-inline-start: calc(var(--sheet-bleed) * -1);
 }
-/* And over the highlight below, so rows scrolled to the bottom reach the ring. */
 @utility sheet-bleed-bottom {
   margin-block-end: -1px;
 }
-/* A column of prose, not rows: padded back so only its head crosses. */
 @utility sheet-bleed-head {
   padding-inline-start: var(--sheet-bleed);
   & > .sheet-head {
     margin-inline-start: calc(var(--sheet-bleed) * -1);
   }
 }
-/* The same at the pane's other side. The head takes the notch arc's inner
-   radius, or its band paints over the ring. */
 @utility sheet-bleed-end {
   --sheet-bleed-end: 1px;
   --band-end: max(0px, var(--edge-ring-depth) + var(--sheet-bleed-end) - var(--spacing-pane-inset));
@@ -137,16 +97,12 @@
     border-start-end-radius: calc(var(--notch-corner) - var(--spacing-control-edge));
   }
 }
-/* A column of prose at that side: padded back so only its head crosses. */
 @utility sheet-bleed-end-head {
   padding-inline-end: var(--sheet-bleed-end);
   & > .sheet-head {
     margin-inline-end: calc(var(--sheet-bleed-end) * -1);
   }
 }
-
-/* A band's paint, short of the ring's soft row at a side the column bleeds
-   to (sheet-bleed). Paint only, so nothing in the band moves. */
 @utility sheet-band {
   background-position: var(--band-start, 0px) 0;
   background-size: calc(100% - var(--band-start, 0px) - var(--band-end, 0px)) 100%;
@@ -163,11 +119,6 @@
     flex-direction: column;
     min-width: 0;
   }
-  /* Drawn by the run that follows, so the list never ends on a rule hanging
-     over empty space. Between two runs it starts where their text does and
-     runs on to the pane's edge, a single line: the list's left edge is the
-     text, not the pane. One weight with the sheet's own side rule: two
-     different hairlines a centimetre apart read as two kinds of boundary. */
   .sheet-list > li + li {
     position: relative;
   }
@@ -181,11 +132,6 @@
     box-shadow: inset 0 var(--edge-rule) 0 var(--sp-raised-ring);
     pointer-events: none;
   }
-  /* A lit run -- chosen, focused or under the pointer -- takes the rules above
-     and below it, so its fill reads as one shape, as a list row's does
-     and the head's line does above the first run. A band's own edges
-     stay: it is a row of its own, and the lit fill stops at its line. The hover
-     arm only where hover is real. */
   .sheet-list > li::before,
   .sheet-list > li + li {
     transition:
@@ -205,8 +151,6 @@
       opacity: 0;
     }
   }
-  /* One opaque stroke from the following row's edge in either direction.
-     A soft pixel would blend with a different fill when selection swaps sides. */
   .sheet-list > li + li::after {
     --sheet-seam-width: max(var(--dp), var(--highlight-sheet-solid));
     content: '';
@@ -227,28 +171,18 @@
     + li:has(> .sheet-row[data-current])::after {
     opacity: 1;
   }
-  /* Under a boundary band the line is the band's own lower edge, so it runs
-     the band's full width, as the band's top edge does. */
   .sheet-list > li:has(> .sheet-break) + li {
     border-top: var(--edge-rule) solid var(--sp-raised-ring);
   }
   .sheet-list > li:has(> .sheet-break) + li::before {
     display: none;
   }
-  /* And one to close the list. The list does not run to the bottom of its
-     column -- a note sits under it -- so the last row needs a rule of its own
-     or it reads as trailing off rather than ending. */
   .sheet-list > li:last-child {
     border-bottom: var(--edge-rule) solid var(--sp-raised-ring);
   }
-  /* A set height, not a minimum: the four sections put different controls in
-     the trailing slot, and on a minimum each would set the row's height, so
-     the label moved as the reader changed section. */
   .sheet-head {
     position: sticky;
     top: 0;
-    /* A band: over the rows (z-2) that scroll beneath it, and over the lit
-       line of a rule (z-1) above it. */
     z-index: 3;
     display: flex;
     align-items: center;
@@ -256,19 +190,12 @@
     gap: 0.5rem;
     box-sizing: border-box;
     height: var(--spacing-sheet-head);
-    /* A single panel's column is a flex column (SinglePanel); without this a
-       long section squeezes the head down to its text. */
     flex-shrink: 0;
-    /* The title starts where every row's text under it starts. The trailing
-       side is shorter because a control's face reaches past its ink. */
     padding-inline: calc(var(--spacing-sheet-inset) + var(--sheet-bleed, 0px))
       calc(0.5rem + var(--sheet-bleed-end, 0px));
-    /* Opaque, not a wash: rows pass underneath it. A band, so what sits on
-       it keeps its distance from the band. */
     @apply ground-band;
     background: linear-gradient(var(--sp-surface-band), var(--sp-surface-band));
     @apply sheet-band;
-    /* Reserve the divider's depth so sheet controls centre above it. */
     --sheet-head-rule: max(var(--edge-hairline), var(--structural-divider-border));
     padding-block-end: calc(var(--sheet-head-rule) - var(--structural-divider-border));
     border-bottom: var(--structural-divider-border) solid CanvasText;
@@ -315,16 +242,6 @@
       top: auto;
     }
   }
-  /* The rule and its lit line are one line, drawn as the pane's edge is: the
-     solid row outside, then the soft row mixed with the sheen, then the sheen
-     (the ring and sheen split, geometry.css). The rule's rows lie in the head;
-     the sheen under it stops short of the ring's soft row as the band does
-     (sheet-band), since the ring's soft row lies under the sheet, in the
-     pane's face (resizable-shell.css). */
-  /* The rule as bands: the solid row across to the ring, the soft row short
-     of the ring's soft row as the band is (sheet-band), or the two double
-     there. While the row under it is lit, the soft row is that row's fill,
-     from the same stops over the same span, so the fill meets the solid row. */
   .sheet-head {
     --sheet-head-highlight: var(--sp-raised-edge);
   }
@@ -355,14 +272,10 @@
       --sheet-fill var(--duration-state) ease-out,
       --sheet-fill-end var(--duration-state) ease-out;
     pointer-events: none;
-    /* Safari < 26 misreads rem while an @property transitions
-       (STYLING-SYSTEM.md → Motion). */
     @supports not (anchor-name: --a) {
       transition: none;
     }
   }
-  /* In the column only: in the strip every row lies under the head, and the
-     strip reaches over the head's soft row itself (.sheet-strip). */
   @container sheet (width >= 52rem) {
     .sheet-head:has(+ .sheet-list > li:first-child > .sheet-row[data-current])::before {
       --sheet-fill: var(--sp-sheet-current);
@@ -415,9 +328,6 @@
       display: none;
     }
   }
-  /* Over a run list the head's line is the one under it. The head paints above
-     the rows, so its line steps back while the run under it is lit, or it
-     would lie across that fill. */
   .sheet-head:has(
     + .sheet-list > li:first-child > .sheet-row:is([data-current], :focus-visible, :focus-within)
   ) {
@@ -428,26 +338,17 @@
       --sheet-head-highlight: transparent;
     }
   }
-  /* Nothing in the trailing slot may grow the row it sits in. */
   .sheet-head > * {
     flex: 0 0 auto;
     min-width: 0;
   }
-  /* A boundary that is not a row: the instructions or the rules moved between
-     the run above and the one below, so the two are not comparable. Banded
-     between its own rule and the next row's, because it marks the gap, not
-     either run. */
   .sheet-break {
-    /* The chip is a circle's end on the pill's: one inset on its three free
-       sides, which is the pill's height less the chip's, halved. */
     --chip-height: 1rem;
     --chip-inset: 0.1875rem;
     display: flex;
     align-items: center;
     gap: 0.625rem;
     width: 100%;
-    /* On the rows' axis, not its own: it is read in the run of the list, and
-       the rows above and below it are what it is read against. */
     padding-block: 0.3125rem;
     padding-inline: calc(var(--spacing-sheet-inset) + var(--sheet-bleed, 0px))
       calc(var(--spacing-sheet-inset) + var(--sheet-bleed-end, 0px));
@@ -462,9 +363,6 @@
     gap: 0.25rem;
     min-width: 0;
   }
-  /* First, on the same edge as the runs' days, so the list's left column reads
-     as one timeline; wide enough for the longest ("Aug 25") so the pills start
-     on one edge too. */
   .sheet-break-date {
     flex: none;
     min-width: 6ch;
@@ -472,16 +370,12 @@
     line-height: var(--sp-text-micro--lh);
     white-space: nowrap;
   }
-  /* The version or revision it moved to, as the formulas draw a name they
-     read: its own face, on the pill's. */
   .sheet-break-pill {
     @apply pill-shape;
     --chip-face: var(--sp-surface-selected-mid);
     gap: 0.3125rem;
     height: calc(var(--chip-height) + 2 * var(--chip-inset));
     padding-inline: 0.5rem var(--chip-inset);
-    /* No face at rest: the chip is the one filled shape, and the pill's face
-       is the press target's, which arrives with the pointer. */
     color: var(--sp-sheet-break-ink);
     background-color: transparent;
     transition:
@@ -501,9 +395,6 @@
     font-weight: var(--font-weight-semibold);
     transition: background-color var(--duration-state) ease-out;
   }
-  /* The thread heading's arrow, inside the chip: it opens out beside the name
-     on the pointer or the keyboard, so a list of boundaries is not dotted with
-     arrows for a row that is not the reader's errand. */
   .sheet-break-arrow {
     flex: none;
     width: 0;
@@ -533,17 +424,6 @@
       transition-delay: 0ms, 0ms, var(--duration-state);
     }
   }
-  /* Base, hover, focus and current are one machine; an arm of it filed in
-     markup belongs to neither place. Nothing in the row is tinted by its state
-     except the mark and its name -- the state is already said in words. */
-  /* One inset on all four sides: the status mark sits in the corner of that
-     box and is measured against it. */
-  /* Every row is the same height and none of them states it. It is the sum of
-     four named terms:  inset + mark + band gap + bar + inset.
-     Nothing in the row is free to change its own height, which is what makes
-     them equal; a `height` would only clip a row that disagreed.
-     A grid, not stacked bands: both right-hand cells end on the row's inset,
-     so the state's mark and the bar share one edge. */
   .sheet-row {
     position: relative;
     display: grid;
@@ -552,18 +432,12 @@
     column-gap: 0.625rem;
     row-gap: var(--spacing-sheet-band-gap);
     width: 100%;
-    /* Two pixels less above and below than at the sides: the marks keep their
-       corner on the horizontal inset, and the row loses four pixels. */
-    /* --strip-soft: what the strip reaches over its rules' soft rows (below). */
     padding-block: calc(var(--spacing-sheet-inset) - 0.125rem + var(--strip-soft, 0px));
     padding-inline: calc(var(--spacing-sheet-inset) + var(--sheet-bleed, 0px))
       calc(var(--spacing-sheet-inset) + var(--sheet-bleed-end, 0px));
-    /* Lit, it covers a neighbouring rule's lit line (z-1); under the heads. */
     z-index: 2;
     text-align: start;
     cursor: pointer;
-    /* Fades toward the column's divider; over the pane's highlight and its
-       soft row, to the ring's solid row. */
     --band-start: var(--row-band-start, 0px);
     --band-end: var(--row-band-end, 0px);
     background-image: linear-gradient(to right, var(--sheet-fill), var(--sheet-fill-end));
@@ -575,25 +449,15 @@
       transition: none;
     }
   }
-  /* One step and one curve for everything in the row: a part on its own
-     timing arrives late to a change it is part of. color and background-color
-     cover all of them; a part that never changes never transitions. */
   .sheet-row *,
   .sheet-row::before {
     transition:
       color var(--duration-state) ease-out,
       background-color var(--duration-state) ease-out;
   }
-  /* The whole row is the target, so the pointer must not change over the parts
-     inside it -- a text cursor over the date and a help cursor over the status
-     read as three things stacked rather than one row. */
   .sheet-row * {
     cursor: inherit;
   }
-  /* Three rungs of ink: rest, pointer, current. The row, tally and stamp
-     advance together; the status label holds because the status itself does.
-     Values are the row's own tokens (--sp-sheet-* at the top of this file),
-     not the page's prose text roles. */
   .sheet-row {
     --sheet-ink: var(--sp-sheet-date);
     --sheet-ink-quiet: var(--sp-sheet-time);
@@ -624,8 +488,6 @@
     --sheet-total-ink: var(--sp-sheet-total-ink-current);
     --sheet-total-label-ink: var(--sp-sheet-total-label-current);
   }
-  /* The day. Its line is the mark's own height, and the row centres the two,
-     so the pair reads as one line however the type scale is set. */
   .sheet-row-day {
     min-width: 0;
     font-size: var(--sp-text-sheet-date);
@@ -634,8 +496,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  /* The trigger is a glyph, not a word: a fact nobody acts on, and as a
-     labelled pill it was the widest object in the row for the least said. */
   .sheet-row-when {
     display: inline-flex;
     align-items: center;
@@ -643,11 +503,6 @@
     min-width: 0;
     color: var(--sheet-ink-quiet);
   }
-  /* The glyphs sit about a pixel in from their box (measured at 11px: clock
-     0.9, cursor 1.2), and a mono letter has a side bearing of its own, so the
-     box's start edge is pulled back half a pixel to put the clock under the
-     day's first letter; the cursor's point reads by its mass. */
-  /* Development only: the models a run used, across both columns. */
   .sheet-row-models {
     grid-column: 1 / -1;
     min-width: 0;
@@ -660,8 +515,6 @@
   .sheet-row-when > svg:first-child {
     margin-inline-start: -0.03125rem;
   }
-  /* Both right-hand cells end on the row's inset, so the state's mark and the
-     bar under it share one edge. */
   .sheet-row-status,
   .sheet-tally,
   .sheet-mock-pill {
@@ -687,28 +540,15 @@
   .sheet-row[data-current] .sheet-mock-pill {
     background: var(--sp-sheet-mock-face-current);
   }
-
-  /* Name, then mark. The mark is last in source as well as on screen, so a
-     screen reader hears the written order. No optical nudge: the box is the
-     mark's own height and the day opposite is set to the same. */
   .sheet-row-status {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
     flex: 0 0 auto;
     height: var(--spacing-sheet-mark);
-    /* Read first, so heavier than anything else in the row -- and at one
-       weight in every state: a weight that changed under the pointer would
-       resize the word and re-truncate the day beside it. */
     font-weight: var(--font-weight-label);
-    /* The one thing in the head that could wrap. It does not shrink either --
-       the day beside it truncates first -- so a long state name cannot put a
-       second line into a row and make it taller than its neighbours. */
     white-space: nowrap;
   }
-  /* Full weight from the start, one colour through every state -- including
-     its mark, since one thing said in a shape and a word should not be said in
-     two colours. A state that darkens under a pointer claims it changed. */
   .sheet-row-status {
     color: var(--sheet-status);
     transition: color var(--duration-state) ease-out;
@@ -716,29 +556,15 @@
   .sheet-row-status svg {
     color: inherit;
   }
-  /* Settled well is not news: colour is for what needs a person, so a run that
-     is done reads in the quiet ink, mark and word together. */
   .sheet-row:is([data-run-status='completed'], [data-run-status='approved']) .sheet-row-status {
     color: var(--sp-sheet-completed-label);
   }
-
-  /* Grey on every row: a fact about the run, not a state of it, and a second
-     coloured pill would compete with the one thing meant to be read first.
-     Its edge sits on the row's content edge. Filled glyph, because at 11px an
-     outlined one on a tinted ground is a smudge. */
-  /* Separate outcome faces and a labelled total. The gaps expose the row,
-     with more breathing room before the total than between outcomes. */
   .sheet-tally {
-    /* Content clearance from a straight edge; the edge shape adds to it. */
     --sheet-seg-inset: 0.125rem;
     --sheet-seg-padding-rounded: calc(var(--sheet-seg-inset) + 0.1875rem);
     --sheet-seg-padding-slanted: calc(var(--sheet-seg-inset) + var(--sheet-seg-slant));
-    /* Original optical insets by outcome position, plus clearance wherever
-       an edge is now slanted. Each end can be tuned independently. */
     --sheet-seg-first-start: calc(var(--sheet-seg-inset) + 0.375rem);
     --sheet-seg-first-end: var(--sheet-seg-padding-slanted);
-    /* Middle and last outcomes have the same two slanted edges.
-       Keep separate controls, with matching defaults for matching geometry. */
     --sheet-seg-middle-start: calc(var(--sheet-seg-padding-slanted) + 0.125rem);
     --sheet-seg-middle-end: var(--sheet-seg-padding-slanted);
     --sheet-seg-last-start: calc(var(--sheet-seg-padding-slanted) + 0.125rem);
@@ -746,7 +572,6 @@
     --sheet-total-start: var(--sheet-seg-padding-slanted);
     --sheet-total-end: var(--sheet-seg-padding-rounded);
     --sheet-total-only-end: calc(var(--sheet-seg-padding-rounded) + 0.125rem);
-    /* Gaps BETWEEN faces, separate from the padding INSIDE each face. */
     --sheet-seg-gap: 0.125rem;
     --sheet-total-gap: 0.25rem;
     --sheet-seg-slant: calc(var(--spacing-sheet-tally) * tan(var(--notch-angle)));
@@ -761,8 +586,6 @@
     display: inline-flex;
     align-items: center;
     gap: 0.125rem;
-    /* Both themes deepen their tint under the pointer and on selection.
-       The total overrides these colours with neutral roles. */
     background: light-dark(var(--severity-6), var(--severity-5));
     color: var(--severity-12);
     white-space: nowrap;
@@ -782,8 +605,6 @@
     background: light-dark(var(--severity-10), var(--sp-neutral-600));
     color: light-dark(var(--severity-1), var(--sp-neutral-0));
   }
-  /* Both sides use the header's angle. Overlapping their rectangular boxes
-     keeps the visible gap constant along the parallel diagonal edges. */
   .sheet-seg:not(.sheet-seg-total) {
     clip-path: polygon(
       var(--sheet-seg-slant) 0,
@@ -793,17 +614,14 @@
     );
   }
   .sheet-seg:first-child:not(.sheet-seg-total) {
-    /* First outcome, including one that is also the last. */
     padding-inline-start: var(--sheet-seg-first-start);
     padding-inline-end: var(--sheet-seg-first-end);
     clip-path: polygon(0 0, 100% 0, calc(100% - var(--sheet-seg-slant)) 100%, 0 100%);
   }
-  /* Middle outcomes exclude the first and the one immediately before total. */
   .sheet-seg:not(:first-child):not(:nth-last-child(2)):not(.sheet-seg-total) {
     padding-inline-start: var(--sheet-seg-middle-start);
     padding-inline-end: var(--sheet-seg-middle-end);
   }
-  /* Last outcome: second-to-last child because the total always follows it. */
   .sheet-seg:nth-last-child(2):not(:first-child):not(.sheet-seg-total) {
     padding-inline-start: var(--sheet-seg-last-start);
     padding-inline-end: var(--sheet-seg-last-end);
@@ -811,11 +629,8 @@
   .sheet-seg + .sheet-seg {
     margin-inline-start: calc(var(--sheet-seg-gap) - var(--sheet-seg-slant));
   }
-  /* A matching slanted leading edge, separated from the last outcome. */
   .sheet-seg-total {
-    /* The value utility reads this weight; labels inherit the same semibold. */
     --sp-mono-weight: var(--font-weight-semibold);
-    /* Total after outcomes: slanted start, rounded end. */
     padding-inline-start: var(--sheet-total-start);
     padding-inline-end: var(--sheet-total-end);
     gap: 0.25rem;
@@ -833,17 +648,13 @@
     margin-inline-start: calc(var(--sheet-total-gap) - var(--sheet-seg-slant));
   }
   .sheet-seg-total:only-child {
-    /* Total alone: rounded at both ends, the figure's lead on the start. */
     padding-inline-start: 0;
     padding-inline-end: var(--sheet-total-only-end);
     clip-path: none;
   }
-  /* After outcomes the figure ends the tally, so its lead takes the end. */
   .sheet-seg-total:not(:only-child) {
     padding-inline-end: 0;
   }
-  /* A settled run's total is a fact, not a verdict: figure and noun in plain
-     ink, with no face, ending on the row's inset. */
   .sheet-row:is([data-run-status='completed'], [data-run-status='approved'])
     .sheet-seg-total:only-child {
     padding-inline-end: 0;
@@ -856,13 +667,11 @@
     padding-inline: 0;
     background: none;
   }
-  /* The figure on its own rounded lead, the whole tally's height. */
   .sheet-total-lead {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     align-self: stretch;
-    /* Never narrower than it is tall: a one-digit figure is a circle. */
     min-width: var(--spacing-sheet-tally);
     padding-inline: var(--sheet-seg-padding-rounded);
     border-radius: 999px;
@@ -874,11 +683,6 @@
     min-width: calc(var(--spacing-sheet-tally) - 2 * var(--sheet-total-lead-inset));
     padding-inline: calc(var(--sheet-seg-padding-rounded) - var(--sheet-total-lead-inset));
   }
-
-  /* One width whether the count is one digit or two: parts that changed width
-     with their value would make two runs with the same outcomes look like
-     different shapes. Two digits of the figure's own measure, so it grows with
-     the type rather than being a pixel guess. */
   .sheet-seg:not(.sheet-seg-total) > .value {
     min-width: 2ch;
     text-align: center;
@@ -897,20 +701,13 @@
     }
   }
   @media (forced-colors: active) {
-    /* Forced colours flatten the current row's fill, and there is no rail left
-       to fall back on, so the row states it as an edge instead -- inset, so
-       gaining it does not move anything in the row. */
     .sheet-row[data-current] {
       outline: 2px solid Highlight;
       outline-offset: -2px;
     }
-    /* Forced colours repaint every fill as one system colour, which would
-       merge the bar's segments into a single block. An edge on each keeps the
-       parts countable even when their tones are gone. */
     .sheet-seg {
       box-shadow: inset 0 0 0 1px CanvasText;
     }
-    /* Keep complete outlines when system colours replace the coloured faces. */
     .sheet-seg:not(.sheet-seg-total),
     .sheet-seg:first-child:not(.sheet-seg-total),
     .sheet-seg-total {
@@ -924,10 +721,6 @@
     }
   }
   @container sheet (width >= 52rem) {
-    /* Mask the list rather than overlaying the pane: a lit row's bleed still
-       covers the pane's inner highlight when unmasked, while scrolled edges
-       dissolve the row back to reveal that highlight underneath without ever
-       masking the scroller's scrollbar. */
     .process-runs-list[data-runs-scrollable] > .sheet-list {
       --runs-fade: 1.5rem;
       --runs-fade-top: 0px;
@@ -975,20 +768,12 @@
       mask-position: 0 100%;
     }
   }
-  /* Too narrow for three columns: the rail becomes a strip above the thread,
-     the divider moves to the leading edge, and the version boundary comes off
-     -- it means nothing once two runs sit side by side. Only widths change
-     between the two layouts, never a colour: the rules transition their
-     colours, and a reset colour fades in on every crossing. */
   @container sheet (width < 52rem) {
     .sheet-list {
       flex-direction: row;
       overflow-x: auto;
       overscroll-behavior-x: contain;
     }
-    /* One width for every item, on whole pixels, so the dividers between
-       them land on device pixels: sized to their text, a run's width was
-       fractional and its divider soft. Holds the widest item as written. */
     .sheet-list > li {
       flex: 0 0 13.5rem;
     }
@@ -1003,21 +788,10 @@
     .sheet-break {
       display: none;
     }
-    /* The strip and its head are the header's last rows (process-header.css):
-       no band, and the head keeps its rule and lit line -- but under the
-       runs, so a lit run covers the line, as the head's own band covers a
-       rule's lit line in the column. */
-    /* Level 0, not under the runs' own z-index: the list's scroll fades mask
-       it into a layer of its own, which only document order can lift over
-       the head. */
     .sheet-strip > .sheet-head {
       z-index: 0;
       background: none;
     }
-    /* Between runs, the column's rule stood on its end: from the head's rule,
-       over its lit line, to the floor, faded beside a lit run as in the column,
-       where that run's seam takes over (.sheet-row). Painted as a fill, so
-       its border colour never changes between layouts. */
     .sheet-strip > .sheet-list > li + li {
       border-inline-start-width: 0;
     }
@@ -1041,7 +815,6 @@
       width: var(--sheet-seam-width);
       height: auto;
     }
-    /* The strip hides version boundaries, so every adjacent run can meet. */
     .sheet-strip
       > .sheet-list
       > li:has(> .sheet-row[data-current])
@@ -1052,20 +825,13 @@
       + li:has(> .sheet-row[data-current])::after {
       opacity: 1;
     }
-    /* A lit run's fill meets the solid rows above and below it, as a lit row
-       meets the pane's ring: the list reaches over the head rule's soft row
-       and the strip's own, and each run pads out by as much (.sheet-row), so
-       nothing moves. */
     .sheet-strip > .sheet-list {
       --strip-soft: calc(var(--edge-hairline-depth) - var(--edge-hairline-solid));
       margin-block: calc(var(--strip-soft) * -1);
     }
-    /* The column's rule is the strip's floor, so no run draws one of its own. */
     .sheet-strip > .sheet-list > li:last-child {
       border-bottom-width: 0;
     }
-    /* A lit run takes the rules either side of it, as a lit row in the column
-       takes those above and below. */
     .sheet-list > li:has(> .sheet-row:is([data-current], :focus-visible)),
     .sheet-list > li:has(> .sheet-row:is([data-current], :focus-visible)) + li {
       border-inline-start-color: transparent;

@@ -57,23 +57,8 @@ import { WalkthroughHint } from '@/components/ui/walkthrough-hint';
 import { useScreenSettled } from '@/components/ui/screen-settled';
 import { useWalkthrough } from '@/components/app-shell/walkthrough';
 
-/*
-  The title row that leads with a chevron. Symmetric padding and no edge of its
-  own, so its chevron sits the same distance from the left as the workspace
-  item's chevron sits from the right -- the two are the same control turned
-  around, and a reader moving between the panes should not see the arrow shift.
-
-  The edge matters: while this carried a 1.5px transparent border and the
-  workspace item did not, the two chevrons were 1.5px out of step.
-*/
 const MENU_BACK_BOX = cx(MENU_LEVEL_BUTTON, 'shell:px-1.75');
 
-/*
-  The sidebar: the brand row and its two toggles, the two levels it travels
-  between, and the notice and account at its foot. Each part is its own
-  component beside this one; what is here is the state they share -- which
-  level is showing, the search query, and the draft order while arranging.
-*/
 export function ProcessMenu({
   items: scenarioItems,
   initialOrder,
@@ -81,23 +66,17 @@ export function ProcessMenu({
   visitor = null,
 }: {
   items: ProcessNavigationItem[];
-  /** The order the server read from the cookie, for SSR and hydration. */
   initialOrder: string | null;
-  /** The name on the gate's cookie; null where there is no gate. */
   signedInAs?: string | null;
-  /** Who the anonymous visitor cookie names, shown when no one is signed in. */
   visitor?: AnonymousVisitor | null;
 }) {
   const drawer = useContext(NavigationDrawerContext);
   const searchOnOpen = drawer?.searchOnOpen ?? false;
-  // Each row under the name it was last given in this browser.
   const names = useProcessNames();
   const items = scenarioItems.map((item) => ({
     ...item,
     name: names[item.id] ?? item.name,
   }));
-  // The shell is a layout that stays mounted across navigation, so the current
-  // process is read here rather than handed down by each page.
   const current = usePathname();
   const screenSettled = useScreenSettled();
   const walkthrough = useWalkthrough();
@@ -133,27 +112,12 @@ export function ProcessMenu({
           .includes(search),
       );
 
-  /*
-    The reorder handles' travel, on the same duration and curve as the pane
-    slide so the two modes of the menu move alike. Reduced motion collapses the
-    duration to nothing rather than removing the animation, which keeps the same
-    code path and still ends on the same layout.
-  */
   const reduceMotion = useReducedMotion();
   const collapse = {
     duration: reduceMotion ? 0 : DURATION_PANE,
     ease: EASE_OUT_EMPHASIZED,
   };
-  // The handles are out while the mode is on, and previewed while the button
-  // that turns it on is under the pointer.
   const showGrip = customising || previewHandles;
-  /*
-    The handles' fade runs in sequence with the travel rather than alongside
-    it. Coming out, the label moves aside first and the handles fade into the
-    space it left; going back, they fade out first and only then does the label
-    close the gap. Together, the handles were half drawn while still sliding
-    under a label on its way.
-  */
   const fade = {
     duration: reduceMotion ? 0 : DURATION_STATE,
     ease: 'easeOut',
@@ -161,13 +125,6 @@ export function ProcessMenu({
   const gripTransition = showGrip
     ? { default: collapse, opacity: { ...fade, delay: collapse.duration } }
     : { default: { ...collapse, delay: fade.duration }, opacity: fade };
-  /*
-    The search band in the same order, with one difference going in: the field
-    and its rule fade in from halfway through the band's travel rather than
-    after it. ⌘K puts the caret in the field at once, and a caret blinking in a
-    blank band for the whole travel read as the shortcut having missed. The
-    two fade as one -- a rule arriving after its field read as a lag.
-  */
   const searchTransition = searchOpen
     ? { default: collapse, opacity: { ...fade, delay: collapse.duration / 2 } }
     : { default: { ...collapse, delay: fade.duration }, opacity: fade };
@@ -215,8 +172,6 @@ export function ProcessMenu({
     if (next === 'processes') walkthrough?.advance('open-processes');
     setLevelChoice({ path: current, level: next });
   };
-  // Whether either level has been travelled to yet. The side fades animate on
-  // a journey, and the first level is where the menu starts, not a journey.
   const [travelled, setTravelled] = useState(false);
   const backRef = useRef<HTMLButtonElement>(null);
   const enterRef = useRef<HTMLButtonElement>(null);
@@ -232,8 +187,6 @@ export function ProcessMenu({
     });
     focusLevel.current = false;
   }, [level]);
-  // The field is inert while its band is closed, and its level is inert while
-  // the workspace level is showing, so a jump has to land after both lift.
   useLayoutEffect(() => {
     if (!focusSearch.current) return;
     searchRef.current?.focus({ preventScroll: true });
@@ -272,8 +225,6 @@ export function ProcessMenu({
         !(event.metaKey || event.ctrlKey)
       )
         return;
-      // Arranging keeps the field closed. Leave the key to the browser rather
-      // than swallowing it to do nothing.
       if (customising) return;
       event.preventDefault();
       showSearch();
@@ -288,14 +239,6 @@ export function ProcessMenu({
     setSearchOpen(true);
   }
 
-  /*
-    Closing always clears -- a filter the field is no longer there to show is a
-    list with rows missing for no visible reason -- but not until the band has
-    finished closing. The query is dropped when the band's animation
-    completes, so the text and the list it filters hold still while the field
-    fades out rather than emptying under it. A band already closed has nothing
-    to wait for.
-  */
   function closeSearch() {
     if (!searchOpen) setQuery('');
     setSearchOpen(false);
@@ -321,10 +264,6 @@ export function ProcessMenu({
   }
 
   return (
-    // Pulled out over the shell's inset on its outer side. The sidebar already
-    // holds --spacing-menu-fade on both sides for its gradients; with the
-    // shell's inset added on the left as well, the content sat further from the
-    // window than from the sheet and read as off-centre in its column.
     <aside
       className="max-shell:px-2 max-shell:py-2.5 shell:px-menu-fade shell:-ml-shell-inset shell:h-full shell:min-h-0 shell:overflow-hidden relative flex min-w-0 flex-col"
       aria-label="Workspace navigation"
@@ -342,22 +281,8 @@ export function ProcessMenu({
         to see example tasks the agent can propose and you can review before
         approving.
       </WalkthroughHint>
-      {/* Alignment guides; the design pane's Debug folder switches them on. */}
       <div className="rail-axis" aria-hidden="true" />
-      {/*
-        Two fixed bands above the list: the brand row, and the search field with
-        its rule. The field is its own child rather than part of the header, so
-        what it belongs to is what it is next to -- it opens and closes against
-        the list it filters, and takes its rule with it.
-
-        Every icon in the sidebar centres on the same axis, the midpoint of
-        --spacing-menu-rail: each sits in a cell of that width, so the centring
-        is done by the box rather than by arithmetic on each glyph.
-      */}
-      <div
-        // Both ends use rail cells, so mark sizing never changes their axes.
-        className="shell-header-row shell:h-shell-header max-shell:px-1 max-shell:pt-1 max-shell:pb-4 flex flex-none items-center justify-between gap-2"
-      >
+      <div className="shell-header-row shell:h-shell-header max-shell:px-1 max-shell:pt-1 max-shell:pb-4 flex flex-none items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <Brand markCellClassName={MENU_RAIL} />
         </div>
@@ -368,13 +293,6 @@ export function ProcessMenu({
             inert={level !== 'processes'}
             aria-hidden={level !== 'processes'}
           >
-            {/*
-            A disclosure, not a toggle: it opens a region rather than switching
-            a mode, so it says so through aria-expanded -- and lights for as
-            long as the field is out, which is also as long as a filter can be
-            on. The shortcut lives in its tooltip, where it is read before the
-            field opens rather than inside a field that is already open.
-          */}
             <span className={cx(MENU_RAIL, 'shell:contents')}>
               <Tooltip
                 label={
@@ -397,8 +315,6 @@ export function ProcessMenu({
                   aria-controls="process-search"
                   aria-keyshortcuts="Meta+K Control+K"
                   aria-disabled={customising || undefined}
-                  // Keeps focus in the field on a click, so the field's blur does
-                  // not close it a moment before this click would open it again.
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
                     if (customising) return;
@@ -406,8 +322,6 @@ export function ProcessMenu({
                       openSearch();
                       return;
                     }
-                    // The field held focus through the press; hand it to this
-                    // button before the field goes inert, not to the page.
                     closeSearch();
                     searchButtonRef.current?.focus();
                   }}
@@ -421,7 +335,6 @@ export function ProcessMenu({
                 <button
                   ref={editRef}
                   type="button"
-                  // On desktop the accent marks the way out of arrange mode.
                   className={cx(
                     ICON_BUTTON,
                     'sidebar-menu-toggle max-shell:aria-pressed:text-primary shell:aria-pressed:bg-commit-face shell:aria-pressed:hover:bg-commit-hover shell:aria-pressed:focus-visible:bg-commit-hover shell:aria-pressed:text-white shell:aria-pressed:hover:text-white shell:aria-pressed:focus-visible:text-white',
@@ -441,11 +354,6 @@ export function ProcessMenu({
                     }
                   }}
                 >
-                  {/*
-                  One glyph in both states. The button is a toggle and says so
-                  through aria-pressed and its own label; swapping in a tick
-                  would only repeat the brand mark two elements to the left.
-                */}
                   <MenuIcon name="arrange" />
                 </button>
               </Tooltip>
@@ -465,19 +373,6 @@ export function ProcessMenu({
           ) : null}
         </div>
       </div>
-      {/*
-        The two levels, and the only thing that moves between them. Each column
-        is a full-height flex column of its own rather than a cell in an
-        auto-height row: it stacks its own fixed chrome from the top and gives
-        the rest to a list that scrolls on its own, so neither column's height
-        is the other's problem.
-
-        This is why the field needs no animation of its own. It sits inside the
-        processes column, so it leaves on the pane's transform -- the same
-        movement, at the same moment, and nothing about its own box changes.
-      */}
-      {/* The side fades live here rather than on the aside: only the panes
-          travel, and the brand row above must not sit under a gradient. */}
       <nav
         className="process-menu-fade shell:-mx-menu-fade shell:min-h-0 shell:flex-1 relative min-w-0"
         aria-label={level === 'processes' ? 'Processes' : 'Workspace'}
@@ -520,8 +415,6 @@ export function ProcessMenu({
               inert={level !== 'processes'}
               aria-hidden={level !== 'processes'}
             >
-              {/* Fixed chrome of this level: the field, its rule, and the
-                  title. Only the list under them scrolls. */}
               <ProcessSearch
                 open={searchOpen}
                 query={query}
@@ -534,16 +427,6 @@ export function ProcessMenu({
                   searchButtonRef.current?.focus();
                 }}
               />
-              {/*
-                The title, and the one action that adds to what it names. Two
-                siblings stacked in one grid cell, not a button inside a
-                button: the back button still spans the row, so its title
-                centres against the spacer that balances the chevron, and the
-                add button sits over that spacer in a rail cell of its own, on
-                the trailing axis. Later in the cell, so it is on top -- and a
-                pointer on it is off the back button, so the two washes never
-                stack.
-              */}
               <div className="mt-2 grid">
                 <button
                   ref={backRef}
@@ -566,16 +449,11 @@ export function ProcessMenu({
                     />
                   </span>
                   <span className="flex-1 text-center">Processes</span>
-                  {/* Balances the chevron so the title centres on the row,
-                      and is the slot the add button sits over. */}
                   <span
                     className={cx(MENU_CHEVRON, 'max-shell:w-menu-rail')}
                     aria-hidden="true"
                   />
                 </button>
-                {/* The cell passes the pointer through, so the sliver of it
-                    either side of the button still belongs to the back
-                    button underneath. */}
                 <span
                   className={cx(
                     MENU_RAIL,
@@ -623,9 +501,6 @@ export function ProcessMenu({
       </nav>
       <div className="max-shell:gap-2.5 max-shell:pt-3 mt-auto grid flex-none gap-3.5 pt-2">
         <SidebarNotice />
-        {/* A grid item of its own, so the grid's gap spaces it from both
-            neighbours -- the distance the account row's own top padding used
-            to hold below it. */}
         <div className={MENU_RULE} aria-hidden="true" />
         <SidebarAccount signedInAs={signedInAs} visitor={visitor} />
       </div>

@@ -11,10 +11,6 @@ const SIZES = {
 
 export type SelectSize = keyof typeof SIZES;
 
-/**
- * Native `<select>` styled as `.field` with a custom `blode-icons-react` chevron
- * aligned inside the trailing edge.
- */
 export function Select({
   size = 'medium',
   className,

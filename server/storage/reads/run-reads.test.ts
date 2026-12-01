@@ -11,9 +11,6 @@ import { keptRead, readAndKeep, whyNotWritable } from './run-reads';
 
 const RUN_READS = rulebookProcess().runs.reads;
 
-// A run's read, kept in the database and read back. The provider is a
-// stand-in: nothing reaches the network.
-
 vi.mock('@/lib/sheets/composio', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/sheets/composio')>()),
   readWholeSheet: vi.fn(),
@@ -35,8 +32,6 @@ const live: SheetRead = {
   valueRanges: [
     {
       range: "'Stock'!A1:C3",
-      // Cells as a sheet gives them: text, whole and fractional numbers, an
-      // empty one, and a key order that is not alphabetical.
       values: [
         ['sku', 'on_hand', 'note'],
         ['EG-06', 38, ''],
@@ -63,7 +58,6 @@ describe('a run’s kept reads', () => {
     const kept = await readAndKeep(RUN_READS, 'live');
     const got = await keptRead(RUN_READS, kept.id);
     expect(got).toEqual(kept);
-    // As a file of it was written (compact), and as the column holds it.
     expect(JSON.stringify(got)).toBe(JSON.stringify(kept));
     expect(await storedText()).toEqual([JSON.stringify(kept)]);
     expect(got!.tabs.find((tab) => tab.name === 'Stock')?.values).toEqual(
@@ -84,7 +78,6 @@ describe('a run’s kept reads', () => {
     const first = await readAndKeep(RUN_READS, 'live');
     const again = await readAndKeep(RUN_READS, 'live');
     expect(again).toEqual(first);
-    // Together, as two requests can arrive.
     const together = await Promise.all([
       readAndKeep(RUN_READS, 'live'),
       readAndKeep(RUN_READS, 'live'),

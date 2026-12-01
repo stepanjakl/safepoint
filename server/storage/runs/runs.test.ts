@@ -9,8 +9,6 @@ import { runProcess } from '@/server/operations/kept-processes';
 import { ensureDeclared } from '@/server/storage/rules/instructions';
 import { discardRun, listRuns, startRun } from './runs';
 
-// A process's runs as the list gives them, on a scratch database.
-
 const kept = runProcess('brunch-orders');
 const { instructions } = brunchOrdersProcess;
 const V3 = hashOf(instructions.text);
@@ -19,7 +17,6 @@ const V2 = hashOf(instructions.previous[0]!.text);
 describe('the list of runs', () => {
   const db = inScratchDatabase();
 
-  // A run as it would be if it had started at `at`.
   async function startedAt(id: string, at: string, hash = V3) {
     await ensureDeclared(db(), kept);
     await db()

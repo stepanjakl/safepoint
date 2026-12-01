@@ -1,9 +1,3 @@
-// A run as it moves: the stages it passes through, and the steps of its thread
-// at each one. Placeholder, like placeholder-process.ts -- the engine does not
-// report its progress yet -- but the stages are the batch phases of
-// docs/archive/EXPERIENCE-SPEC.md, so the thread can be designed against every one of
-// them before anything produces them.
-
 import type { ReviewedReplay } from '../../promotion-release';
 import type { ReleasePlan } from '../../review/plan-contract';
 import {
@@ -50,14 +44,9 @@ export const RUN_STAGE_LABELS: Record<RunStage, string> = {
   stopped: 'Stopped',
 };
 
-// What the thread says about the run, derived once from the evidence the run
-// read and the plan it produced, so a label and the box beneath it cannot
-// disagree.
 export type RunFacts = {
   sources: { total: number; needing: number };
   candidates: number;
-  // Lines the agent would have released that deterministic policy held: the
-  // step that shows the rules, not the model, decide.
   overruled: { id: string; subject: string; reason: string }[];
   destinations: number;
 };
@@ -99,12 +88,6 @@ export function presentRunFacts(
   };
 }
 
-/*
-  Where a running stage has got to. Fixed rather than timed: the workbench
-  pins each stage, so a count that moved on its own would make two views of
-  one stage disagree. A thread watched live ticks up to these; they are
-  where each stage rests.
-*/
 export type StageProgress = { sourcesRead: number; evaluated: number };
 
 export function stageProgress(stage: RunStage, facts: RunFacts): StageProgress {
@@ -128,9 +111,6 @@ const ORDER = RUN_STAGES.indexOf.bind(RUN_STAGES);
 const reached = (stage: RunStage, from: RunStage) =>
   stage !== 'stopped' && ORDER(stage) >= ORDER(from);
 
-// What each finished step took, and between which clock times. Placeholder,
-// fixed for the same reason the progress counts are: every view of one stage
-// has to agree.
 const TIMING = {
   sources: { duration: '4s', window: { from: '09:00:02', to: '09:00:06' } },
   evaluation: {
@@ -143,27 +123,18 @@ const TIMING = {
   commit: { duration: '38s', window: { from: '11:42:05', to: '11:42:43' } },
 };
 
-// How long a committed run took, from its request to its verified commit
-// (09:00 to the commit's 11:42:43). Placeholder, fixed like TIMING.
 export const RUN_TOOK = '2h 42m';
 
 const plural = (count: number, one: string, other: string) =>
   `${count} ${count === 1 ? one : other}`;
 
-/*
-  The steps that have started, in order. A step that has not started is not
-  drawn at all: the thread only ever grows downward, and a line that ends at
-  the last marker is how the page says the run is waiting there.
-*/
 export function stepsAt(
   stage: RunStage,
   facts: RunFacts,
   requestLabel: string,
   trigger: RunTrigger = 'schedule',
-  // A live view's counts, as they tick toward the stage's own.
   progress: StageProgress = stageProgress(stage, facts),
 ): ProcessStep[] {
-  // Before the request is in there is no run to draw.
   if (stage === 'waiting') return [];
   const { total, needing } = facts.sources;
   const steps: ProcessStep[] = [
@@ -179,7 +150,6 @@ export function stepsAt(
           : `${RUN_TRIGGER_LABELS[trigger]}.`,
     },
   ];
-  // Requested and about to begin: nothing has started, so only the request.
   if (stage === 'starting') return steps;
 
   steps.push(
@@ -302,12 +272,6 @@ export function stepsAt(
 
 const COMMITTED_AT = 'Thu 4 Sep · 11:42';
 
-/*
-  The release card at a stage: how far the reviewer has got, and, once the
-  commit has run, the receipt it left on the plan. Everything that clears
-  policy is taken as approved and everything blocked or deferred as held; the
-  second change applied is the one a person edited after review.
-*/
 export function reviewAt(
   stage: RunStage,
   plan: ReleasePlan,
@@ -375,8 +339,6 @@ export function reviewAt(
   }
 }
 
-// One polite line per stage, for the status region the thread keeps mounted:
-// a milestone, never a running count.
 export const STAGE_ANNOUNCEMENTS: Record<RunStage, string> = {
   waiting: 'Waiting for a request.',
   starting: 'Run requested. Starting.',

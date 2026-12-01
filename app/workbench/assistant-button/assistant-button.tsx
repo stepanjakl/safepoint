@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-// Deep import: Blode's barrel is the whole icon library.
 import Robot from 'blode-icons-react/icons/cute-robot';
 
 import { Button } from '@/components/ui/button';
@@ -94,8 +93,6 @@ export function AssistantButtonOptions() {
   );
 }
 
-/* The pane and header as the shell draws them (app-shell.tsx,
-   process-header.tsx), cut to the header row and a little of the sheet. */
 function Sample({
   option,
   initiallyOpen,

@@ -8,10 +8,6 @@ import { inScratchDirectory } from '@/lib/engine/scratch.fixture';
 
 import { readKept, readKeptSync, StoredFileError, writeKept } from './files';
 
-// Every file the server keeps goes through these two: read through a schema,
-// so a broken file is reported, and written whole, so a reader never meets
-// half of one.
-
 const scratch = inScratchDirectory();
 const schema = z.object({ name: z.string(), count: z.number() });
 const at = (name: string) => path.join(scratch(), 'data', name);
@@ -71,7 +67,6 @@ describe('reading a kept file', () => {
   });
 
   it('rethrows what is not about the file being missing or wrong', async () => {
-    // A folder where a file should be.
     mkdirSync(at('folder.json'), { recursive: true });
     await expect(readKept(at('folder.json'), schema)).rejects.toThrow(/EISDIR/);
   });
@@ -132,7 +127,6 @@ describe('writing a kept file', () => {
 
   it('leaves no temporary file, and keeps what was there, when it cannot finish', async () => {
     await writeKept(at('value.json'), { name: 'a', count: 1 });
-    // A folder where the file should be: the rename cannot land.
     mkdirSync(at('taken.json'));
     await expect(
       writeKept(at('taken.json'), { name: 'b', count: 2 }),

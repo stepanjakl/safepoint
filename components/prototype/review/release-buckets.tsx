@@ -33,17 +33,6 @@ import { useSwap } from '@/components/ui/swap';
 import { formatScalar } from './delta';
 import { dispositionGlyph } from './markers';
 
-/*
-  The release card's buckets: the bar, one tab per disposition, and the rows of
-  whichever is selected. The card itself -- title, verdict, commitment -- is in
-  release-card.tsx.
-*/
-
-/*
-  Every tab is lit in its bucket's colour, so each reads as a count of
-  something; the selected one takes the run tally's solid and light ink. Flat:
-  no ring in any state.
-*/
 const PILL_SHAPE =
   'control-wash inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-dense font-medium whitespace-nowrap [&_.value]:[font-weight:550]';
 const PILL = cx(
@@ -51,44 +40,22 @@ const PILL = cx(
   'bg-severity-pill text-severity-pill-ink data-[hovered]:not-data-[selected]:bg-severity-pill-hover data-[hovered]:not-data-[selected]:text-severity-pill-strong data-[focus-visible]:not-data-[selected]:bg-severity-pill-hover data-[focus-visible]:not-data-[selected]:text-severity-pill-strong data-[selected]:bg-severity-solid data-[selected]:text-severity-on-solid',
 );
 
-// The card's header: what the batch needs, the bar and the tabs, ruled off
-// from the rows. The card's other states open with it too.
 export const CARD_HEAD = 'rule-below p-6 @max-card:p-4';
 
-/*
-  One line per item, ruled from where the text starts, and closed by a rule
-  across the card's full width: the subject, why it is here in its bucket's colour, how much it
-  would change, and the arrow that says the review opens over the page. Rows
-  share the list's columns, so reasons and counts line up down it; below the
-  card's narrow width the reason drops under the subject.
-*/
 const LIST =
   'release-list grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 @max-card:grid-cols-[minmax(0,1fr)_auto]';
-// Its rules are the list's (`.release-list` in release-card.css).
 const ROW = 'col-span-full grid grid-cols-subgrid';
 const ROW_BUTTON =
   'release-row group/row control-wash hover:bg-row-hover focus-visible:bg-row-hover col-span-full grid w-full cursor-pointer grid-cols-subgrid items-center gap-y-1 px-6 py-3 text-left text-dense @max-card:px-4';
-// Opened items step back (`.release-row[data-seen]` in release-card.css).
 const ROW_SUBJECT = 'release-row-subject col-start-1 row-start-1 truncate';
-// Colour alone, no face: the pill beside it is the row's one chip.
-// Colour alone, no face, against the column's right edge; with no count
-// beside it, the count's column too, so every reason ends where the next thing
-// begins.
-// Its timing is `.release-row-trail-wide`'s, which slides it as well as
-// inking it; a transition utility here would drop the slide.
 const ROW_REASON =
   'release-row-trail-wide text-severity-ink col-start-2 row-start-1 justify-self-end text-meta data-[alone]:col-span-2 @max-card:col-start-1 @max-card:row-start-2 @max-card:justify-self-start @max-card:data-[alone]:col-span-1';
-// Stretched across its column, so every count is the same chip.
 const ROW_COUNT =
   'release-row-pill release-row-trail col-start-3 row-start-1 @max-card:col-start-2';
 const PILL_LEAD = 'release-row-pill-lead value';
-// The word beside a count, a shade under it, as the run tallies set theirs.
 const QUIET = 'text-muted-strong';
-// Outside the list, so outside its columns: one line, its arrow in the padding.
 const MORE_ROW =
   'release-row group/row control-wash hover:bg-row-hover focus-visible:bg-row-hover border-floating-ring shadow-separator-bottom-solid grid w-full cursor-pointer items-center border-b px-6 py-3 text-left text-dense @max-card:px-4';
-// Out of the columns, in the row's end padding: it arrives as the row is lit
-// (`.release-row-arrow` in release-card.css).
 const ARROW = 'release-row-arrow';
 const rowStyle = (
   index: number,
@@ -96,20 +63,12 @@ const rowStyle = (
   '--release-bucket-row-index': index,
 });
 
-// Opening the review can name a bucket, an item, or neither. One callback
-// rather than three: every route into the modal is the same operation with a
-// narrower starting point.
 export type OpenReview = (disposition?: Disposition, itemId?: string) => void;
 
 export function nounFor(plan: ReleasePlan, count: number) {
   return count === 1 ? plan.noun.one : plan.noun.other;
 }
 
-// Zone 3. The bar, the tabs and the rows are one control: the tabs are the only
-// place a bucket's count appears, and the rows below are whichever bucket is
-// selected. Two parallel lists of the same four buckets -- pills to open a
-// filtered modal, an accordion to expand the same bucket inline -- was the
-// redundancy; this is the merge.
 export function Buckets({
   plan,
   counts,
@@ -120,18 +79,12 @@ export function Buckets({
   plan: ReleasePlan;
   counts: ReturnType<typeof evaluationCounts>;
   onOpen: OpenReview;
-  // Items already opened in the review.
   seen?: ReadonlySet<string>;
-  // What the header says above the bar: the verdict, or the receipt.
   lead: ReactNode;
 }) {
   const order = nonEmptyDispositions(counts);
   const total = totalOf(counts);
-  // The most severe bucket opens, because it is the one that decides whether
-  // the release can go out at all.
   const [selected, setSelected] = useState<Disposition>(order[0]!);
-  // The selected bucket answers at once; its rows fade before the next set
-  // arrives, while their dividers stay in place.
   const { shown, layer, entering } = useSwap(selected, () => 'fade');
   const rows = useRef<HTMLDivElement>(null);
   const height = useMeasuredHeight(rows);
@@ -167,9 +120,6 @@ export function Buckets({
         style={{ height }}
       >
         <div ref={rows}>
-          {/* Only the selected tab's panel renders; what it holds is the
-              bucket on show, which lags the selection while the old rows
-              fade out. */}
           {order.map((disposition) => (
             <TabPanel
               key={disposition}
@@ -200,13 +150,6 @@ export function Buckets({
   );
 }
 
-/*
-  Decorative: it restates the proportions the tabs give in digits, and answers
-  to selection rather than to the pointer so it always agrees with the rows on
-  show. One line: square where two buckets meet, rounded only at its ends. A
-  track the selected segment's height, so it can grow without moving anything
-  below it.
-*/
 function BucketBar({
   counts,
   selected,
@@ -227,9 +170,6 @@ function BucketBar({
           className="release-bucket-bar h-1.5 min-w-2 transition-[flex-grow,height,background-color] duration-(--duration-row) ease-out first:rounded-l-full last:rounded-r-full data-[active]:h-2.5"
           data-severity={severityRank(segment.disposition)}
           data-active={segment.disposition === selected || undefined}
-          // Grown from the same count that sizes it, so the selected segment
-          // takes its extra width from its neighbours rather than from the
-          // bar changing size.
           style={{
             flexGrow:
               segment.disposition === selected
@@ -242,8 +182,6 @@ function BucketBar({
   );
 }
 
-// The rendered height of what the element holds, for a box to ease to. Undefined
-// until measured, so the first paint is the content's own height.
 function useMeasuredHeight(ref: RefObject<HTMLElement | null>) {
   const [height, setHeight] = useState<number>();
   useLayoutEffect(() => {
@@ -258,9 +196,6 @@ function useMeasuredHeight(ref: RefObject<HTMLElement | null>) {
   return height;
 }
 
-// Zone 4. At or below the row budget every item is listed, so the ordinary
-// case hides nothing. Past it the reason distribution is the readable summary
-// and the items themselves belong in the modal.
 function BucketPanel({
   plan,
   disposition,
@@ -306,9 +241,6 @@ function BucketPanel({
               />
             ))}
       </ul>
-      {/* Only when something is actually withheld. Every listed row is already
-          a way into the modal, so a link beside a complete list would be a
-          second route to what the reader can already reach. */}
       {rows.hidden > 0 ? (
         <button
           type="button"
@@ -333,9 +265,6 @@ function BucketPanel({
   );
 }
 
-// The item is the reviewable unit, so the whole row is the control that opens
-// it. Nothing inside is separately clickable: a row with its own interactive
-// parts would give the pointer two targets for one destination.
 function EffectRow({
   effect,
   index,
@@ -374,8 +303,6 @@ function EffectRow({
             {reason}
           </span>
         ) : null}
-        {/* Nothing to count is the usual case for a held item, so it leaves
-            the column to the reason rather than printing "none" down it. */}
         {changes > 0 ? <ChangePill deltas={effect.deltas} /> : null}
         <span aria-hidden="true" className={ARROW}>
           <ArrowUpRight size={14} strokeWidth={2} />
@@ -386,9 +313,6 @@ function EffectRow({
   );
 }
 
-// One value moving is worth showing rather than counting: the change itself,
-// the old value a shade under the new, which sits on the lead. Anything else
-// is counted.
 function ChangePill({ deltas }: { deltas: Effect['deltas'] }) {
   const only = deltas.length === 1 ? deltas[0]! : null;
   const pair =
@@ -413,9 +337,7 @@ function ChangePill({ deltas }: { deltas: Effect['deltas'] }) {
       </span>
     );
   }
-  // Figures take the tabular face; a categorical value is a word.
   const figure = only.kind === 'scalar';
-  // Read in order, old then new, so here the lead half is the second.
   return (
     <span className={ROW_COUNT}>
       <span className={cx(QUIET, figure && 'value', 'text-right')}>
@@ -438,9 +360,6 @@ function ChangePill({ deltas }: { deltas: Effect['deltas'] }) {
   );
 }
 
-// A reason is not an item, so it opens the bucket rather than a detail. It
-// still has to be reachable: it is the only route the card offers to the
-// items it stands for.
 function ReasonRow({
   plan,
   row,
@@ -455,8 +374,6 @@ function ReasonRow({
   return (
     <li className={ROW} style={rowStyle(index)}>
       <button type="button" className={ROW_BUTTON} onClick={onOpen}>
-        {/* A reason stands for items rather than being one: the reason, and
-            how many items it covers in the pill. */}
         <span className={cx(ROW_SUBJECT, 'text-muted-strong')}>
           {row.label}
         </span>

@@ -1,30 +1,3 @@
-/*
-  Line geometry checker.
-
-  Measures how lines are painted -- their thickness in device pixels, whether
-  they are even all round, whether they meet where they meet -- in Chromium,
-  WebKit and Safari itself, from screenshots rather than from computed styles.
-  A computed style says what was asked for; only pixels say what each engine
-  drew, and that is where they disagree: Safari rounds a fractional shadow or
-  gradient to whole device pixels, edge by edge, where Chrome antialiases.
-
-  Two kinds of page:
-
-  - /workbench/edge-lab (the default) holds specimens that declare what they
-    should measure. Border and layered specimens must be even, of the declared
-    thickness, and alike in every browser; native and live ones are reported.
-  - Any other route is read as a screen: every straight line is found in the
-    image, and the checker reports lines that change thickness along their
-    length, junctions with a gap or a line poking through, and lines that
-    differ from the reference browser (the first --browser). It writes the
-    screenshot marked up with each finding.
-
-  Glyphs, icons and the development overlays are made invisible before each
-  capture (without moving anything), so only faces and lines remain.
-
-  Run `pnpm check:lines -- --help`.
-*/
-
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -180,8 +153,6 @@ async function capture(
   return captures;
 }
 
-/* ── The lab ───────────────────────────────────────────────────────────── */
-
 const cellOf = (row: LabRow, engine: Engine) => {
   const cell = row.cells[engine];
   if (!cell) throw new Error(`No ${engine} reading for ${row.group}.`);
@@ -267,8 +238,6 @@ function printLab(rows: LabRow[], browsers: Engine[]) {
   }
 }
 
-/* ── Screens ───────────────────────────────────────────────────────────── */
-
 function markUp(
   image: Pixels,
   marks: { mark: Mark; colour: [number, number, number] }[],
@@ -299,10 +268,6 @@ function markUp(
   return out;
 }
 
-/* ── Loupe ─────────────────────────────────────────────────────────────── */
-
-/* Each specimen at offset 0, cropped with a margin and enlarged so every
-   device pixel is a block of LOUPE screen pixels, one browser after another. */
 const LOUPE = 8;
 
 function writeLoupes(captures: Map<Engine, Capture[]>, opts: Options) {
@@ -374,8 +339,6 @@ function writeLoupes(captures: Map<Engine, Capture[]>, opts: Options) {
     );
 }
 
-/* ── Main ──────────────────────────────────────────────────────────────── */
-
 async function main() {
   let opts: Options | null;
   try {
@@ -392,13 +355,10 @@ async function main() {
   const json: Record<string, unknown> = {};
 
   for (const route of opts.routes) {
-    // A workbench page is read whole; it is a lab if it holds specimens.
     const workbench = new URL(route, 'http://x').pathname.startsWith(
       '/workbench/',
     );
     const captures = new Map<Engine, Capture[]>();
-    // Safari's window is bounded by the screen. Capture it first and lay the
-    // others out at the viewport it got, so all of them lay out alike.
     const order = [...opts.browsers].sort(
       (a, b) => Number(b === 'safari') - Number(a === 'safari'),
     );

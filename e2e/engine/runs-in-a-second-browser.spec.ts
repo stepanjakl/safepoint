@@ -7,15 +7,6 @@ import type { Proposal } from '@/lib/engine/types';
 import { call } from '../support/kept-runs';
 import { mockProcedure } from '../support/trpc';
 
-/*
-  What this phase is for: a run, and a decision made on one of its records,
-  are the server's, so a browser that has never seen them shows them. Runs and
-  decisions reach the real test server and its own database; only the
-  proposal is stood in for, since no model runs here. The model's proposal is
-  served to the screen (`propose.*`) and, so a decision can be made on it, kept
-  on the server for the run through the development route that keeps one
-  without a model (app/api/dev/test-proposal).
-*/
 const frozen = JSON.parse(
   readFileSync('e2e/fixtures/brunch-orders-proposal.json', 'utf8'),
 ) as {
@@ -49,18 +40,14 @@ test('a run started in one browser, and a decision made on it, are there in a fr
   colorScheme,
 }) => {
   await serveProposal(page);
-  // The screen reads the live sheet as the run opens, which a test must not
-  // reach: the captured read, really kept on the server, answers instead.
   await mockProcedure(page, 'read.keep', {
     data: await call(page, 'read.keep', { source: 'captured' }),
   });
 
-  // Started from the screen, in the first browser.
   await page.goto('/processes/brunch-orders-direct');
   await page.getByRole('button', { name: 'Start run' }).first().click();
   await expect(page).toHaveURL(/run=run-/);
   const runId = new URL(page.url()).searchParams.get('run')!;
-  // The screen has recorded the read it took, with the server.
   await expect
     .poll(async () => {
       const runs = await call<{ id: string; readId: string | null }[]>(
@@ -72,7 +59,6 @@ test('a run started in one browser, and a decision made on it, are there in a fr
     })
     .not.toBeNull();
 
-  // The model's proposal, kept for the run as a model's job would keep it.
   const kept = await page.request.post('/api/dev/test-proposal', {
     data: {
       process: 'brunch-orders-direct',
@@ -83,7 +69,6 @@ test('a run started in one browser, and a decision made on it, are there in a fr
   });
   expect(kept.ok()).toBe(true);
 
-  // A decision, from the screen: the first record nothing asks a person about.
   await page.reload();
   const table = page.getByRole('table', {
     name: 'What is proposed for every record',
@@ -102,7 +87,6 @@ test('a run started in one browser, and a decision made on it, are there in a fr
   await expect(
     page.locator('ol.thread').getByText(`1 of ${total} decided`).first(),
   ).toBeAttached();
-  // Kept by the server, not only shown.
   await expect
     .poll(async () => {
       const held = await call<{ decisions: Record<string, unknown> }>(
@@ -114,7 +98,6 @@ test('a run started in one browser, and a decision made on it, are there in a fr
     })
     .toEqual([key]);
 
-  // A second browser that has never seen any of it: empty storage.
   const second = await browser.newContext({
     baseURL,
     colorScheme,
@@ -128,14 +111,12 @@ test('a run started in one browser, and a decision made on it, are there in a fr
     await serveProposal(other);
     await other.goto('/processes/brunch-orders-direct');
     expect(await other.evaluate(() => localStorage.length)).toBe(0);
-    // The run is in its list, found by the id the server gave it.
     await other.locator(`.sheet-row[data-run-id="${runId}"]`).click();
     await expect(other).toHaveURL(new RegExp(`run=${runId}$`));
     const copy = other.getByRole('table', {
       name: 'What is proposed for every record',
     });
     await expect(copy).toBeVisible({ timeout: 30_000 });
-    // And so is the decision.
     await expect(copy.getByRole('button', { name: undoName })).toBeVisible();
     await expect(
       other.locator('ol.thread').getByText(`1 of ${total} decided`).first(),

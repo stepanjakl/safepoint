@@ -10,11 +10,6 @@ import { Button } from '@/components/ui/button';
 const FIELD = 'field text-dense text-primary min-h-9 w-full px-3';
 const LABEL = 'text-meta text-primary font-medium';
 
-/*
-  The gate's one form: the shared password and the name the decisions will be
-  written under. The error is an alert, so it is read out as it arrives; the
-  name is kept for the next try, the password is not.
-*/
 export function AccessForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(
     signIn,

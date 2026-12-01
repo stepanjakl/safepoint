@@ -20,10 +20,6 @@ import {
   outdated,
 } from '../run.fixture';
 
-// Calculate, called in process on a scratch directory: the read is the
-// captured one, the rulebook the accepted one the browser tests serve, and
-// the model that cross-checks is a stand-in. Nothing reaches the network.
-
 const model = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock('@/server/storage/reads/run-reads', async (importOriginal) => ({
   ...(await importOriginal<
@@ -54,7 +50,6 @@ vi.mock('@/server/storage/reads/cross-checks', async (importOriginal) => {
 const run = { text: TEXT, readId: 'test' };
 const fingerprint = fingerprintOf(accepted);
 
-// The model agrees everywhere but one value.
 function modelWorking() {
   const { calculations, rows } = calculate(owner, accepted, capturedRead());
   return always(
@@ -98,7 +93,6 @@ describe('calculate router', () => {
     });
     if (got.kind !== 'calculation') return;
     expect(got.calculation.rows).toHaveLength(11);
-    // What a run calculates on is kept as it was, so the run can come back.
     expect(
       (await listRevisions(owner, TEXT)).revisions.map((r) => r.reason),
     ).toEqual(['used']);
@@ -131,7 +125,6 @@ describe('calculate router', () => {
   it('keeps getting the rulebook a run pinned', async () => {
     await putRevision(owner, outdated, { reason: 'accepted' });
     const old = fingerprintOf(outdated);
-    // It does not fit the read, so it is said, not worked on.
     expect(await caller().calculate.get({ ...run, rulebook: old })).toEqual({
       kind: 'stale',
       rulebook: old,
@@ -142,7 +135,6 @@ describe('calculate router', () => {
       ],
       current: fingerprint,
     });
-    // The current rules are what it moves to.
     await expect(
       caller().calculate.get({ ...run, rulebook: fingerprint }),
     ).resolves.toMatchObject({ kind: 'calculation' });
@@ -158,7 +150,6 @@ describe('calculate router', () => {
     expect(checked.check?.cells['AV-RR']).toMatchObject({
       expected_sales: { model: 0, agrees: false },
     });
-    // The call, kept with the read and rulebook before the answer came back.
     expect(await db().select().from(modelAttempts)).toEqual([
       expect.objectContaining({
         process: owner.id,
@@ -172,7 +163,6 @@ describe('calculate router', () => {
         answer: { records: 11, agreed: 21, problems: 0 },
       }),
     ]);
-    // A later get finds it kept, without asking the model again.
     model.current = null;
     await expect(
       caller().calculate.get({ ...run, rulebook: fingerprint }),

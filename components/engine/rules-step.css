@@ -1,14 +1,5 @@
-/* What an example tries -- the proposal's variable and its value -- is the
-   model's proposal, so it is drawn in the model's blue. */
 :root {
-  /* A step lighter in dark, where step 3 sinks into the panel. */
   --sp-rules-tried-face: light-dark(var(--sp-state-advisory-3), var(--sp-state-advisory-5));
-  /* A calculation's own name, its kind's pill, and where another formula
-     reads it: orange, far from the constants' blue, its chroma capped so it
-     does not lead the eye. The cap is measured: 0.13 keeps it furthest from
-     the blocked red under both deuteranopia (lower merges them) and
-     tritanopia (higher does), ΔE2000 4.6 light / 5.7 dark at worst. Light
-     starts from 11 deepened toward 12, as the state inks are, to clear AA. */
   --sp-rules-calculation-chroma: 0.13;
   --sp-rules-calculation: light-dark(
     oklch(
@@ -17,13 +8,10 @@
     ),
     oklch(from var(--radix-orange-dark-11) l min(c, var(--sp-rules-calculation-chroma)) h)
   );
-  /* Its name under its card's title, quieter than its places elsewhere: the
-     muted-strong ink's step in light, orange 10 under the same cap in dark. */
   --sp-rules-calculation-quiet: light-dark(
     var(--sp-neutral-675),
     oklch(from var(--radix-orange-dark-10) l min(c, var(--sp-rules-calculation-chroma)) h)
   );
-  /* Its pill's ring: the rungs a severity pill's ring takes (severity.css). */
   --sp-rules-calculation-ring: light-dark(var(--radix-orange-5), var(--radix-orange-dark-6));
 }
 
@@ -32,20 +20,10 @@
 }
 
 @layer components {
-  /* A name in a read-only formula or its list of fixed values, lit wherever
-     it is shown while one of its places is under the pointer (linkKey,
-     rules-step.tsx): its hue's pill face and rung 12 ink, the same in every
-     place. The face is a layer under the text, one line tall and reaching
-     into the gutter, so it neither covers a neighbouring bracket nor runs
-     past the formula's edge; its container must isolate (Formula, the tile). */
-  /* The arrow, not the text beam: it answers the pointer, though it opens
-     nothing, so not the hand either. */
   .rules-linked {
     position: relative;
     display: inline-block;
     cursor: default;
-    /* An inline-block indents its own first line: the formula's hanging
-       indent (FormulaLine) would pull every name back over its neighbour. */
     text-indent: 0;
     transition: color var(--duration-state) ease-out;
     &::before {
@@ -62,14 +40,10 @@
     &::before {
       background-color: var(--rules-linked-face);
     }
-    /* The one under the pointer keeps its face and its own ink: the pointer
-       already marks it, so only its other places step forward. */
     &:hover {
       color: var(--rules-linked-rest);
     }
   }
-  /* Pointed at inside a formula, a name lights its places elsewhere only: its
-     repeats in the same formula stay at rest, as the reader is already there. */
   .rules-formula:has(.rules-linked:hover) .rules-linked[data-hot]:not(:hover) {
     color: var(--rules-linked-rest);
     &::before {
@@ -88,9 +62,6 @@
     --rules-linked-ink: light-dark(var(--radix-orange-12), var(--radix-orange-dark-12));
     --rules-linked-face: light-dark(var(--radix-orange-4), var(--radix-orange-dark-5));
   }
-
-  /* Where two versions of a rule differ (VersionsToChoose): caution's pill
-     face and rung 12 ink, padded into the gutter as a linked name is. */
   .rules-differs {
     padding-inline: --spacing(0.5);
     margin-inline: calc(-1 * --spacing(0.5));
@@ -110,16 +81,11 @@
     opacity: 0;
     pointer-events: none;
   }
-
-  /* What the waiting dots (pending-dots.tsx) are placed against. */
   .rules-list {
     position: relative;
   }
-  /* Beside the cards, in the thread column's own padding (thread-page.tsx):
-     a dot stands off a card by the pill's inset, 1rem, less where it is 1rem. */
   .rules-dots {
     position: absolute;
-    /* Half a dot above the line it starts on, so a dot at rest centres on it. */
     top: calc(var(--rules-dots-from, 0px) - 0.1875rem);
     bottom: 0;
     left: 100%;
@@ -130,7 +96,6 @@
       width: 0.875rem;
     }
   }
-  /* A track spans the whole list, so its dot stays sticky past its card. */
   .rules-dot-track {
     position: absolute;
     inset: 0;
@@ -143,7 +108,6 @@
     flex: none;
     height: var(--rules-dot-at, 0px);
   }
-  /* Where the dot rests beside its pill, watched for the beat. */
   .rules-dot-mark {
     position: absolute;
     top: var(--rules-dot-at, 0px);
@@ -187,9 +151,6 @@
       animation: none;
     }
   }
-
-  /* What the model wrote: its line in a column of its own, the mark centred
-     above it where a label sits beside the mark. */
   .rules-model {
     --rules-mark: 0.75rem;
     display: grid;
@@ -206,7 +167,6 @@
     border-radius: 999px;
     background-color: var(--sp-state-advisory);
   }
-  /* Labelled: the mark and label make a row of their own above the line. */
   .rules-model[data-labelled] {
     grid-template-rows: auto minmax(0, 1fr);
   }
@@ -230,11 +190,6 @@
     grid-column: 2;
     grid-row: 1;
   }
-
-  /* ── Draft progress on the cards and step ───────────────────────────────── */
-
-  /* The name's pass in thread-step.css, for a card's word and placeholders alike,
-     so they keep one pace. In a thread they share its beat; elsewhere, their own. */
   .draft-beat,
   [data-shimmer] .draft-line {
     --draft-beat: 2.2s;
@@ -254,8 +209,6 @@
     background-clip: text;
     -webkit-text-fill-color: transparent;
   }
-  /* The keyframes read this role on the element, so each can have its own band:
-     light's step is the thread's own, as white would wash out on the pale pill. */
   .draft-beat-white .draft-beat {
     --sp-thread-beat-glow: light-dark(var(--sp-state-advisory-9), var(--sp-neutral-0));
   }
@@ -279,7 +232,6 @@
     display: block;
     animation: draft-fresh var(--draft-crossfade-time) ease-out;
   }
-  /* Faded out at rest, so it never lingers where nothing plays it out. */
   .draft-crossfade-was {
     position: absolute;
     inset: 0 0 auto;
@@ -292,7 +244,6 @@
       opacity: 1;
     }
   }
-  /* A pill, set at the end of its row, keeps its own width. */
   .draft-chip {
     display: inline-flex;
     & > .draft-crossfade-now {
@@ -359,8 +310,6 @@
       translate: 0 0.5rem;
     }
   }
-
-  /* 24px to hover and focus around a 6px bar; the margin keeps the row 6px. */
   .draft-segment {
     display: flex;
     flex: 1 1 0;
@@ -370,7 +319,6 @@
     margin-block: -0.5625rem;
     border-radius: 999px;
   }
-  /* Glides to a card rather than jumping; only where a segment can lead to one. */
   @media (prefers-reduced-motion: no-preference) {
     html:has(.draft-segment) {
       scroll-behavior: smooth;
@@ -384,13 +332,9 @@
       height var(--duration-state) ease-out,
       background-color var(--duration-state) ease-out;
   }
-  /* Its hover and focus face (base.css draws no focus outline): by size, as the
-     bar's colour already says its state. */
   .draft-segment:is(:hover, :focus-visible) .draft-segment-bar {
     height: 0.625rem;
   }
-  /* A softer blue than a finished segment's: step 7 is a light blue in light, a
-     deep one in dark. */
   .draft-segment-bar[data-writing] {
     --draft-segment-beat: 2.2s;
     --draft-segment-lit: var(--sp-state-advisory-7);
@@ -398,7 +342,6 @@
     animation: draft-segment-beat var(--thread-beat, var(--draft-segment-beat))
       var(--ease-in-out-sine) infinite;
   }
-  /* At rest it stays blue, so under reduced motion it still reads as active. */
   @keyframes draft-segment-beat {
     0%,
     100% {
@@ -409,15 +352,9 @@
     }
   }
 }
-
-/* useEasedCards keeps the page still itself, and the browser's own anchoring
-   would pick a different element to hold. */
 html:has([data-draft-holds-scroll]) {
   overflow-anchor: none;
 }
-
-/* Unlayered, or the card's control-face and display utilities win. Its children
-   are head, body and actions; only the body's row moves (eased-cards.ts). */
 [data-draft-easing] {
   --draft-ease-pace: 1.6ms;
   --draft-ease-min: 360ms;
@@ -433,9 +370,6 @@ html:has([data-draft-holds-scroll]) {
     min-height: 0;
   }
 }
-
-/* What is new in a card, in reading order: its formula and numbers, its examples
-   one record after another, and its actions. */
 [data-draft-fresh] {
   --draft-fresh-time: 640ms;
   --draft-fresh-step: 110ms;
@@ -456,8 +390,6 @@ html:has([data-draft-holds-scroll]) {
     animation-delay: calc(var(--draft-fresh-step) * 3);
   }
 }
-
-/* Placeholders and a card's line going, before what replaces them arrives. */
 [data-leaving] {
   --draft-leave: 360ms;
   animation: draft-leave var(--draft-leave) ease-in forwards;

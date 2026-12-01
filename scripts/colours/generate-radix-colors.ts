@@ -1,24 +1,3 @@
-/*
-  Radix Colors, as plain custom properties: every hue the app paints.
-
-  Writes app/styles/generated/radix.css from the installed @radix-ui/colors package. Run
-  it after changing the package version, or after a stylesheet starts reading
-  a scale it did not read before -- `pnpm colors:radix` -- and commit the
-  result. `pnpm check:tokens` fails on a step read from a scale not emitted.
-
-  Why generated rather than imported. Radix's own stylesheets switch themes with
-  a .dark class and reuse the light names for the dark scale, while this app
-  themes with light-dark(). So both themes are published side by side --
-  --radix-<scale>-<step> and --radix-<scale>-dark-<step> -- and a role picks
-  between the two with light-dark() like every other token.
-
-  Why not @theme. A theme variable becomes a utility, and markup reaches colour
-  through a role, never a palette step. So these are plain properties on
-  :root, and only the scales some stylesheet reads are written: the list is
-  derived from the CSS rather than kept here. P3 values, exact on a wide-gamut
-  display and mapped into gamut by the browser elsewhere.
-*/
-
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

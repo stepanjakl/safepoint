@@ -13,14 +13,6 @@ import type { DefinitionSubject } from '@/lib/engine/subject';
 import type { Definition } from '@/lib/engine/types';
 import { wordDiff } from '@/lib/ui/word-diff';
 
-/*
-  Writes that came out different, for a person to choose between, in the
-  card's footer until one is chosen. A check's version is the sentence the app
-  wrote from it, the words where the two differ marked. A calculation has no
-  sentence, and two formulas name the same thing differently, so what is
-  marked is where they fill a group differently, above its formula.
-  Under each, what it gives on the first record where they part.
-*/
 export function VersionsToChoose({
   subject,
   item,
@@ -43,7 +35,6 @@ export function VersionsToChoose({
   onAdvise?: () => Promise<Advice>;
 }) {
   const headingId = useId();
-  // Absent where the page has no assistant, as on /workbench.
   const assistant = useContext(AssistantContext);
   const { versions, differences } = item.agreement!;
   const worded = versions.map((version, index) =>
@@ -58,7 +49,6 @@ export function VersionsToChoose({
       ? groupDifferences(versions[0]!.groups, versions[1]!.groups)
       : [];
   const named = (key: string) => (names[key] ? `${key} (${names[key]})` : key);
-  // The first record where they part, and what each gives there.
   const where = differences[0];
   const given = where
     ? Object.entries(where.inputs)
@@ -189,7 +179,6 @@ const VERDICT: Record<Advice['verdict'], string> = {
   unclear: 'The instructions can be read either way.',
 };
 
-// The advice as the assistant shows it: advice, with the choice left on the card.
 function AdviceAnswer({ advice }: { advice: Advice }) {
   return (
     <>

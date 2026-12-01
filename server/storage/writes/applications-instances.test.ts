@@ -15,15 +15,6 @@ import { keepProposal } from '@/server/storage/reads/proposals';
 import { keepStandInRead } from '@/server/storage/reads.fixture';
 import { memorySheet } from './sheet.fixture';
 
-/*
-  Two server instances writing for one run, on one database: each is the
-  storage module loaded afresh, so the two share the database and nothing in
-  memory. Every interleaving is driven by holding a call to the sheet until
-  the test lets it go (sheet.fixture.ts, `hold`), never by waiting on time. A
-  lease running out is the row's heartbeat set back past it, as the database
-  would find it after a process stopped renewing it.
-*/
-
 type Storage = typeof import('./applications');
 let one: Storage;
 let two: Storage;
@@ -89,7 +80,6 @@ const undo = (on: Storage, sheet: Sheet) =>
 const preview = (on: Storage, sheet: Sheet) =>
   on.keptApplication(owner, 'run', FP, sheet);
 
-// Every record of the run, oldest first.
 const rows = () =>
   db()
     .select({
@@ -101,7 +91,6 @@ const rows = () =>
     .orderBy(applications.id);
 const statuses = async () => (await rows()).map((row) => row.status);
 
-// As the database finds a lease whose holder stopped renewing it.
 const lapse = () =>
   db()
     .update(applications)
@@ -121,7 +110,6 @@ beforeEach(async () => {
 
 describe('two writes for one run at once', () => {
   it('write the sheet once: the second claim is refused while the first is in flight', async () => {
-    // Both have looked and found nothing in the way before either claims.
     const looked = [sheet.hold('readNow'), sheet.hold('readNow')];
     const writing = sheet.hold('writeRange');
     const first = write(one, sheet);
@@ -130,7 +118,6 @@ describe('two writes for one run at once', () => {
     await looked[1]!.reached;
     looked[0]!.open();
     looked[1]!.open();
-    // One of them holds the row and is writing; the other is refused.
     await writing.reached;
     const refused = await Promise.race([first, second]);
     expect(problemsOf(refused)).toEqual([STILL_WRITING]);
@@ -166,7 +153,6 @@ describe('a write in flight, seen by another instance', () => {
     const writing = sheet.hold('writeRange');
     const first = write(one, sheet);
     await writing.reached;
-    // Settled now, it would read as failed, and a retry would be let in.
     expect(sheet.grid).toEqual(original());
     expect(await preview(two, sheet)).toMatchObject({ status: 'pending' });
     expect(await statuses()).toEqual(['pending']);
@@ -190,14 +176,6 @@ describe('a write in flight, seen by another instance', () => {
     expect(await statuses()).toEqual(['verified']);
   });
 
-  /*
-    The dangerous case: the writer's renewals stopped reaching the database
-    while it was writing, its lease ran out, and another instance settled the
-    row from a block not yet written. The write then lands. The writer does
-    not write over the record (the status only moves forward), and keeps the
-    write again as it read it back, so the cells it replaced are still what
-    undo puts back, and no retry is let in over it.
-  */
   it('is kept again as it landed when another settled it as failed after its lease ran out', async () => {
     const writing = sheet.hold('writeRange');
     const first = write(one, sheet);
@@ -222,7 +200,6 @@ describe('a write in flight, seen by another instance', () => {
     const first = write(one, empty);
     await adding.reached;
     await lapse();
-    // The resource it had to add is not there: nothing landed.
     expect(await preview(two, empty)).toMatchObject({ status: 'failed' });
     adding.open();
     expect(await first).toMatchObject({
@@ -237,8 +214,6 @@ describe('a write in flight, seen by another instance', () => {
   });
 
   it('is settled by anyone once the process holding it stopped, and not before its lease runs out', async () => {
-    // A process that kept its claim and stopped: no write of it gives its
-    // lease back.
     const writing = sheet.hold('writeRange');
     const first = write(one, sheet);
     await writing.reached;
@@ -248,15 +223,12 @@ describe('a write in flight, seen by another instance', () => {
       status: 'failed',
       error: 'The write stopped before it landed.',
     });
-    // Had it stopped, that would be the end; it lands, and is kept again.
     writing.open();
     expect(await first).toMatchObject({ application: { status: 'verified' } });
   });
 });
 
 describe('two settlers of one record at once', () => {
-  // A write that landed, or not, and could not be read back: pending, its
-  // lease given back, for the next caller that can read the block.
   async function cutShort(lands: boolean) {
     await write(one, {
       ...sheet,
@@ -269,7 +241,6 @@ describe('two settlers of one record at once', () => {
     expect(await statuses()).toEqual(['pending']);
   }
 
-  // A writer and a previewer both read the block before either settles.
   async function together() {
     const reads = [sheet.hold('readTab'), sheet.hold('readTab')];
     const writer = write(one, sheet);
@@ -314,7 +285,6 @@ describe('undoing, from two instances', () => {
   });
 
   it('writes the cells back once when two undos claim at once', async () => {
-    // Both have found the block as written before either marks the undo.
     const looked = [sheet.hold('readTab'), sheet.hold('readTab')];
     const writing = sheet.hold('writeRange');
     const first = undo(one, sheet);
@@ -331,7 +301,6 @@ describe('undoing, from two instances', () => {
     writing.open();
     const outcomes = await Promise.all([first, second]);
     expect(outcomes.map((o) => o.kind).sort()).toEqual(['refused', 'undone']);
-    // The write and one undo.
     expect(sheet.writes).toHaveLength(2);
     expect(sheet.grid).toEqual(original());
     expect(await statuses()).toEqual(['undone']);
@@ -346,8 +315,6 @@ describe('undoing, from two instances', () => {
       kind: 'refused',
       problem: BEING_UNDONE,
     });
-    // The block still holds what was written; settled now, the mark would
-    // be cleared under the undo about to land.
     expect(await preview(two, sheet)).toMatchObject({
       status: 'verified',
       undoStartedAt: expect.any(String),
@@ -368,7 +335,6 @@ describe('undoing, from two instances', () => {
     const first = undo(one, sheet);
     await writing.reached;
     await lapse();
-    // Found still as written, the mark is cleared: the write stands.
     expect(await preview(two, sheet)).toEqual(
       expect.not.objectContaining({ undoStartedAt: expect.anything() }),
     );

@@ -128,7 +128,6 @@ test('design controls can be moved, persisted, and reset', async ({ page }) => {
   expect(reset?.x).toBe(before.x);
   expect(reset?.y).toBe(before.y);
 
-  // Move again and double-click the header to reset back to default.
   await toggle.focus();
   await page.keyboard.press('Shift+ArrowRight');
   await expect

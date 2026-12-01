@@ -5,11 +5,6 @@ import { ProcessStatusContent } from '@/components/app-shell/sidebar/process-sta
 import { DiscardRun } from '@/components/engine/run-parts';
 import { SectionBand } from '@/components/ui/section-band';
 
-/*
-  Parts nothing in the app draws any more, each as it renders, so a person
-  can decide whether it goes. Nothing here acts: the run selection is a
-  stand-in whose discard does nothing.
-*/
 const standIn = {
   discarding: false,
   discard: () => Promise.resolve(false),

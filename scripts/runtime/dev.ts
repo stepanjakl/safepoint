@@ -1,12 +1,3 @@
-/*
-  `pnpm dev`: the Next development server, beside it the Agentation server
-  the development toolbar sends annotations to (components/dev/agentation-toolbar.tsx),
-  and the AI SDK DevTools viewer (`pnpm exec devtools`).
-  Sidecars start only when their port is free, so a second dev server, or one
-  started by Playwright (AGENTATION=off, DEVTOOLS=off), shares the first or goes
-  without; with AGENTATION=off the toolbar is not drawn either (NEXT_PUBLIC_AGENTATION).
-  Arguments are passed to `next dev`.
-*/
 import { spawn, type ChildProcess } from 'node:child_process';
 import { connect } from 'node:net';
 
@@ -47,7 +38,6 @@ if (devConfig.agentationEnabled && !(await portInUse(AGENTATION_PORT))) {
     'node_modules/.bin/agentation-mcp',
     ['server', '--port', String(AGENTATION_PORT)],
     {
-      // In memory: pending annotations last as long as this dev server.
       env: { ...process.env, AGENTATION_STORE: 'memory' },
       stdio: ['pipe', 'ignore', 'ignore'],
     },
@@ -80,8 +70,6 @@ const next = spawn(
   ['dev', '--webpack', ...process.argv.slice(2)],
   {
     stdio: 'inherit',
-    // Inlined into the client bundle: the toolbar renders only where an
-    // annotation server is meant to be (AGENTATION=off is not).
     env: {
       ...process.env,
       NEXT_PUBLIC_AGENTATION: devConfig.nextPublicAgentation,

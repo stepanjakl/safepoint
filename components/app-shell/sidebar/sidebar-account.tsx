@@ -45,36 +45,22 @@ function spinProfileOrb(
   );
 }
 
-// What the anonymous visitor cookie names; the id seeds the avatar.
 export type AnonymousVisitor = { id: string; name: string; orb: number };
 
-/*
-  Both ends are rail cells, so the row states no offsets of its own: the avatar
-  fills the leading cell and the settings button centres in the trailing one.
-  The 2px that used to sit in `pr-0.5` was (rail - button) / 2 worked out by
-  hand; the cell does that arithmetic itself.
-*/
 export function SidebarAccount({
   signedInAs = null,
   visitor = null,
 }: {
-  /** The name on the gate's cookie. Null where there is no gate: local development. */
   signedInAs?: string | null;
-  /** The anonymous visitor, drawn as an orb when no one is signed in. */
   visitor?: AnonymousVisitor | null;
 }) {
   const named = signedInAs ?? visitor?.name ?? null;
-  // Every user gets a GradientAvatar: signed-in users keyed by their name,
-  // visitors by their stable cookie id, and the fallback by a fixed seed.
   const avatarSeed = signedInAs
     ? `safepoint-${signedInAs}`
     : visitor
       ? `safepoint-visitor-${visitor.id}`
       : 'safepoint-maya';
 
-  // Visitors get their own colour palette derived from their name (food hue
-  // modulated by adjective). Signed-in users and the fallback share the brand
-  // palette; the seed alone differentiates them.
   const avatarColors =
     (!signedInAs && visitor ? visitorPalette(visitor.name) : null) ??
     AVATAR_COLORS;
@@ -86,8 +72,6 @@ export function SidebarAccount({
   const edgeRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    // GradientAvatar renders to a <canvas> inside an effect. Fading the avatar
-    // in after mount prevents the canvas from popping into view on load.
     const frame = requestAnimationFrame(() => {
       setReady(true);
     });
@@ -143,8 +127,6 @@ export function SidebarAccount({
       </button>
       <ScrollingName hovered={hovered}>{named ?? 'Maya'}</ScrollingName>
       {signedInAs ? (
-        // A form, so signing out works before the page has hydrated, and the
-        // rail cell it sits in is the settings button's own.
         <form action={signOut} className="contents">
           <span className={MENU_RAIL}>
             <Tooltip label="Sign out">
@@ -166,12 +148,6 @@ export function SidebarAccount({
   );
 }
 
-/*
-  A name that truncates when it overflows, then smoothly scrolls to reveal the
-  rest on hover. The overflow distance is measured with a ResizeObserver and
-  applied as a translateX transition — the text slides exactly far enough and
-  no further, then returns when the pointer leaves.
-*/
 function ScrollingName({
   children,
   hovered,

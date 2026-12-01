@@ -12,10 +12,6 @@ import { accepted, keepAsCurrent } from '@/server/api/run.fixture';
 
 import { GET, POST } from './route';
 
-// What a failure looks like once it has left the server: the handler called
-// with a Request in process, nothing on the network. The provider is a
-// stand-in that fails as a real one can, with more than one line.
-
 vi.mock('@/server/storage/reads/run-reads', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/server/storage/reads/run-reads')
@@ -38,8 +34,6 @@ const SHEET_ENV = [
   'GOOGLE_SHEETS_SPREADSHEET_ID',
 ];
 
-// The client sends every call as a POST with its input as the body, queries
-// too (components/trpc/provider.tsx).
 const call = (path: string, body: string) =>
   POST(
     new Request(`${BASE}/${path}`, {
@@ -70,7 +64,6 @@ describe('/api/trpc', () => {
   });
 
   it('answers a query whose input is as long as the schema allows', async () => {
-    // Far past what a URL carries: the instructions a run answers to.
     const text = 'x'.repeat(20_000);
     await keepText(text);
     await keepAsCurrent({ ...accepted, hash: hashOf(text) });
@@ -123,7 +116,6 @@ describe('/api/trpc', () => {
   });
 
   it('gives a corrupt kept file as its own message, on the first line', async () => {
-    // The rulebook for TEXT cannot be read: the screen is told which file.
     const folder = path.join(
       process.cwd(),
       'fixtures',

@@ -48,10 +48,6 @@ import { importKeptData, refusals, describe as say } from './report';
 
 const RUN_READS = rulebookProcess().runs.reads;
 
-// The import on a made-up data folder and a scratch database: what it copies,
-// that running it twice changes nothing, what it refuses, and that it leaves
-// every file as it found it.
-
 const write = (dir: string, name: string, value: unknown) => {
   mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
   writeFileSync(
@@ -69,7 +65,6 @@ const sourceRead = (readId: string) => ({
   resources: [{ name: 'Stock', values: [['Item'], [readId, 1.5]] }],
 });
 
-// A proposal as a run kept it, and the parts of an answer being given.
 const fixture = JSON.parse(
   readFileSync('e2e/fixtures/brunch-orders-proposal.json', 'utf8'),
 ) as { proposal: unknown };
@@ -90,8 +85,6 @@ const cells = {
   'ZZ-9': { sales: { model: 3, working: 'Three.', agrees: true } },
 };
 
-// The record of a write, as apply kept it in a file: what it wrote, and what
-// came of it.
 const FIRST_AT = '2026-11-01T09:00:00.000Z';
 const entry = (
   status: Application['status'],
@@ -127,7 +120,6 @@ const entry = (
   },
   ...more,
 });
-// A run's writes: one that failed, one undone, and the one standing.
 const WRITES = [
   entry('failed', '2026-11-01T10:00:00.000Z', { addsResource: true }),
   entry('undone', '2026-11-01T10:30:00.000Z', {
@@ -136,7 +128,6 @@ const WRITES = [
   entry('verified', '2026-11-01T12:00:00.000Z'),
 ];
 
-// Every file under the folder, with its content and its time of change.
 function snapshot(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true })
     .flatMap((entry) => {
@@ -183,8 +174,6 @@ describe('the import of what is kept on disk', () => {
       perDay: { 'model-b': { limit: 20, at: 1_760_000_000_001 } },
       used: { 'model-b': { day: '2026-11-13', count: 7 } },
     });
-    // What a run kept under a read and a rulebook, and a job's progress. The
-    // direct process proposes on a read kept under `brunch-orders`.
     write(
       folder,
       `brunch-orders/proposals/first.${FP}.json`,
@@ -234,8 +223,6 @@ describe('the import of what is kept on disk', () => {
       running: true,
       writing: 'two_weekends',
     });
-    // The writes of two runs, the direct process's cut short before it was
-    // read back, and a run that never wrote.
     write(folder, `brunch-orders/applied/first.${FP}.json`, WRITES);
     write(folder, `brunch-orders-direct/applied/first.${CHECK_FP}.json`, [
       entry('pending', '2026-11-02T10:00:00.000Z', {
@@ -243,12 +230,10 @@ describe('the import of what is kept on disk', () => {
       }),
     ]);
     write(folder, 'brunch-orders/applied/first.abcdefabcdef.json', []);
-    // Not read as any of them: what is not a kept file.
     write(folder, 'brunch-orders/reads/leftover.json.123.tmp', 'half a file');
   });
   afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
-  // What the made-up folder holds, as a first import counts it.
   const KEPT = {
     'run reads': [3, 3, 0, 0],
     'source reads': [2, 2, 0, 0],
@@ -312,7 +297,6 @@ describe('the import of what is kept on disk', () => {
     expect(await loadKeptLimits(db())).toEqual(
       JSON.parse(readFileSync(path.join(folder, 'model-limits.json'), 'utf8')),
     );
-    // What a run kept reads back through the functions that keep it.
     expect(await keptProposal(owner, 'first', FP)).toEqual(
       proposalOf('first', FP, '2026-11-01T09:00:00.000Z'),
     );
@@ -324,8 +308,6 @@ describe('the import of what is kept on disk', () => {
       cells,
     });
     expect(await db().select().from(answerParts)).toHaveLength(2);
-    // A job's progress as it was, and one kept as running reading as
-    // interrupted, in the words of its kind, as the process that ran it is gone.
     const progress = (readId: string) =>
       jobProgress({
         kind: 'proposals',
@@ -357,8 +339,6 @@ describe('the import of what is kept on disk', () => {
       error: 'Stopped.',
       writing: 'two_weekends',
     });
-    // Each write a row, in order, the latest the one in force, to the byte;
-    // the one cut short pending, for the app to settle.
     expect(
       (await db().select().from(applications).orderBy(applications.id)).map(
         (row) => [row.process, row.status, row.holder],
@@ -375,7 +355,6 @@ describe('the import of what is kept on disk', () => {
     expect(await keptApplication(direct, 'first', CHECK_FP)).toMatchObject({
       status: 'pending',
     });
-    // Every file as it was.
     expect(snapshot(folder)).toEqual(before);
   });
 
@@ -386,16 +365,13 @@ describe('the import of what is kept on disk', () => {
       `brunch-orders/proposals/second.${FP}.json`,
       proposalOf('second', FP, SECOND_AT),
     );
-    // Two writes standing at once, which a run cannot have.
     write(folder, `brunch-orders/applied/second.${FP}.json`, [
       entry('verified', '2026-11-03T10:00:00.000Z', { proposedAt: SECOND_AT }),
       entry('pending', '2026-11-03T11:00:00.000Z', { proposedAt: SECOND_AT }),
     ]);
-    // A key the table has no column for.
     write(folder, `brunch-orders/applied/second.${CHECK_FP}.json`, [
       { ...entry('failed', '2026-11-03T10:00:00.000Z'), note: 'kept' },
     ]);
-    // A write of a proposal that is not kept.
     write(folder, `brunch-orders/applied/second.aaaaaaaaaaaa.json`, [
       entry('failed', '2026-11-03T10:00:00.000Z'),
     ]);
@@ -468,7 +444,6 @@ describe('the import of what is kept on disk', () => {
       applications,
     ])
       expect(await db().select().from(table)).toEqual([]);
-    // As it would be after a real one: the same counts either way.
     expect(counts(await importKeptData(db(), folder))).toEqual(counts(dry));
     expect(
       counts(await importKeptData(db(), folder, { dryRun: true })),
@@ -477,7 +452,6 @@ describe('the import of what is kept on disk', () => {
 
   it('refuses what differs from the row it finds, and what does not fit, and overwrites nothing', async () => {
     await importKeptData(db(), folder);
-    // The files change after they were imported, and four are not kept files.
     write(folder, 'brunch-orders/reads/first.json', {
       ...capturedRead(),
       id: 'first',
@@ -524,7 +498,6 @@ describe('the import of what is kept on disk', () => {
     );
     expect(text).toContain('shapeless.json: does not fit the stored shape');
     expect(text).toContain('model-b: a value of it does not fit the table');
-    // The row that was kept is the one that was kept.
     expect((await keptRead(RUN_READS, 'first'))!.source).toBe('captured');
     expect(
       (await db().select().from(modelLimits)).find((r) => r.model === 'model-b')
@@ -540,7 +513,6 @@ describe('the import of what is kept on disk', () => {
       `brunch-orders/proposals/gone.${FP}.json`,
       proposalOf('gone', FP, AT),
     );
-    // Named for one read, saying it is another's.
     write(
       folder,
       `brunch-orders/proposals/second.${FP}.json`,

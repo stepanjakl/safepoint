@@ -1,16 +1,6 @@
 import type { ProcessNavigationItem } from '@/lib/shell/navigation';
 import { cx } from '@/lib/ui/cx';
 
-/*
-  Unused since the process row's tag counts live runs instead: the tooltip
-  that summed up a process's latest plan. Kept on /workbench/unused until a
-  person decides it goes.
-
-  One tone scale, two shapes: the summary pill and the four count cells read
-  the same map, so a tone cannot mean one colour in one and another in the
-  other. The 8% wash is what the tone's own text colour is legible on.
-
-*/
 const TONE_CHIP: Record<
   ProcessNavigationItem['status']['tone'] | 'neutral',
   string

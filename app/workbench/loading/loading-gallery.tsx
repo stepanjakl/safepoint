@@ -248,7 +248,6 @@ export function LoadingGallery() {
   );
 }
 
-/* The three sizes, held, and each as it reads once a wait runs long. */
 function Sizes() {
   return (
     <section aria-labelledby="loader-sizes" className="grid gap-4">

@@ -40,11 +40,6 @@ import { definitionSetSchema, type DefinitionSet } from '@/lib/engine/types';
 import { runProcess } from '@/server/operations/kept-processes';
 import { rulebookAtFor, startRun } from '@/server/storage/runs/runs';
 
-// A kept set is read through its schema, so a broken body is reported rather
-// than taken for "nothing kept" and overwritten. An accepted rulebook a run
-// used is kept beside the current one, never written again. Each test has an
-// empty database and an empty working directory, so nothing is seeded.
-
 const { database: db } = inScratchStorage();
 const accepted = definition('two_weekends', {
   formula: 'record.weekend_1 + record.weekend_2',
@@ -99,7 +94,6 @@ describe('updates to one rulebook', () => {
       updateSet(owner, TEXT, counting('second')),
     ]);
     expect(await approved()).toEqual(['first', 'second']);
-    // Both read the same revision; one landed and the other read again.
     expect(worked).toBe(3);
     const [row] = await db()
       .select({ revision: currentRulebooks.revision })
@@ -123,7 +117,6 @@ describe('updates to one rulebook', () => {
 
   it('gives up in words a person can act on when the rulebook keeps moving', async () => {
     await keep([definition('first')]);
-    // Every update finds the rulebook moved on since it was read.
     for (const statement of [
       'create function moved_on() returns trigger language plpgsql as $$ begin return null; end $$',
       'create trigger a_moved_on before update on current_rulebooks for each row execute function moved_on()',
@@ -160,14 +153,12 @@ describe('updates to one rulebook', () => {
         instructionsHash: hashOf(TEXT),
         kind: 'accept',
         definitionId: 'first',
-        // As it was shown: before the change.
         definition: expect.objectContaining({ id: 'first', approvedAt: null }),
         rulebookRevision: 1,
         refusal: null,
         actor: 'a.person',
       }),
     ]);
-    // A decision the table refuses takes its change back with it.
     await expect(
       updateSet(owner, TEXT, approve('first'), {
         actor: null,
@@ -224,7 +215,6 @@ describe('the store', () => {
     expect((await loadSet(owner, TEXT))?.definitions).toEqual([]);
     expect(await loadRevision(owner, TEXT, '000000000000')).toBeNull();
     expect(await loadRevision(owner, TEXT, '../current')).toBeNull();
-    // Under other instructions, it is not this one.
     await keepText('Other words.');
     expect(await loadRevision(owner, 'Other words.', id)).toBeNull();
   });
@@ -261,7 +251,6 @@ describe('the store', () => {
       },
       { id: first, parent: null, reason: 'accepted', note: null },
     ]);
-    // A run going back to the revision it pinned changes nothing.
     await putRevision(owner, set, { reason: 'used' });
     expect(await headOf(owner, TEXT)).toBe(second);
     expect((await listRevisions(owner, TEXT)).revisions).toHaveLength(2);
@@ -414,7 +403,6 @@ describe('the data profile in the store', () => {
     expect((await loadSet(owner, TEXT))?.profileId).toBe(confirmed.id);
     await saveSet(owner, { ...set, profileId: undefined });
     expect((await loadSet(owner, TEXT))?.profileId).toBeUndefined();
-    // A revision names a confirmed profile the database keeps.
     await expect(
       putRevision(
         owner,
@@ -480,7 +468,6 @@ describe('a run that keeps its own rulebook', () => {
       reason: 'accepted',
       run,
     });
-    // The shared history neither lists it nor moves its head to it.
     expect(await headOf(owner, TEXT)).toBeNull();
     expect((await listRevisions(owner, TEXT)).revisions).toEqual([]);
     expect(await headOf(owner, at)).toBe(id);
@@ -493,7 +480,6 @@ describe('a run that keeps its own rulebook', () => {
     await expect(rulebookAtFor(owner.id, run, `${TEXT} again`)).rejects.toThrow(
       'other instructions',
     );
-    // Without a run, or for a run sharing its instructions' rules: the shared.
     expect(await rulebookAtFor(owner.id, undefined, TEXT)).toBe(TEXT);
   });
 });

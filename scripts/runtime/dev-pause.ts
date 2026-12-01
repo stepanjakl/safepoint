@@ -1,12 +1,3 @@
-/*
-  Pause or resume webpack rebuilds in a running `pnpm dev` server by creating
-  or removing `<distDir>/dev-pause`.
-
-  Usage:
-    SAFEPOINT_DEV_PAUSE=1 pnpm dev:pause  # hold an opt-in server's rebuilds
-    pnpm dev:resume         # apply accumulated edits in one compile
-    node scripts/runtime/dev-pause.ts status|toggle
-*/
 import { randomUUID } from 'node:crypto';
 import {
   existsSync,

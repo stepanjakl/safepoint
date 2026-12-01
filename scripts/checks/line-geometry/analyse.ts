@@ -1,29 +1,9 @@
-/*
-  What the line checker measures, on decoded screenshot pixels and nothing
-  else: no browser, no DOM, no colour written down. Shared by the CLI
-  (scripts/checks/check-line-geometry.ts) and the Playwright test
-  (e2e/design/line-geometry.spec.ts).
-
-  Two readings:
-
-  - A *profile* is the run of device pixels across one edge, from outside to
-    inside, trimmed to the pixels that differ from both flanks. Read where the
-    caller knows an edge is (a workbench specimen's side).
-  - A *segment* is a straight line found in the image itself: a stack of thin
-    runs between two wide ones, repeated along a row or column. Found without
-    knowing where lines are, so it reaches pseudo-elements, gradients and
-    shadows that the DOM cannot hand back as boxes.
-
-  Every length here is in device pixels.
-*/
-
 import type { Pixels } from './png.ts';
 
 export type Colour = readonly [number, number, number];
 export type Side = 'top' | 'right' | 'bottom' | 'left';
 export type Rect = { x: number; y: number; width: number; height: number };
 
-/* An element that must be there: reading past the end is a bug here. */
 export function at<T>(list: readonly T[], i: number): T {
   const value = list[i];
   if (value === undefined)
@@ -59,22 +39,13 @@ function luminance(c: Colour) {
   return Math.round(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
 }
 
-/* ── Profiles ──────────────────────────────────────────────────────────── */
-
 export type Profile = {
-  /* Band pixels, outside first. Empty when nothing differs from the flanks. */
   colours: Colour[];
-  /* Device-pixel coordinate (y for top/bottom, x for left/right) of the
-     band's outermost pixel. */
   start: number;
   outside: Colour;
   inside: Colour;
 };
 
-/*
-  Samples across `side` of `rect` at `along` (a device-pixel coordinate on the
-  other axis), from `reach.out` outside the edge to `reach.in` inside it.
-*/
 export function sideProfile(
   img: Pixels,
   rect: Rect,
@@ -127,23 +98,15 @@ export function sideProfile(
   };
 }
 
-/* How a profile reads in a table: each pixel's luminance, outside first. */
 export function describe(colours: readonly Colour[]) {
   return colours.length ? colours.map(luminance).join('·') : '(none)';
 }
 
-/* ── Segments ──────────────────────────────────────────────────────────── */
-
 export type SegmentOptions = {
-  /* A run this long or shorter is a layer of a line, longer is a surface. */
   thinRun: number;
-  /* A line's layers together are at most this thick. */
   maxBand: number;
-  /* A segment shorter than this is not reported (glyph remnants, corners). */
   minLength: number;
-  /* Neighbouring pixels within this distance are one run. */
   runTolerance: number;
-  /* A band continues along the line while its colours stay this close. */
   colourTolerance: number;
 };
 
@@ -152,8 +115,6 @@ export function segmentOptions(scale: number): SegmentOptions {
     thinRun: Math.ceil(1.5 * scale),
     maxBand: Math.ceil(3 * scale),
     minLength: Math.ceil(12 * scale),
-    // Safari's screenshots carry 1-2 levels of colour-conversion noise on
-    // flat faces; a soft pixel sits at least 3 from its face.
     runTolerance: 2,
     colourTolerance: 3,
   };
@@ -161,7 +122,6 @@ export function segmentOptions(scale: number): SegmentOptions {
 
 type Band = { from: number; to: number; colours: Colour[] };
 
-/* The thin bands across one line of pixels. `read(i)` returns pixel i. */
 function bandsAlong(
   length: number,
   read: (i: number) => Colour,
@@ -203,10 +163,8 @@ function bandsAlong(
 
 export type Segment = {
   orientation: 'horizontal' | 'vertical';
-  /* Along the line, inclusive. */
   from: number;
   to: number;
-  /* Across the line, inclusive: the band's outer pixel rows or columns. */
   bandFrom: number;
   bandTo: number;
   colours: Colour[];
@@ -215,11 +173,6 @@ export type Segment = {
 export const thickness = (s: { bandFrom: number; bandTo: number }) =>
   s.bandTo - s.bandFrom + 1;
 
-/*
-  Every straight line in `region`. Horizontal lines are found by scanning
-  columns (a horizontal line crosses each column as a thin band), vertical
-  ones by scanning rows.
-*/
 export function findSegments(
   img: Pixels,
   region: Rect,
@@ -292,29 +245,14 @@ export function findSegments(
   return out;
 }
 
-/* ── Junctions ─────────────────────────────────────────────────────────── */
-
 export type Junction = {
-  /* The line that ends. */
   line: Segment;
   end: 'start' | 'end';
-  /* The line it ends against. */
   edge: Segment;
-  /*
-    Where the ending line stops, measured along it from the edge's band:
-    gap      background between the line's end and the band, in device px
-    meets    the line stops on the band's near side
-    enters   the line paints into the band, `depth` of its `thickness` pixels
-    overshoot the line runs past the band's far side, by `depth` pixels
-  */
   relation: 'gap' | 'meets' | 'enters' | 'overshoot';
   depth: number;
 };
 
-/*
-  For each end of each segment, the perpendicular segment it ends against, if
-  one lies within `reach` device pixels of it.
-*/
 export function findJunctions(segments: Segment[], reach: number): Junction[] {
   const out: Junction[] = [];
   for (const line of segments) {
@@ -325,13 +263,11 @@ export function findJunctions(segments: Segment[], reach: number): Junction[] {
       let best: Junction | null = null;
       let bestDistance = Infinity;
       for (const edge of across) {
-        // The edge must span the line's band, give or take its own thickness.
         if (edge.to < line.bandFrom - reach || edge.from > line.bandTo + reach)
           continue;
-        // Distance from the tip to the edge band's near and far sides.
         const near = direction === 1 ? edge.bandFrom : edge.bandTo;
         const far = direction === 1 ? edge.bandTo : edge.bandFrom;
-        const toNear = (near - tip) * direction; // > 0: band still ahead
+        const toNear = (near - tip) * direction;
         const toFar = (far - tip) * direction;
         if (toNear > reach || toFar < -reach) continue;
         let junction: Junction;
@@ -354,8 +290,6 @@ export function findJunctions(segments: Segment[], reach: number): Junction[] {
   return out;
 }
 
-/* ── Comparing two captures ────────────────────────────────────────────── */
-
 export type SegmentDifference =
   | { kind: 'missing'; segment: Segment }
   | { kind: 'extra'; segment: Segment }
@@ -365,11 +299,6 @@ export type SegmentDifference =
       other: Segment;
     };
 
-/*
-  Lines in `a` matched to lines in `b` by orientation and position, and what
-  differs between each pair. `shift` is how far a line may sit from its
-  partner, in device pixels, before it counts as a different line.
-*/
 export function compareSegments(
   a: Segment[],
   b: Segment[],
@@ -405,11 +334,6 @@ export function compareSegments(
   return out;
 }
 
-/*
-  A straight line that changes thickness part-way along: two segments in line
-  with each other, end to end, whose bands differ. Colour alone may change
-  (the line crosses a different face); thickness may not.
-*/
 export function thicknessSteps(segments: Segment[]) {
   const out: { before: Segment; after: Segment }[] = [];
   for (const s of segments) {

@@ -32,14 +32,6 @@ import {
   type VisitorNoun,
 } from './visitor-name';
 
-/*
-  A visitor's orb is painted from their name: the noun picks the colours of
-  the food, the adjective sets the mood. The avatar draws on a canvas, which
-  cannot read a CSS role, so the stops are Radix light steps as hex.
-*/
-
-// Still issued in the cookie (server/access/visitor.ts); the colours no
-// longer read it, so existing cookies keep working unchanged.
 export const VISITOR_ORB_COUNT = 6;
 
 const SCALES = {
@@ -73,7 +65,6 @@ type Scale = keyof typeof SCALES;
 type Step = 5 | 6 | 7 | 8 | 9 | 10 | 11;
 type Stop = readonly [Scale, Step];
 
-// Pale foods carry an accent (jam, berries, honey) so they do not read as mud.
 const NOUN_STOPS: Record<VisitorNoun, readonly Stop[]> = {
   Croissant: [
     ['amber', 7],
@@ -335,8 +326,6 @@ const ADJECTIVE_MOOD: Record<VisitorAdjective, Mood> = {
 
 const clamp = (step: number): Step => Math.min(11, Math.max(5, step)) as Step;
 
-// Soft lifts every stop toward the light end; lively pushes the stops apart;
-// warm adds a honeyed stop.
 function withMood(stops: readonly Stop[], mood: Mood): readonly Stop[] {
   switch (mood) {
     case 'soft':
@@ -358,8 +347,6 @@ const isAdjective = (word: string): word is VisitorAdjective =>
 const isNoun = (word: string): word is VisitorNoun =>
   (VISITOR_NOUNS as readonly string[]).includes(word);
 
-// The hex stops for a visitor name, or null for a name the list did not give
-// (a signed-in person), which keeps the brand palette.
 export function visitorPalette(name: string): string[] | null {
   const [adjective, noun, ...rest] = name.split(' ');
   if (rest.length > 0 || !adjective || !noun) return null;

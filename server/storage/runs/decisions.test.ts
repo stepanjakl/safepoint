@@ -24,9 +24,6 @@ import {
 import { keepStandInRead } from '@/server/storage/reads.fixture';
 import { startRun } from './runs';
 
-// The current decision, worked out from a run's history of events on one
-// proposal, on a scratch database.
-
 const READ = 'read-1';
 const FINGERPRINT = 'aaaaaaaaaaaa';
 const key = { process: owner.id, readId: READ, fingerprint: FINGERPRINT };
@@ -91,7 +88,6 @@ describe('decisions', () => {
       },
       C: expect.objectContaining({ kind: 'change', values: { order: 18 } }),
     });
-    // Every event is kept: history is never rewritten.
     expect(await db().select().from(recordDecisions)).toHaveLength(8);
   });
 

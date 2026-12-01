@@ -3,25 +3,6 @@ import { Notch } from '@/components/ui/notch';
 
 import { EdgeLabPixelRatio } from './pixel-ratio';
 
-/*
-  Every way the app draws a line, with no text, each specimen in a cell of
-  whole pixels so only its own declared offset is fractional. The attributes
-  are what scripts/checks/check-line-geometry.ts reads as expectations:
-
-  data-approach  border   a CSS border; rounds down to whole device pixels
-                 layered  whole-device-pixel layers; rounds up, soft last pixel
-                 native   a fractional shadow or gradient, left to the engine
-                 live     the app's own tokens
-  data-sides     which sides carry the line
-  data-total     the line's full width in CSS px, ring and highlight together
-
-  Notch specimens are the app's own Notch and slanted Button on a pane, as
-  the process header and the sheet frame under it draw them. Their offset widens the button, so the
-  notch's sloped edge lands on every fraction of a pixel; they are compared
-  with the reference browser by pixels, and their straight lines read for
-  steps and broken joins.
-*/
-
 const WIDTHS = ['0.5', '0.75', '1', '1.5'] as const;
 const OFFSETS = ['0', '0.25', '0.33', '0.5', '0.75'] as const;
 
@@ -29,7 +10,6 @@ type Recipe = {
   recipe: string;
   approach: 'border' | 'layered' | 'native' | 'live';
   sides: 'all' | 'bottom';
-  // Ring and highlight together are twice the width.
   stacked?: true;
   variants?: readonly ('radius' | 'composited')[];
 };
@@ -136,7 +116,6 @@ function Specimen({
 
 const NOTCHES = [
   { variant: 'right', side: 'right' },
-  // The menu's notch: mirrored, so drawn by its own rules.
   { variant: 'left', side: 'left' },
 ] as const;
 
@@ -159,7 +138,6 @@ function NotchSpecimen({
       }
     >
       <Button
-        // Always the left side, as in the app: a left notch mirrors it.
         slant="left"
         aria-label="Specimen"
         excludeFromTabOrder
@@ -187,8 +165,6 @@ function NotchSpecimen({
             {side === 'left' ? notch : <div />}
             {side === 'right' ? notch : <div />}
           </header>
-          {/* The sheet's frame: the lit line under the rule and the arc round
-              the turn, mirrored beside a left notch (edge-lab.css). */}
           <div className="process-sheet-frame rounded-b-shell-inner rounded-tr-shell-inner clip-past-pane-highlight" />
         </div>
       </div>

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { runsTally, type KeptRun } from './kept-runs';
 
-// Only the fields the tally reads; the rest of a kept run does not matter.
 const run = (status: string, activity?: KeptRun['activity']) =>
   ({ status, ...(activity ? { activity } : {}) }) as KeptRun;
 

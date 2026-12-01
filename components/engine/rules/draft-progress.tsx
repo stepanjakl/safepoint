@@ -67,7 +67,6 @@ function WritingDots() {
   );
 }
 
-// `dots` is the earlier options' pill: the three dots, ringed for what is next.
 export function chipOfStage(
   stage: DraftStage,
   pills: PillStyle | 'dots' = 'blue-dashed',
@@ -92,7 +91,6 @@ export function chipOfStage(
   return undefined;
 }
 
-// A card's draft stage, from the definitions and any active draft job.
 export function stageOfDefinition(
   definitions: Definition[],
   item: Definition,
@@ -110,7 +108,6 @@ export function stageOfDefinition(
   return index > writingIndex ? 'queued' : 'unreached';
 }
 
-// The short activity line on the active card while a draft or rewrite runs.
 export function activityOfDraft(
   step: string,
   rewriting: boolean,
@@ -170,7 +167,6 @@ export function AwaitedExamples({
     >
       <span className="readout text-muted">Examples</span>
       <div className="grid gap-5 px-4">
-        {/* About what three examples take, as most rules have. */}
         {[0, 1, 2].map((record) => (
           <div key={record} className="grid gap-2">
             <span className={cx(LINE, 'w-1/3')} />
@@ -185,13 +181,11 @@ export function AwaitedExamples({
   );
 }
 
-// What is said fades in over what it replaces, which keeps no room of its own.
 export function Crossfade({
   id,
   className,
   children,
 }: {
-  // What changing means: the words themselves, or which pill it is.
   id: string;
   className?: string;
   children: ReactNode;
@@ -222,7 +216,6 @@ export function Crossfade({
   );
 }
 
-// Synchronises the shimmer beat across every active pill and placeholder line in a list.
 export function useDraftBeatClock(list: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     list.current
@@ -235,11 +228,6 @@ export function useDraftBeatClock(list: RefObject<HTMLElement | null>) {
   });
 }
 
-/*
-  What the cards draw: the state, once what it replaces has gone. A rule whose
-  placeholders are about to be replaced keeps them while they fade out, so the
-  new content arrives into their place rather than over them.
-*/
 export function useLeavingState<T>(
   list: RefObject<HTMLOListElement | null>,
   state: T,
@@ -263,8 +251,6 @@ export function useLeavingState<T>(
         ),
     );
     void Promise.allSettled(fades.map((fade) => fade.finished)).then(() => {
-      // Sync, as any commit from an event is: PendingDots disconnects its
-      // observer in an effect, and one held back past a frame sees it unmounted.
       if (current) flushSync(() => setShown(state));
     });
     return () => {
@@ -274,20 +260,16 @@ export function useLeavingState<T>(
   return { shown, leaving };
 }
 
-// One segment per rule, in the order they are written. Each says on hover or
-// focus what its card's pill says, and leads to that card.
 export function DraftSegments({
   prefix,
   stages,
   error = false,
 }: {
-  // Optional prefix for the anchor id when multiple rulebooks sit on one page.
   prefix?: string;
   stages: { item: Definition; stage: DraftStage }[];
   error?: boolean;
 }) {
   const row = useRef<HTMLDivElement>(null);
-  // On one clock with the word and placeholders on the card below.
   useLayoutEffect(() => {
     row.current?.getAnimations({ subtree: true }).forEach((animation) => {
       if ((animation as CSSAnimation).animationName === 'draft-segment-beat')

@@ -8,14 +8,12 @@ import {
   pacedDuration,
 } from './motion';
 
-// The whole folder, so a token moving between its files does not break this.
 const dir = new URL('../../app/styles/', import.meta.url);
 const tokens = readdirSync(dir)
   .filter((file) => file.endsWith('.css'))
   .map((file) => readFileSync(new URL(file, dir), 'utf8'))
   .join('\n');
 
-// The colon is what separates a definition from a reference in a comment.
 function token(name: string) {
   const value = tokens.match(new RegExp(`--${name}:\\s*([^;]+);`))?.[1];
   if (!value) throw new Error(`--${name} is not defined in app/styles/`);
@@ -54,7 +52,6 @@ describe('motion tokens', () => {
 describe('pacedDuration', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  // The tokens as an element's computed style would give them.
   function withTokens(tokens: Record<string, string>) {
     vi.stubGlobal('getComputedStyle', () => ({
       getPropertyValue: (name: string) => tokens[name] ?? '',

@@ -24,19 +24,6 @@ import {
   type RunProcessId,
 } from './kept-runs';
 
-/*
-  Which run the process page is showing.
-
-  One choice for the rail and the page beside it: picking a row shows that
-  run, picking it again shows nothing, and a run with no recorded thread shows
-  the empty page rather than leaving the last one standing. The choice is kept
-  in the address (?run=), so a link or a reload opens the same run; a page
-  arrived at without one opens on nothing.
-
-  A process with a live thread starts a real run: the server keeps it
-  (kept-runs.ts), names it, and it moves only when a person acts on the page.
-  An id in the address that the server does not keep selects nothing.
-*/
 const NO_RUNS: KeptRun[] = [];
 const MOCK_PREFIX = 'mock-';
 const MOCK_RUNS_STORAGE_PREFIX = 'safepoint.mock-runs.v1:';
@@ -48,8 +35,6 @@ const mockRunsCache = new Map<
 const mockRunsFallback = new Map<string, KeptRun[]>();
 
 export const isMockRunId = (id: string) => id.startsWith(MOCK_PREFIX);
-// A mock started from the menu's "Try a mock run": it plays by itself, with no
-// player, and waits wherever a person acts. Said in its id, which is kept.
 const GUIDED_PREFIX = `${MOCK_PREFIX}guided-`;
 export const isGuidedMockRunId = (id: string) => id.startsWith(GUIDED_PREFIX);
 
@@ -104,13 +89,10 @@ function writeStoredMockRuns(processId: string, runs: KeptRun[]) {
       window.sessionStorage.setItem(key, raw);
       mockRunsCache.set(processId, { raw, runs });
     }
-  } catch {
-    // Private browsing or blocked site data: keep in-memory fallback.
-  }
+  } catch {}
   mockRunsListeners.forEach((listener) => listener());
 }
 
-// The kept run being shown, with the text of the instructions it runs under.
 export type LiveRun = {
   run: ProcessRun;
   kept: KeptRun;
@@ -119,48 +101,31 @@ export type LiveRun = {
 };
 
 export type RunSelection = {
-  // The process's runs, newest first.
   runs: ProcessRun[];
   selected: string | null;
   arriving: string | null;
   finishArrival: (id: string) => void;
-  // A run is chosen, as a reload's address chooses one, but not yet found:
-  // the list is still being asked for, or the browser's own runs have not
-  // been read. Neither a run nor the empty page is drawn meanwhile.
   pending: boolean;
-  // Shows a run, or shows nothing when it is the one already shown.
   select: (id: string) => void;
-  // Asks for a run's data ahead of it being shown (RunPrefetch).
   prefetch?: (id: string) => void;
-  // Null where this process cannot start a run, or while one is starting. The
-  // text, when given, is kept with the run. Answers whether a run was started:
-  // it is waited for, since the server names it.
   start:
     | ((
         additionalInstructions?: string,
         modelPlan?: ModelPlan,
-        // Drafts a rulebook of its own (development only, to compare models).
         ownRulebook?: boolean,
       ) => Promise<boolean>)
     | null;
-  // Starts a local mock run in memory only (no server call, no database write).
   startMock:
     | ((
         additionalInstructions?: string,
         options?: { guided?: boolean },
       ) => boolean)
     | null;
-  // Why start is null, for the control that would have offered it.
   cannotStart: string | null;
-  // A live run being started: the server has not answered yet.
   starting: boolean;
-  // What the server said where it would not start a run.
   startError: string | null;
-  // The live run being shown, and how its thread records its progress.
   live: LiveRun | null;
   instructionLoad: { runId: string; version: string; failed: boolean } | null;
-  // The read it took and the rulebook it pinned (null takes the pin away);
-  // refused for a run discarded or not kept, which `recordError` says.
   record: (
     id: string,
     progress: {
@@ -177,9 +142,7 @@ export type RunSelection = {
     },
   ) => Promise<unknown>;
   recordError: string | null;
-  // Updates a local mock run's status in session storage as its script advances.
   setMockStatus?: (id: string, status: RunStatus) => void;
-  // Discarding is waited for: the run leaves the list once the server says so.
   discard: (id: string) => Promise<boolean>;
   discarding: boolean;
   discardError: string | null;
@@ -233,7 +196,6 @@ export function useRunSelectionState({
 }: {
   process: ProcessSummary;
   initialRunId: string | null;
-  // Whether this process draws a live run's thread, run step by step.
   liveThread?: boolean;
 }): RunSelection {
   const trpc = useTRPC();
@@ -265,7 +227,6 @@ export function useRunSelectionState({
     writeStoredMockRuns(process.id, next);
   };
   const kept = useKeptRuns(process.id, liveThread, (run) => showNewRun(run.id));
-  // Mock runs live in this browser alone: unread until hydration.
   const hydrated = useSyncExternalStore(
     noSubscription,
     () => true,
@@ -285,8 +246,6 @@ export function useRunSelectionState({
     ? allLiveRuns.find((entry) => entry.id === selected)
     : undefined;
   const mock = keptRun ? isMockRunId(keptRun.id) : false;
-  // An unknown id is let go by the effect below, so a kept run's wait ends
-  // either way; a mock's ends with hydration.
   const pending =
     liveThread &&
     selected !== null &&
@@ -327,9 +286,6 @@ export function useRunSelectionState({
         }
       : null;
 
-  // An id the server does not keep (an old one, a mistyped one) selects
-  // nothing. The list is asked once more first, in case the run was started
-  // elsewhere since it was read.
   const asked = useRef(new Set<string>());
   const { isSuccess, isFetching, refetch } = kept.runs;
   useEffect(() => {
@@ -345,8 +301,6 @@ export function useRunSelectionState({
       );
   }, [liveThread, selected, isSuccess, isFetching, refetch, keptRuns]);
 
-  // Kept in the address as it changes. Replaced with null state, so Next takes the address as its own: passing its old state
-  // back makes a later router refresh restore the address without the run.
   useEffect(() => {
     const url = new URL(window.location.href);
     if (selected) url.searchParams.set('run', selected);
@@ -477,9 +431,7 @@ export function useRunSelectionState({
       if (isMockRunId(id)) {
         try {
           window.sessionStorage.removeItem(mockStageStorageKey(id));
-        } catch {
-          // Ignore blocked storage.
-        }
+        } catch {}
         setMockRuns((list) => list.filter((one) => one.id !== id));
         clearRun();
         return true;

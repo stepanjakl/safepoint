@@ -7,12 +7,6 @@ import {
 } from '@/lib/shell/navigation';
 import { PROCESS_ROUTES, processHref } from '@/lib/shell/routes';
 
-/*
-  The root is not a page of its own. A first visit opens the workspace's
-  introduction; a reader coming back opens the process they were last in.
-  A query (a run, say) opens a process: the last one, or else the first
-  waiting on a review, with the query carried across.
-*/
 export default async function LandingPage({ searchParams }: PageProps<'/'>) {
   const store = await cookies();
   const id = landingProcess(

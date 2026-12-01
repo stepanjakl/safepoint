@@ -20,21 +20,8 @@ import { declaredType } from './profile';
 import type { Shape, ShapeCondition } from './shape-schema';
 import type { Definition, DefinitionSet } from './types';
 
-/*
-  A check as one of a few fixed shapes, with its blanks filled from what
-  exists: columns, earlier values, constants with their words, groups and
-  moments. Code writes its formula and its sentence, so the two say the same
-  thing, and what every shape gets wrong when written by hand is settled here
-  once: a stopping check lets a proposal of nothing through, a check reads
-  what is proposed, and moments are compared, never their signed hours.
-
-  Nothing here names a process. A shape speaks of a proposal field, a record
-  and its columns; the words come from the process's declaration.
-*/
-
 export { modelShapeSchema, type Shape } from './shape-schema';
 
-// A shape as code reads it, once its references are resolved.
 export type Operand =
   | { kind: 'column'; column: string }
   | { kind: 'value'; id: string }
@@ -69,7 +56,6 @@ export type Rule = {
     | { only: 'group'; group: string }
     | { only: 'when'; when: Condition[] }
     | null;
-  // Only on a shape stored before blanks were the data profile's to say.
   if_blank?: 'skip' | 'fail';
 };
 
@@ -80,7 +66,6 @@ export type ShapeContext = {
   consequence: Definition['consequence'];
   constants: Definition['constants'];
   groups: Definition['groups'];
-  // The definitions that work before this one, which it may read.
   earlier: Definition[];
 };
 
@@ -127,7 +112,6 @@ const momentsOf = (shape: Rule) => [
   ),
 ];
 
-// The columns a shape reads, as written in it: <column> or <lookup>.<column>.
 const columnsOf = (shape: Rule) => [
   ...new Set([
     ...operandsOf(shape).flatMap((o) =>
@@ -139,16 +123,12 @@ const columnsOf = (shape: Rule) => [
   ]),
 ];
 
-// The earlier definitions a shape reads.
 const ruleUses = (shape: Rule) => [
   ...new Set(
     operandsOf(shape).flatMap((o) => (o.kind === 'value' ? [o.id] : [])),
   ),
 ];
 
-// ---- What a shape may read --------------------------------------------------
-
-// A column's CEL type on this read, and how a formula reaches it.
 function columnAt(column: string, { subject, records }: ShapeContext) {
   const [first, second] = column.split('.');
   if (second !== undefined) {
@@ -164,11 +144,6 @@ function columnAt(column: string, { subject, records }: ShapeContext) {
     : null;
 }
 
-/*
-  Whether a shape may read a column of the record. Not a moment's hidden
-  hours, and not the signed hours the process works out for formulas: a
-  shape says time with moments, so no sign can be turned the wrong way.
-*/
 export function shapeColumn(name: string, subject: DefinitionSubject) {
   const timing = subject.data.timing;
   return (
@@ -178,7 +153,6 @@ export function shapeColumn(name: string, subject: DefinitionSubject) {
 }
 
 const NUMBER = ['int', 'double'];
-// Start only where the period opens each week.
 const declaredMoments = (subject: DefinitionSubject) =>
   subject.data.timing
     ? [
@@ -189,17 +163,11 @@ const declaredMoments = (subject: DefinitionSubject) =>
     : [];
 const momentOf = (name: string, subject: DefinitionSubject) =>
   subject.data.timing?.moments?.[name];
-// A dated moment has hours since it wherever it has happened by the read,
-// which is known per record: where it has not, the rule fails (below).
 const datedMoment = (name: string, subject: DefinitionSubject) => {
   const moment = momentOf(name, subject);
   return moment && isDated(moment) ? moment : null;
 };
 
-/*
-  What is wrong with a shape on this read, in words the model can act on.
-  Empty when everything it names exists and is of the kind its place needs.
-*/
 function ruleProblems(shape: Rule, context: ShapeContext): string[] {
   const { subject, consequence, constants, groups, earlier } = context;
   const problems: string[] = [];
@@ -240,8 +208,6 @@ function ruleProblems(shape: Rule, context: ShapeContext): string[] {
       (momentOf(o.moment, subject) as WeeklyMoment | undefined)?.kind !==
         'observed'
     )
-      // Hours since a moment still to come would be negative: a sign to get
-      // wrong. Only what has happened by the read has hours since it.
       problems.push(
         `hours_since:${o.moment} is not a number of hours: ${o.moment} ${o.moment === READ ? 'is when the data was read' : 'may still be to come'}. Put it before or after another moment instead, as moment:${o.moment}.`,
       );
@@ -268,8 +234,6 @@ function ruleProblems(shape: Rule, context: ShapeContext): string[] {
     );
   return [...new Set(problems)];
 }
-
-// ---- Its formula ------------------------------------------------------------
 
 const momentAt = (name: string) =>
   name === READ ? '0.0' : `record.${momentColumn(name)}`;
@@ -311,8 +275,6 @@ function conditionFormula(c: Condition, context: ShapeContext): string {
 const all = (parts: string[]) =>
   parts.length === 1 ? parts[0]! : parts.map((p) => `(${p})`).join(' && ');
 
-// A column typed as a percentage holds its fraction (25% is 0.25), so as a
-// margin it is not divided by 100 again. Typed by the profile, else declared.
 function isPercent(o: Operand, context: ShapeContext) {
   if (o.kind !== 'column') return false;
   const type =
@@ -321,28 +283,19 @@ function isPercent(o: Operand, context: ShapeContext) {
   return type?.kind === 'percent';
 }
 
-// ---- Blank cells ------------------------------------------------------------
-
 type Blank = 'skip' | 'fail';
 
-// The profile's entry for a column a shape names, where the data has one.
 const profiled = (column: string, { subject }: ShapeContext) =>
   subject.data.profile?.columns.find((c) => c.column === column);
 
-// What a blank cell in a column means for a rule: the profile's answer, and
-// fail where there is none, so a rule never holds on what is not there.
 const blankIn = (column: string, context: ShapeContext): Blank =>
   profiled(column, context)?.blank === 'skip' ? 'skip' : 'fail';
 
-// The columns whose blanks leave a moment blank; start and read are never
-// blank. A date with a weekday and time to fall back on is not one of them.
 const momentColumns = (name: string, { subject }: ShapeContext) => {
   const moment = momentOf(name, subject);
   return moment ? blankColumnsOf(moment) : [];
 };
 
-// The dated moments a shape reads hours since: each must have happened by
-// the read, or the rule fails, never a negative number of hours.
 const datedSince = (shape: Rule, { subject }: ShapeContext) => [
   ...new Set(
     operandsOf(shape).flatMap((o) =>
@@ -353,14 +306,11 @@ const datedSince = (shape: Rule, { subject }: ShapeContext) => [
   ),
 ];
 
-// A moment is skipped only where every column it is read from says so.
 const blankAt = (name: string, context: ShapeContext): Blank =>
   momentColumns(name, context).every((c) => blankIn(c, context) === 'skip')
     ? 'skip'
     : 'fail';
 
-// What must be present on a record for the rule to be worked out at all,
-// and what its absence means.
 type Present = { formula: string; blank: Blank };
 
 function presentParts(shape: Rule, context: ShapeContext): Present[] {
@@ -368,8 +318,6 @@ function presentParts(shape: Rule, context: ShapeContext): Present[] {
     `has(${columnAt(column, context)?.path ?? `record.${column}`})`;
   const moments = [...new Set(momentsOf(shape))];
   const { if_blank } = shape;
-  // As written before the profile said it, character for character: an
-  // accepted formula must be the one its shape gives.
   if (if_blank)
     return [
       ...columnsOf(shape).map(has),
@@ -398,14 +346,6 @@ function presentParts(shape: Rule, context: ShapeContext): Present[] {
 const presentWhere = (parts: Present[], blank: Blank) =>
   parts.filter((part) => part.blank === blank).map((part) => part.formula);
 
-/*
-  The columns a shape reads whose blanks matter and nobody has said what they
-  mean: the profile saw a blank in one, or this read has one, and its answer
-  is null. Until answered they fail; Accept refuses the rule meanwhile. Never
-  a problem for a model, whose shape cannot answer it. None without a
-  profile, which has nowhere to keep an answer, nor on a shape that says its
-  own.
-*/
 export function unansweredBlanks(
   shape: Shape,
   context: ShapeContext,
@@ -425,7 +365,6 @@ export function unansweredBlanks(
   });
 }
 
-// Whether any record of this read has the column blank.
 function blankHere(column: string, { records }: ShapeContext) {
   const [first, second] = column.split('.');
   return records.keys.some((key) => {
@@ -435,18 +374,11 @@ function blankHere(column: string, { records }: ShapeContext) {
   });
 }
 
-// The value that proposes nothing, where the process declares one.
 const noneOf = (shape: Rule, subject: DefinitionSubject) => {
   const field = fieldOf(shape);
   return subject.proposal.find((f) => f.id === field)?.none;
 };
 
-/*
-  The formula, written by code. Its parts, joined by ||, lead with what
-  settles the rule for a record whatever is proposed (out of scope, a blank
-  cell skipped), the form the app's working recognises, then a proposal of
-  nothing where the check stops proposals, then the rule.
-*/
 function ruleFormula(shape: Rule, context: ShapeContext): string {
   const { body, scope } = shape;
   const field = fieldOf(shape);
@@ -485,13 +417,10 @@ function ruleFormula(shape: Rule, context: ShapeContext): string {
   return [...guards, ...nothing, `(${checked})`].join(' || ');
 }
 
-// ---- Its sentence -----------------------------------------------------------
-
 const words = (name: string) => name.replaceAll('_', ' ');
 const clock = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
-// A column as the header words it, the lookup's name first.
 const columnWords = (column: string) => {
   const [first, second] = column.split('.');
   return second ? `${words(first!)} ${words(second)}` : words(first!);
@@ -499,9 +428,6 @@ const columnWords = (column: string) => {
 const lowerFirst = (text: string) =>
   /^\p{Lu}\p{Ll}/u.test(text) ? text[0]!.toLowerCase() + text.slice(1) : text;
 const upperFirst = (text: string) => text[0]!.toUpperCase() + text.slice(1);
-// A definition's name inside a sentence. A name written as a title, every
-// word capitalised, is lower-cased throughout; otherwise only its first
-// letter, so a proper noun inside it keeps its capital.
 const nameInSentence = (name: string) => {
   const parts = name.split(/\s+/).filter(Boolean);
   const title =
@@ -509,7 +435,6 @@ const nameInSentence = (name: string) => {
   return title ? parts.map(lowerFirst).join(' ') : lowerFirst(name);
 };
 
-// An instant in the process's time zone, as a weekday and a time.
 function when(instant: number, timeZone: string) {
   return new Intl.DateTimeFormat('en-GB', {
     timeZone,
@@ -520,11 +445,6 @@ function when(instant: number, timeZone: string) {
   }).format(new Date(instant));
 }
 
-/*
-  A moment as a rule says it, the same on every read: a rule a person
-  approves never carries one read's clock. The start is the opening the
-  process declares; what a read made of each is an example's working.
-*/
 function momentWords(name: string, { subject }: ShapeContext) {
   const timing = subject.data.timing;
   if (name === READ) return 'when the data is read';
@@ -570,7 +490,6 @@ function conditionWords(c: Condition, context: ShapeContext): string {
     return `${operandWords(c.left, context)} ${OP_WORDS[c.op]} ${operandWords(c.right, context)}`;
   if (c.test === 'yes_no')
     return `${operandWords({ kind: 'column', column: c.column }, context)} is ${c.is ? 'yes' : 'no'}`;
-  // The read is said as an event, never as a time it happened to be.
   if (c.moment === READ)
     return `the data is read ${c.is} ${momentWords(c.than, context)}`;
   if (c.than === READ)
@@ -581,10 +500,6 @@ function conditionWords(c: Condition, context: ShapeContext): string {
 const allWords = (conditions: Condition[], context: ShapeContext) =>
   conditions.map((c) => conditionWords(c, context)).join(' and ');
 
-/*
-  The sentence a person approves: what the formula does, in the process's
-  words. Written from the same shape as the formula, so it cannot say less.
-*/
 function ruleSentence(shape: Rule, context: ShapeContext): string {
   const { body, scope } = shape;
   const { subject, consequence, groups, records } = context;
@@ -616,8 +531,6 @@ function ruleSentence(shape: Rule, context: ShapeContext): string {
   const none = noneOf(shape, subject);
   if (consequence === 'block' && field && none !== undefined)
     tail.push(`Proposing ${none} ${field.unit} is always allowed.`);
-  // Said only where this read has such a record, so it is never noise; each
-  // meaning once, with the columns that share it.
   const blankable: { words: string; blank: Blank }[] = [
     ...columnsOf(shape)
       .filter((column) => blankHere(column, context))
@@ -648,7 +561,6 @@ function ruleSentence(shape: Rule, context: ShapeContext): string {
         `Where ${named.map((b) => b.words).join(' or ')} is blank, ${blank === 'skip' ? 'it does not apply' : 'it fails'}.`,
       );
   }
-  // Said always: hours since a date still to come are never a number here.
   const ahead = datedSince(shape, context).map((m) => momentWords(m, context));
   if (ahead.length)
     tail.push(
@@ -657,8 +569,6 @@ function ruleSentence(shape: Rule, context: ShapeContext): string {
   const sentence = prefix ? `${prefix}${rule}` : upperFirst(rule);
   return [sentence, ...tail].join(' ');
 }
-
-// ---- Reading what a model wrote -------------------------------------------
 
 const KINDS = [
   'column',
@@ -671,7 +581,6 @@ const KINDS = [
 type Kind = (typeof KINDS)[number];
 type Wanted = 'number' | 'yes_no' | 'moment';
 
-// Whether a name is something of this kind on this read.
 function existsAs(kind: Kind, name: string, context: ShapeContext) {
   const { subject, earlier, constants } = context;
   return kind === 'column'
@@ -685,15 +594,8 @@ function existsAs(kind: Kind, name: string, context: ShapeContext) {
           : false;
 }
 
-// The kinds of number, as opposed to a moment.
 const NUMBER_KINDS: Kind[] = ['column', 'proposed', 'value', 'constant'];
 
-/*
-  A prefix naming the wrong kind of number is read as the kind the name is,
-  where the name is only that one: a model that writes column:<earlier value>
-  means the value. Moments are never reread, and a name that is nothing, or
-  could be two things, keeps the prefix it was given and its problem.
-*/
 function rereadKind(
   kind: Kind,
   name: string,
@@ -708,11 +610,6 @@ function rereadKind(
   return others.length === 1 ? others[0]! : kind;
 }
 
-/*
-  A reference as written, `kind:name`, or a bare name where only one thing
-  could be meant: a model that leaves the kind off is understood rather than
-  refused, and one whose name could mean two things is told so.
-*/
 function referenceOf(
   text: string,
   wanted: Wanted,
@@ -822,17 +719,9 @@ function conditionOf(
     : null;
 }
 
-// The kinds whose rule is its conditions; the rest have none of their own.
 const readsWhen = (kind: Shape['kind']) =>
   kind === 'only_when' || kind === 'flag';
 
-/*
-  What a shape is limited to, as written. An empty group, or the word null, is
-  no group. Conditions written in `when` on a kind that has none of its own
-  (a limit "when" something) are its scope where no other scope is given: a
-  model means the records the rule is for. With another scope beside them they
-  could mean two things, so they are misplaced and the shape is not read.
-*/
 function scopeOf(shape: Shape): {
   group: string | null;
   when: ShapeCondition[];
@@ -850,17 +739,11 @@ function scopeOf(shape: Shape): {
   };
 }
 
-// Whether a shape is limited to some records, by a group or by conditions. A
-// blank-cell guard is the profile's, never the shape's, so it is not one.
 export const hasScope = (shape: Shape): boolean => {
   const { group, when } = scopeOf(shape);
   return group !== null || when.length > 0;
 };
 
-/*
-  The rule a shape says, or what stops it being read: each kind needs its own
-  blanks filled, and what is filled for another kind is ignored.
-*/
 function ruleOf(
   shape: Shape,
   context: ShapeContext,
@@ -870,7 +753,6 @@ function ruleOf(
     if (value === null || value === undefined || value === '')
       problems.push(`${shape.kind} needs ${what}.`);
   };
-  // The field as proposed:<id> or the bare id; left out, the only one there is.
   const fields = context.subject.proposal.map((f) => f.id);
   const written = (shape.field ?? '').trim().replace(/^proposed:\s*/, '');
   const field = written || (fields.length === 1 ? fields[0]! : '');
@@ -922,7 +804,6 @@ function ruleOf(
   const { group, when: scopeWritten, misplaced } = scopeOf(shape);
   if (group && scopeWritten.length)
     problems.push('Limit the rule to a group or to conditions, not both.');
-  // Never dropped in silence: the rule would then hold for every record.
   if (misplaced)
     problems.push(
       `${shape.kind} does not read when: put what limits the rule to some ${context.subject.record.plural} in only_for_when alone, or use only_when.`,
@@ -946,9 +827,6 @@ function ruleOf(
   };
 }
 
-// ---- What the rest of the engine asks of a shape -----------------------------
-
-// What is wrong with a shape, read and checked against this read.
 export function shapeProblems(shape: Shape, context: ShapeContext): string[] {
   const { rule, problems } = ruleOf(shape, context);
   return rule ? ruleProblems(rule, context) : problems;
@@ -960,7 +838,6 @@ const readRule = (shape: Shape, context: ShapeContext) => {
   return rule;
 };
 
-// Its formula and its sentence, for a shape with no problems.
 export const formulaOf = (shape: Shape, context: ShapeContext) =>
   ruleFormula(readRule(shape, context), context);
 export const sentenceOf = (shape: Shape, context: ShapeContext) =>
@@ -968,9 +845,6 @@ export const sentenceOf = (shape: Shape, context: ShapeContext) =>
 export const usesOf = (shape: Shape, context: ShapeContext) =>
   ruleUses(readRule(shape, context));
 
-// Two shapes that say the same, whatever their constants and groups are
-// called, each read with its own constants and groups.
-// The fields each kind reads; the rest of the flat form is cleared.
 const READS: Record<Shape['kind'], (keyof Shape)[]> = {
   limit: ['field', 'at', 'amount'],
   step: ['field', 'amount'],
@@ -979,10 +853,6 @@ const READS: Record<Shape['kind'], (keyof Shape)[]> = {
   flag: ['when'],
 };
 
-/*
-  A shape with only what its kind reads: a model fills fields of the flat form
-  its kind ignores, which change nothing it checks but would be stored.
-*/
 export function withoutUnused(shape: Shape): Shape {
   const reads = READS[shape.kind];
   const kept = (name: keyof Shape) => reads.includes(name);
@@ -996,16 +866,11 @@ export function withoutUnused(shape: Shape): Shape {
     compare: kept('compare') ? shape.compare : null,
     target: kept('target') ? shape.target : null,
     margin_pct: kept('margin_pct') ? shape.margin_pct : null,
-    // Conditions a kind does not read are its scope, or stay to be refused.
     when: kept('when') || scope.misplaced ? shape.when : [],
     only_for_when: scope.when,
   };
 }
 
-/*
-  What a shape reads that a write declares: the constants its operands name
-  and the group its scope names. Null where the shape cannot be read.
-*/
 export function referencesOf(
   shape: Shape,
   context: ShapeContext,
@@ -1022,11 +887,6 @@ export function referencesOf(
   };
 }
 
-/*
-  A shape as it is kept: only what its kind reads, the bare field, no group
-  where none was meant, and every reference written kind:name as it was read.
-  A shape that cannot be read is left as it is.
-*/
 export function canonicalShape(shape: Shape, context: ShapeContext): Shape {
   const cleared = withoutUnused(shape);
   const { rule } = ruleOf(cleared, context);
@@ -1084,12 +944,6 @@ export function sameShape(
   return normal(a) === normal(b);
 }
 
-/*
-  The sentence of every check in a set written as a shape, and of each of its
-  versions where writes disagreed: what a person approves, or chooses
-  between. Null where there is no shape (a number, a refusal, a check written
-  before shapes) or one that no longer reads on this data.
-*/
 export function sentencesOf(
   subject: DefinitionSubject,
   set: DefinitionSet,
@@ -1131,8 +985,6 @@ export function sentencesOf(
   );
 }
 
-// When a moment falls for one record, as a weekday and a time; null when its
-// cells are blank or the process has no timing.
 function momentWhen(
   name: string,
   record: Record<string, unknown>,
@@ -1140,10 +992,6 @@ function momentWhen(
 ): string | null {
   const timing = context.subject.data.timing;
   if (!timing) return null;
-  // A dated moment as its date, and its time where the column holds one. A
-  // date is a day where its column's zone puts it, so it is shown there. One
-  // that falls back on a weekday and time shows its date where the record has
-  // one, and the weekday and time where it does not.
   const moment = momentOf(name, context.subject);
   const dated =
     moment && (isDated(moment) || isDatedOrWeekly(moment)) ? moment : null;
@@ -1170,8 +1018,6 @@ function momentWhen(
     : null;
 }
 
-// When the planned period starts and when the data was read, for telling a
-// model what start and read are.
 export function momentTimes(context: ShapeContext) {
   const first = context.records.record(context.records.keys[0] ?? '');
   return {
@@ -1193,11 +1039,6 @@ const plainValue = (value: unknown) =>
             : 'no'
           : String(value);
 
-/*
-  What the rule reads for one record, in its own words, for showing an
-  example's working without its formula: each number, yes/no and moment it
-  names, with its value here, and whether the record is in its group.
-*/
 export function valuesInWords(
   shape: Shape,
   context: ShapeContext,
@@ -1244,7 +1085,6 @@ export function valuesInWords(
       );
   for (const m of new Set(momentsOf(rule)))
     if (m === READ) {
-      // The other half of a comparison with the read, said as a fact.
       const at = momentWhen(READ, record, context);
       if (at) parts.push(`the data was read at ${at}`);
     } else

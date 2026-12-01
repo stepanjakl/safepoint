@@ -12,15 +12,6 @@ const THUMB = 'switch-thumb';
 
 export type SwitchSize = 'sm' | 'md' | 'lg';
 
-/*
-  An on/off switch: its label, then the track. The label is whatever the
-  children are -- a word beside the track, or a whole row of title and
-  description, which then all toggles it.
-
-  control-face owns its timing, so the track swaps faces and animates nothing
-  itself; only the thumb travels. Unavailable, the track goes flat like any
-  control that cannot be used.
-*/
 export function Switch({
   children,
   className,

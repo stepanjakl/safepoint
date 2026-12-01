@@ -1,16 +1,7 @@
-/*
-  Every page of the workbench, in the groups the menu at /workbench shows. The
-  menu, the breadcrumb on each page and the smoke test read this one list, so a
-  new page is added here and nowhere else.
-*/
-
 export type WorkbenchEntry = {
   href: string;
   title: string;
-  // One line: what the page shows.
   summary: string;
-  // The page draws a frame of its own, so the breadcrumb bar is not added
-  // above it, and it carries its own way back.
   framed?: true;
 };
 
@@ -251,7 +242,6 @@ export const WORKBENCH_GROUPS: readonly WorkbenchGroup[] = [
   },
 ];
 
-// The group and entry a pathname belongs to, for the breadcrumb.
 export function workbenchEntryAt(pathname: string) {
   const path = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname;
   for (const group of WORKBENCH_GROUPS) {

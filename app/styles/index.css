@@ -1,12 +1,4 @@
-/* ── Styles ─────────────────────────────────────────────────────────────────
-   The one stylesheet the app loads. Shared foundations live beside this file;
-   a component's own roles, utilities and rules live beside its .tsx.
-   See docs/interface/STYLING-SYSTEM.md → The division.
-   ────────────────────────────────────────────────────────────────────────── */
-
 @import 'tailwindcss';
-
-/* Tokens: the ramps, the roles that read them, and what Tailwind publishes. */
 @import './generated/ramp.css';
 @import './generated/surfaces.css';
 @import './generated/radix.css';
@@ -15,17 +7,11 @@
 @import './type.css';
 @import './geometry.css';
 @import './theme.css';
-
-/* Foundations: the document, and the face every control is painted with. */
 @import './base.css';
 @import './controls.css';
-
-/* Treatments more than one component reads. */
 @import './severity.css';
 @import './disclosure.css';
 @import './drawer.css';
-
-/* Components. The order is the cascade order of their layered rules. */
 @import '../../components/ui/alert-box.css';
 @import '../../components/ui/data-table.css';
 @import '../../components/ui/external-link.css';
@@ -87,8 +73,6 @@
 @import '../workbench/rounded-edges/rounded-edges.css';
 @import '../workbench/floating-edges/floating-edges.css';
 @import '../workbench/phone-edges/phone-edges.css';
-
-/* The prototype history, after everything current (fenced; see eslint.config.mjs). */
 @import '../workbench/history/explore/review-explorer.css';
 @import '../../components/prototype/review/release-card.css';
 @import '../../components/prototype/review/review-queue.css';

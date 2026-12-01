@@ -23,25 +23,9 @@ import { SECTION } from './panel-parts';
 import { SectionRow } from '@/components/app-shell/runs/section-row';
 import type { ProcessTab } from './process-tab-store';
 
-/*
-  What the process is, in the sheet rather than over it. The header's menu
-  chooses which of these is showing; the run itself is the other half of that
-  choice and lives in process-sheet.tsx.
-
-  Instructions open as a list beside a detail. The detail is the same panel the
-  drawer used, with its swap, its direction and its focus handling unchanged --
-  only where it sits has changed. Below the two-column width the detail takes
-  the list's place, as it did in the drawer.
-*/
-
-// One row the height of the sheet, so each column scrolls on its own rather
-// than the row growing to the longer of the two.
 const COLUMNS = 'grid h-full min-h-0 grid-cols-[minmax(0,1fr)]';
 const ONE_ROW = 'shell:grid-rows-[minmax(0,1fr)]';
 
-// Versions are a short word and a date: the runs rail's width, so the divider
-// does not move between the two tabs. Narrower, the list is a strip across
-// the top with the version under it, as Runs lays out its runs.
 const NARROW_LIST =
   '@sheet-wide/sheet:grid-cols-[minmax(0,var(--spacing-sheet-rail))_minmax(0,1fr)] @sheet-wide/sheet:[&>*]:min-w-0 shell:@sheet-wide/sheet:grid-rows-[minmax(0,1fr)] shell:@max-sheet-wide/sheet:grid-rows-[auto_minmax(0,1fr)]';
 
@@ -52,14 +36,8 @@ export function ProcessPanels({
 }: {
   process: ProcessSummary;
   tab: Exclude<ProcessTab, 'runs'>;
-  // A detail to open with, asked for from outside the panel -- a version's
-  // change log from the runs rail. The panel is keyed on it upstream, so it is
-  // read once, at mount.
   openView?: AsideView | null;
 }) {
-  // Aliased away from `current`: a bare `current` read in render is what a
-  // misread ref looks like, both to a reader and to the lint rule that guards
-  // against one.
   const {
     versions,
     current: version,
@@ -68,7 +46,6 @@ export function ProcessPanels({
   } = useInstructions(process.id, process.instructions);
   const draftAction = draft === null ? 'New version' : `Continue ${next}`;
 
-  // Versions oldest first, as the pager steps through them.
   const place = (view: AsideView) => {
     if (view.kind === 'version') {
       return versions.findIndex((entry) => entry.version === view.version);
@@ -86,9 +63,6 @@ export function ProcessPanels({
     onKeyDownCapture,
     settleLeaving,
   } = useAsidePanel({
-    // The latest version is open from the first render, so the server sends
-    // it with the list. Where the two do not fit side by side, the list is a
-    // strip above it.
     initial:
       openView ??
       (tab === 'instructions'
@@ -110,8 +84,6 @@ export function ProcessPanels({
     leaving && aside && viewKey(leaving) !== viewKey(aside)
       ? asidePanel(leaving)
       : null;
-  // What the detail last swapped from, kept through the arrival, so its band
-  // knows whether the swap crossed between a version and the draft.
   const [swap, setSwap] = useState({
     key: panel?.key,
     kind: panel?.view.kind,
@@ -179,18 +151,14 @@ export function ProcessPanels({
       onKeyDownCapture={onKeyDownCapture}
     >
       <div
-        // Where the detail is showing and the two do not fit, it takes this
-        // column's place rather than squeezing beside it.
         className={cx(
           'process-panel-list sheet-bleed shell:min-h-0 shell:overflow-y-auto shell:overscroll-contain min-w-0',
-          // Rows run to the column's edges; prose pads itself back.
           tab !== 'instructions' && 'sheet-bleed-head',
           opensDetail
             ? 'sheet-strip @max-sheet-wide/sheet:sheet-bleed-end'
             : 'sheet-bleed-end sheet-bleed-end-head',
         )}
       >
-        {/* Named for assistive technology only: the header's tab says it. */}
         <SectionRow id={SECTION[tab].id} title={SECTION[tab].title}>
           {tab === 'instructions' ? (
             <HeadIconButton
@@ -206,7 +174,6 @@ export function ProcessPanels({
                 className="instruction-action-icons"
                 data-has-draft={draft !== null || undefined}
               >
-                {/* The compose outline is a filled path, two units thick. */}
                 <EditSmall size={14} />
                 <PencilLine size={14} strokeWidth={2} />
               </span>
@@ -237,14 +204,11 @@ export function ProcessPanels({
               onExited={finishExit}
               onLeft={settleLeaving}
               flat
-              // The detail band covers the column edge's lit line.
               className="z-1"
             />
           )}
         />
       ) : opensDetail ? (
-        // Only where a row opens something: a column that can never fill is
-        // not an empty state, it is a mistake.
         <div className="@sheet-wide/sheet:flex hidden min-h-0 flex-col overflow-y-auto px-8">
           <EmptyState role="status" title="No version open.">
             Choose a version to read it and see what changed in it.

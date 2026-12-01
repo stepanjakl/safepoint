@@ -14,12 +14,6 @@ import {
 
 import { gatedProcedure, limited, router } from '../trpc';
 
-/*
-  Server-only. What a source holds (`summary`), one read's values for the data
-  drawer (`values`), and reading it afresh from its provider (`read`), which
-  keeps a new read and so is a mutation.
-*/
-
 const sourceInput = z.strictObject({ source: z.string() });
 
 function known(source: string): SourceId {
@@ -44,7 +38,6 @@ export const sourcesRouter = router({
       try {
         values = await sourceValues(source, input.read);
       } catch (error) {
-        // A kept read that cannot be read is named, not hidden as gone.
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
           message: said(error, 'The read could not be read.'),

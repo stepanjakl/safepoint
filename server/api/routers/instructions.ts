@@ -19,15 +19,6 @@ import { Refused } from '@/server/storage/refused';
 
 import { gatedProcedure, router } from '../trpc';
 
-/*
-  Server-only. A process's instruction versions (server/storage/
-  instructions.ts): its declared ones and the ones published here, labelled
-  by the server. `publish` answers text that is already a version with that
-  version, `created: false`, rather than a copy under a new label.
-*/
-
-// Text Postgres can keep exactly, as the browser holds it: no NUL, and no
-// half of a surrogate pair, which UTF-8 cannot say and so cannot hash alike.
 const instructionTextSchema = z
   .string()
   .min(1)

@@ -29,12 +29,6 @@ type WalkthroughContextValue = {
 
 const WalkthroughContext = createContext<WalkthroughContextValue | null>(null);
 
-/*
-  Tracks the guided walkthrough across the persistent app shell. The walkthrough
-  starts whenever the reader visits /workspace (including returning from a
-  process after finishing or dismissing it) and stays inactive when landing
-  directly on a process route. Dismissing any step completes the entire flow.
-*/
 export function WalkthroughProvider({ children }: { children: ReactNode }) {
   const path = usePathname();
   const [legacy] = useState(() => {

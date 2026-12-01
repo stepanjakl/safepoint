@@ -16,13 +16,10 @@ import type { DefinitionSubject } from '@/lib/engine/subject';
 import type { Revision } from '@/lib/engine/types';
 import type { ProcessSummary } from '@/lib/shell/model';
 
-// Each revision with what it changed from its parent, where both are kept.
 export type RulebookHistory = RulesKept['history'];
 
-// What the panel shows of the rulebook: the reply, or why there is none.
 type RulebookBody = RulesReply | { kind: 'error'; message: string };
 
-// The process whose rulebook the panels show, and what its rules are about.
 type RulebookOf = { process: ProcessSummary; subject: DefinitionSubject };
 
 const RulebookContext = createContext<RulebookOf | null>(null);
@@ -36,14 +33,6 @@ export function RulebookProvider({
   return <RulebookContext value={value}>{children}</RulebookContext>;
 }
 
-/*
-  The rulebook of the current instructions, as a panel shows it. It is the
-  query a run's Rules step writes each answer into, kept by the instructions'
-  text: revisiting a panel refreshes the reply without replacing known content
-  with the loading illustration, a reply for other instructions never appears
-  under the new version, and a decision made on a card is here without a
-  reload.
-*/
 export function useRulebook() {
   const of = useContext(RulebookContext);
   if (!of) throw new Error('Rulebook panels need a RulebookProvider.');
@@ -53,8 +42,6 @@ export function useRulebook() {
   const asked = useQuery(
     trpc.rules.get.queryOptions({ text: current.text }, { staleTime: 0 }),
   );
-  // What the server said where it would not give the rules; a request that
-  // got no answer leaves what is known as it was.
   const said = asked.isError ? saidBy(asked.error) : null;
   const body: RulebookBody | null =
     said !== null ? { kind: 'error', message: said } : (asked.data ?? null);
@@ -63,7 +50,6 @@ export function useRulebook() {
   return { current, body, set, accepted, subject };
 }
 
-/* The rulebook's first load, on the loader's timing (useLoader). */
 export function RulebookLoading({ phase }: { phase: LoaderPhase }) {
   return <Loader phase={phase} size="page" label="Loading the rulebook…" />;
 }

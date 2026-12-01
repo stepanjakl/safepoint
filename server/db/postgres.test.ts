@@ -71,21 +71,6 @@ import { inPostgresDatabase, POSTGRES_URL, REPEATS } from './postgres.fixture';
 
 const RUN_READS = rulebookProcess().runs.reads;
 
-/*
-  The locks and guarded statements, under real concurrency: a PostgreSQL
-  server reached through a pool, so two callers fired together hold two
-  connections and two transactions at once, and the server, not a test,
-  orders them. Opt-in (postgres.fixture.ts): skipped unless
-  SAFEPOINT_TEST_DATABASE_URL names a server, and then run in a schema of
-  the file's own that is dropped when it ends. Each race is run REPEATS
-  times, each time afresh, and fails on the first repetition that breaks
-  its invariant.
-
-  Where a race needs two server processes (a job's lease, held per process
-  in memory), it is two Node processes, each the app's own modules on the
-  same schema.
-*/
-
 const pg = inPostgresDatabase();
 
 const set = definitionSetSchema.parse(
@@ -126,7 +111,6 @@ const keyOf = (readId: string) => ({
   fingerprint: FP,
 });
 
-// A read and a proposal of their own for one repetition, and a sheet.
 async function arranged(readId: string) {
   await keepStandInRead(pg.db(), readId);
   await keepProposal(owner, proposalOn(readId));
@@ -154,7 +138,6 @@ const rowsOf = (readId: string) =>
 describe.skipIf(!POSTGRES_URL)('on a real PostgreSQL server', () => {
   describe('isolation', () => {
     it('keeps everything in the schema of the run, and leaves public as it was', async () => {
-      // Something of every kind the storage code keeps, through it.
       await publishVersion(
         keptProcess('brunch-orders'),
         'Isolated.',
@@ -241,8 +224,6 @@ describe.skipIf(!POSTGRES_URL)('on a real PostgreSQL server', () => {
       for (let at = 0; at < REPEATS; at += 1) {
         const readId = `settle-${at}`;
         const sheet = await arranged(readId);
-        // The write lands, then its process cannot read it back: pending,
-        // its lease given back.
         const landing = { ...sheet };
         landing.writeRange = async (tab, range, values) => {
           await sheet.writeRange(tab, range, values);
@@ -273,7 +254,6 @@ describe.skipIf(!POSTGRES_URL)('on a real PostgreSQL server', () => {
           undoApplication(owner, readId, FP, sheet),
         ]);
         expect(outcomes.some((o) => o.kind === 'undone')).toBe(true);
-        // The write and exactly one undo reached the sheet.
         expect(sheet.writes).toHaveLength(2);
         expect(sheet.grid).toEqual(original());
         expect((await rowsOf(readId)).map((r) => r.status)).toEqual(['undone']);
@@ -282,7 +262,6 @@ describe.skipIf(!POSTGRES_URL)('on a real PostgreSQL server', () => {
   });
 
   describe('decisions', () => {
-    // A run, on a read and proposal of its own, and where it decides.
     async function decidingOn(readId: string) {
       const sheet = await arranged(readId);
       const run = await startRun(runProcess('brunch-orders'), {
@@ -321,14 +300,6 @@ describe.skipIf(!POSTGRES_URL)('on a real PostgreSQL server', () => {
       }
     });
 
-    /*
-      A decision racing a write through a kept run: the decision is refused
-      (the write is in flight), or the write is refused (a decision moved
-      after it read them), or the write records exactly the decisions it
-      wrote. Never a write of decisions the server no longer held when it
-      claimed: a decision that had already committed when the write reached
-      the sheet must be in what it wrote.
-    */
     it('never lets a write differ from the decisions it was claimed on', async () => {
       const seen = { written: 0, writeRefused: 0, decisionRefused: 0 };
       for (let at = 0; at < REPEATS; at += 1) {
@@ -408,11 +379,9 @@ describe.skipIf(!POSTGRES_URL)('on a real PostgreSQL server', () => {
         if (!decided) seen.decisionRefused += 1;
         expect(rows).toHaveLength(1);
         const wrote = rows[0]!.decisions as Record<string, { kind: string }>;
-        // What the sheet holds is what the record says was written.
         expect(sheet.grid?.[2]?.[1]).toBe(
           wrote['CT-250']!.kind === 'reject' ? 20 : 10,
         );
-        // A decision committed before the sheet was written is in the write.
         if (decided && decidedAt < wroteAt)
           expect(wrote['CT-250']!.kind).toBe('reject');
       }
@@ -555,13 +524,6 @@ describe.skipIf(!POSTGRES_URL)('on a real PostgreSQL server', () => {
     });
   });
 
-  /*
-    Two server processes starting one job at once: each is a Node process
-    of its own, on this run's schema, waiting for `go <key>` to claim the
-    key as a start does before it starts the job's workflow run, and
-    answering whether it holds it. A claim records no run here, and lapses
-    only after LEASE_MS, so the second claim always meets a live one.
-  */
   describe('jobs', () => {
     const CHILD = `
       import { createInterface } from 'node:readline';
@@ -642,8 +604,6 @@ describe.skipIf(!POSTGRES_URL)('on a real PostgreSQL server', () => {
       }
     }, 60_000);
 
-    // The child's modules load slower than eventually() waits for: up to
-    // half a minute for both, polled.
     async function ready(child: Child) {
       for (let waited = 0; waited < 30_000; waited += 100) {
         if (child.lines.includes('ready')) return;

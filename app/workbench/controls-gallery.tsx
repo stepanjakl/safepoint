@@ -64,7 +64,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/* One row: a name, then the control in every state, and disabled last. */
 function StateRow({
   name,
   render,
@@ -140,7 +139,6 @@ const DATA_TABS: FilterTab[] = ['Orders', 'Menu', 'Staff', 'Shifts'].map(
   }),
 );
 
-/* A strip held at one choice; the gallery never changes it. */
 function Strip({
   tabs,
   selected,
@@ -153,8 +151,6 @@ function Strip({
   );
 }
 
-/* A strip that keeps its own choice, so the slide, the hover faces and the
-   keyboard can be tried for real. */
 function LiveStrip({
   tabs,
   initial,
@@ -195,8 +191,6 @@ export function ControlsGallery({
   process: ProcessSummary;
   inputs: SystemLink[];
 }) {
-  // The header's Assistant expects the shell's state; a closed one is enough
-  // to draw it.
   const opener = useRef<HTMLButtonElement>(null);
   const assistant = {
     id: 'gallery-assistant',
@@ -457,7 +451,6 @@ export function ControlsGallery({
           <StateRow
             name="opens a tab"
             render={(disabled) => (
-              // The pill's size is a thread measure, so it is drawn in one.
               <div className="thread">
                 <span className="thread-step-facts">
                   <button

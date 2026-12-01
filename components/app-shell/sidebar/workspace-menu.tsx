@@ -10,25 +10,6 @@ import {
   type MenuIconName,
 } from './menu-parts';
 
-/*
-  The tile behind a workspace menu item's icon, and the two glyphs it
-  cross-fades between. At rest the tile is a raised face around the outline;
-  while the item is hovered or focused the face fades to bare and the filled
-  glyph fades in over the outline.
-
-  Each timing belongs to the element it moves. control-face transitions the
-  tile's stops, so the tile carries no transition utility of its own -- one
-  here would replace control-face's property list and leave the face to snap.
-  The glyphs are plain elements and take control-wash, the same step and curve.
-
-  Both glyphs share one grid cell, so the swap moves nothing. An even box, so
-  it centres on the rail's integer axis.
-
-  The hairline sheen, like every face this small, and the icon squares' corner
-  rather than a control's, so it matches the buttons beside the brand. The glyph
-  takes its colour from the tile, which is where the hue is named, and steps on
-  the tile's hover with it.
-*/
 const MENU_TILE =
   'control-face control-hairline surface-menu-tile group-hover/enter:surface-menu-tile-hover group-focus-visible/enter:surface-menu-tile-hover rounded-icon grid size-6.5 flex-none place-items-center';
 const MENU_TILE_GLYPH = 'control-wash col-start-1 row-start-1 size-4 flex-none';
@@ -37,34 +18,14 @@ const MENU_TILE_GLYPH_AT_REST =
 const MENU_TILE_GLYPH_ENGAGED =
   'opacity-0 group-hover/enter:opacity-100 group-focus-visible/enter:opacity-100';
 
-/*
-  An item in the workspace menu. No transparent edge here, unlike a process
-  row: the rail has to start at the band's own left edge for its midpoint to be
-  the same axis every other band centres on.
-
-  The wash and the group that engages the tile are on every item, the disabled
-  ones included. :hover still matches a disabled button, so a placeholder
-  answers the pointer exactly as the live item does; only the label's colour
-  and the cursor say it leads nowhere yet.
-*/
 const MENU_ITEM = cx(
   MENU_TITLE,
   'group/enter rounded-control control-wash hover:bg-menu-wash focus-visible:bg-menu-wash flex h-10 w-full items-center gap-1.5 pr-1.75 text-left',
 );
 
-/*
-  The count on the Processes item. It gives its chip up under the pointer, on
-  the item's own step, so the item's wash shows through rather than a darker
-  box sitting on it.
-*/
 const MENU_COUNT =
   'bg-menu-chip text-muted-strong text-micro rounded-control control-wash group-hover/enter:bg-transparent group-focus-visible/enter:bg-transparent ml-auto inline-grid h-5.5 min-w-5.5 place-items-center px-1.25 tabular-nums';
 
-/*
-  Placeholders for what the workspace menu will hold, so its shape can be judged
-  with more than one entry. Disabled: none of them leads anywhere yet. Each
-  names its tile's hue as a whole class, so the scanner sees it.
-*/
 const WORKSPACE_PLACEHOLDERS: {
   label: string;
   icon: MenuIconName;
@@ -103,8 +64,6 @@ const menuItemStyle = (
   '--workspace-menu-index': index,
 });
 
-// A workspace item's leading cell: its tile, and the outline and filled glyphs
-// the tile cross-fades between when the item engages.
 function MenuTile({
   hue,
   icon,
@@ -130,7 +89,6 @@ function MenuTile({
   );
 }
 
-/** The workspace level: the way into the processes, and what will join it. */
 export function WorkspaceMenu({
   count,
   enterRef,

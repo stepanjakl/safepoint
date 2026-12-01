@@ -1,20 +1,3 @@
-/*
-  What a role paints, and where each step of the way is declared.
-
-    pnpm trace:token --sp-primary-band
-    pnpm trace:token primary-band --neutral steel
-    pnpm trace:token --color-canvas
-
-  Follows the role through every var() it reads, splitting light-dark() into
-  its two themes, down to a ramp or Radix step and that step's value in the
-  chosen neutral family (Graphite by default). Stylesheets are read in the
-  order app/styles/index.css imports them, and the last declaration on :root
-  wins, as the cascade has it. Element-scoped properties such as
-  --control-face-top are set by utilities, not :root, so trace the role the
-  utility reads instead. A role a ground-* utility re-declares follows the
-  surface it is inside; each of those is listed after the root's trace.
-*/
-
 import { fileURLToPath } from 'node:url';
 
 import { readStylesheets } from '../../lib/dev/stylesheets.ts';
@@ -33,10 +16,7 @@ if (names.length === 0) {
   process.exit(2);
 }
 
-/* name -> { value, where }, last declaration wins. @theme is where Tailwind's
-   names (--color-canvas) are published, so a utility can be traced too. */
 const declarations = new Map();
-/* name -> [{ utility, value, where }]: re-declared inside a surface. */
 const grounds = new Map();
 for (const found of readStylesheets(root).declarations) {
   const utility = /^@utility (ground-[\w-]+)$/.exec(found.selector)?.[1];
@@ -57,7 +37,6 @@ for (const found of readStylesheets(root).declarations) {
   });
 }
 
-/* The top-level arguments of light-dark(), or null. */
 function themes(value) {
   const match = /^light-dark\((.*)\)$/s.exec(value);
   if (!match) return null;

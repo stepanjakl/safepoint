@@ -6,8 +6,6 @@ import { rulebookProcess } from '@/server/operations/kept-processes';
 
 import { liveSheetOf } from './run-reads';
 
-// Every request to the sheet counts against its reads a minute: a write's
-// preparation reads it once, and only a write makes it read again.
 const snapshot = JSON.parse(
   readFileSync('fixtures/brunch-orders/sheet-snapshot.json', 'utf8'),
 );

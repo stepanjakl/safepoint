@@ -9,7 +9,6 @@ import {
 
 const LOADING = 'Loading the rulebook…';
 
-// When the loader's words entered and left the page, by the page's own clock.
 async function watchLoader(page: Page) {
   await page.addInitScript((text) => {
     const seen = { shown: null as number | null, gone: null as number | null };
@@ -34,7 +33,6 @@ async function watchLoader(page: Page) {
 
 async function openRules(page: Page, replyAfter: number | null) {
   await mockProcedure(page, 'rules.get', async () => {
-    // Never answered: the rulebook stays loading.
     if (replyAfter === null) await new Promise(() => {});
     else await new Promise((resolve) => setTimeout(resolve, replyAfter));
     return { data: noRules() };
@@ -52,20 +50,16 @@ test('a quick reply never shows the loader', async ({ page }) => {
 
 test('a loader once shown stays its minimum', async ({ page }) => {
   const seen = await watchLoader(page);
-  // Lands just after the loader appears, so the minimum has to hold it.
   await openRules(page, LOADER_DELAY_MS + 100);
   await expect(page.getByText('Nothing is accepted yet.')).toBeVisible();
   const { shown, gone } = await seen();
   expect(shown).not.toBeNull();
-  // A frame's slack: the observer sees a change a frame after React makes it.
   expect(gone! - shown!).toBeGreaterThanOrEqual(LOADER_MIN_MS - 20);
 });
 
 test('a long wait says so', async ({ page }) => {
   await page.clock.install();
   await openRules(page, null);
-  // The loader draws its words more than once (the morph, its glint, and a
-  // copy for screen readers), so it is found by its status, not its text.
   const loader = (words: string) =>
     page.getByRole('status').filter({ hasText: words });
   await expect(loader(LOADING)).toBeVisible();
@@ -77,7 +71,6 @@ test('content that ends a wait fades in; content already known does not', async 
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  // The opacity each "nothing accepted" state has as it enters the page.
   await page.addInitScript(() => {
     const entries: number[] = [];
     Object.assign(window, { arrivals: entries });
@@ -103,8 +96,6 @@ test('content that ends a wait fades in; content already known does not', async 
     'No run selected',
   );
   await page.getByRole('button', { name: 'Rules', exact: true }).click();
-  // A tab once shown is kept: coming back shows the same state, at full
-  // strength, rather than making it again.
   const state = page
     .getByRole('status')
     .filter({ hasText: 'Nothing is accepted yet.' });

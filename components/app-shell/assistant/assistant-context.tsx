@@ -12,7 +12,6 @@ import {
   Popover,
   Separator,
 } from 'react-aria-components';
-// Deep imports: Blode's barrel is the whole icon library.
 import Check from 'blode-icons-react/icons/check';
 import EyeOpen from 'blode-icons-react/icons/eye-open';
 import EyeSlash from 'blode-icons-react/icons/eye-slash';
@@ -20,10 +19,6 @@ import History from 'blode-icons-react/icons/history';
 import { IconButton } from '@/components/ui/icon-button';
 import { OverflowTooltip } from '@/components/ui/tooltip';
 
-/*
-  What the assistant is asked about: the process on screen unless the reader
-  chooses another, or none for a general question. `page` follows the page.
-*/
 export type AssistantContextChoice = 'page' | 'none' | (string & {});
 
 export type ContextProcess = { id: string; name: string };
@@ -42,10 +37,8 @@ export function ContextPicker({
 }: {
   choice: AssistantContextChoice;
   onChoiceChange: (choice: AssistantContextChoice) => void;
-  // However the menu closes -- a choice, the pill again, outside, Escape.
   onClose: () => void;
   processes: ContextProcess[];
-  // The process the page is showing, if any.
   onScreen: string | null;
 }) {
   const chosen =
@@ -153,10 +146,6 @@ export function ContextPicker({
   );
 }
 
-/*
-  Past conversations. There are none until messages can be sent, so for now
-  it says so rather than pretending.
-*/
 export function HistoryButton({
   hideTooltip = false,
 }: {

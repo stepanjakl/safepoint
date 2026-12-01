@@ -7,9 +7,6 @@ import { sourceReads } from '@/server/db/schema';
 
 import { appRouter } from '../root';
 
-// The sources procedures, called in process, on a scratch database and directory
-// (the captured copy in fixtures/ is not found there). The provider is a stand-in: nothing reaches the network.
-
 vi.mock('@/lib/sheets/composio', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/sheets/composio')>()),
   readWholeSheet: vi.fn(),

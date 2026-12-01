@@ -1,8 +1,5 @@
 import type { Step } from '@/lib/dev/class-origins';
 
-// Development only: for one element, the line that writes each of its classes,
-// from the JSX lines the style inspector found for it. Read on every request,
-// so an edit is in the next inspection without a restart.
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {

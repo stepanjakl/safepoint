@@ -20,8 +20,6 @@ import {
 } from '../kept-run.fixture';
 import { caller, failure } from '../run.fixture';
 
-// The runs procedures, called in process on a scratch database.
-
 const V3 = hashOf(PUBLISHED);
 const V1 = hashOf(brunchOrdersProcess.instructions.previous.at(-1)!.text);
 
@@ -108,7 +106,6 @@ describe('runs router', () => {
     });
     expect(await activity()).toEqual({ working: false, at: 'rules' });
 
-    // A draft of rules under its instructions, just claimed.
     await ensureProcess(db(), BRUNCH_ORDERS_DEFINITIONS.id);
     await db()
       .insert(jobs)
@@ -125,7 +122,6 @@ describe('runs router', () => {
       });
     expect(await activity()).toEqual({ working: true });
 
-    // A run moved by a model says only its status.
     const direct = await caller().runs.start({
       process: 'brunch-orders-direct',
       instructions: hashOf(DIRECT),
@@ -159,7 +155,6 @@ describe('runs router', () => {
       stage: 'propose',
       status: 'awaiting_review',
     });
-    // Moving to the current rules takes the pin away.
     expect(
       await caller().runs.record({ ...at, rulebook: null, stage: 'calculate' }),
     ).toMatchObject({ readId: 'live', rulebook: null, stage: 'calculate' });
@@ -200,7 +195,6 @@ describe('runs router', () => {
       code: 'BAD_REQUEST',
       message: 'A Brunch orders run keeps no rulebook.',
     });
-    // The direct process has no Rules step.
     expect(
       await failure(
         caller().runs.record({
@@ -240,7 +234,6 @@ describe('runs router', () => {
     const at = { process: 'brunch-orders' as const, runId: id };
     const discarded = await caller().runs.discard(at);
     expect(discarded.discardedAt).toEqual(expect.any(String));
-    // A second press changes nothing.
     expect(await caller().runs.discard(at)).toEqual(discarded);
     expect(await caller().runs.list({ process: 'brunch-orders' })).toEqual([]);
     expect(

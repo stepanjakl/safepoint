@@ -1,28 +1,5 @@
-/* ── Notch and slant ────────────────────────────────────────────────────────
-   A notch is the bite a pane's corner takes so controls can sit on the canvas
-   beside its header; a slant is a control whose edges lean to match it.
-
-   Both are `clip-path: shape()`, never a skewed box: a skew thins a slanted
-   border to cos(angle) and shears corners into ellipses. Each band is its own
-   layer, clipped between two copies of one outline offset square to every
-   edge, so a hairline stays a hairline through every bend.
-
-   The outline is written once as custom properties that read an offset. A
-   wrapper sets the offset and computes the outline; the layers below read what
-   their wrapper computed. Custom properties substitute where declared, so the
-   copy must be taken on the wrapper, not the layer.
-
-   Geometry reads the box through container units, so nothing knows how tall
-   anything is. Every angle, bend and gap is a token in app/styles/geometry.css.
-   See docs/interface/STYLING-SYSTEM.md → The notch and slanted controls.
-   ────────────────────────────────────────────────────────────────────────── */
-
 :root {
-  /* The notch: canvas through a pane's corner, outlined in the pane's own
-     edge. Takes surface-raised's ring, sheen and face. */
   --sp-notch-face: var(--sp-canvas);
-  /* The pane's own sheen, continued round the bend: the band lies on the pane
-     face just as the pane's edge does, so it is the same colour. */
   --sp-notch-highlight: var(--sp-raised-edge);
   --sp-notch-pane: var(--sp-surface-primary);
   --sp-notch-edge: var(--sp-raised-ring);
@@ -58,8 +35,6 @@
     --notch-highlight-color: var(--notch-highlight, var(--sp-notch-highlight));
     --notch-pane-color: var(--notch-pane, var(--sp-notch-pane));
     --notch-edge-width: var(--spacing-control-edge);
-    /* Drawn as every fractional line is, solid and soft (geometry.css), so the
-       bends read as the pane's straight edges do. */
     --notch-edge-solid: round(down, var(--notch-edge-width), var(--dp));
     --notch-edge-soft: calc(var(--notch-edge-solid) + var(--dp));
     --notch-edge-cover: clamp(
@@ -67,30 +42,15 @@
       calc((var(--notch-edge-width) - var(--notch-edge-solid)) / var(--dp) * 100%),
       100%
     );
-    /* How far above the box's foot the floor's line starts: the edge's painted
-       depth, so the floor lies on the header's rule pixel for pixel. */
     --notch-floor: round(up, var(--notch-edge-width), var(--dp));
     position: relative;
-    /* Above the header cell its slope overhangs, and the pane below the floor
-       its corner hangs into. */
     z-index: 1;
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    /* Gaps measured square to the slope, so the along-the-floor distance is
-       divided by the lean's cosine. */
     gap: calc(var(--slant-gap) / cos(var(--notch-angle)));
-    /* One gap on every side, from the inner face of the line it is held off.
-       The floor, top edge and side each draw inside an edge-width, so those
-       sides take that width on top of the gap.
-       The start side leans: two parallel lines crossing d apart in height are
-       d*cos(angle) apart square to each other, so the gap along the floor is
-       the gap over that cosine. */
-    /* Rounded up to a device pixel: off it, WebKit draws the slanted control's
-       curves and bottom edge unlike Chrome. theme.css rounds the header alike. */
     --notch-inset: round(up, calc(var(--notch-gap) + var(--notch-edge-width)), var(--dp));
     padding-block: var(--notch-inset);
-    /* --notch-snap puts the sloped side's edge on a device pixel (notch-snap.tsx). */
     padding-inline: calc(var(--notch-gap) / cos(var(--notch-angle)) + var(--notch-snap, 0px))
       var(--notch-inset);
   }
@@ -100,7 +60,6 @@
     padding-inline: var(--notch-inset)
       calc(var(--notch-gap) / cos(var(--notch-angle)) + var(--notch-snap, 0px));
   }
-  /* The notch owns the pane's side through the turn; hide the ring behind it. */
   .notch::before {
     content: var(--notch-side-cover, none);
     position: absolute;
@@ -123,14 +82,6 @@
   .notch[data-side='left']::after {
     inset-inline: 0 auto;
   }
-
-  /* The outline in the notch's box: W wide, H tall, pane's top edge at 0 and
-     the header rule's top at H - f. The slope crosses the start edge at
-     mid-height, the same point a slant's edge crosses its own box.
-     --n-k is the offset toward the pane: a slope moves by k/cos along the
-     floor, the top bend's radius shrinks by k and the foot's grows. All three
-     copies share centres, which holds a band's width through a bend.
-     c/(1+s) is 1/tan(45deg + angle/2), the tangent length at this lean. */
   .notch-shape {
     container-type: size;
     --n-t: tan(var(--notch-angle));
@@ -141,17 +92,8 @@
     --n-w: 100cqw;
     --n-e: var(--notch-edge-width);
     --n-f: var(--notch-floor);
-    /* Every layer starts at least this far back along the pane's top edge,
-       where it repeats the pane's own edge, on a device pixel counted from the
-       pane's side (on the grid), so no pixel there is partly covered. */
     --n-lead: 1px;
-    /* Obtuse (90deg + angle, pane's side), so it scales like a slant's obtuse
-       corners -- see .slant-shape -- by its own balance. */
     --n-rt: calc(var(--notch-bend-top) / pow(var(--n-m), var(--notch-bend-balance, 0)));
-    /* The foot wraps the first control's bottom-left corner at --notch-gap.
-       Nested corners keep an even gap only when they share a centre, so the
-       outer radius is the inner plus the gap; the inner is the slant's own
-       obtuse radius. --notch-bend-bottom overrides it. */
     --n-rb: var(
       --notch-bend-bottom,
       calc(
@@ -159,7 +101,6 @@
           var(--notch-gap)
       )
     );
-    /* How far the painted layers reach back over the header cell. */
     --n-x: calc(var(--n-h) / 2 * var(--n-t) + var(--n-rt));
     --n-right: calc(var(--n-x) + var(--n-w));
     --n-end: calc(var(--n-right) - var(--notch-corner));
@@ -178,8 +119,6 @@
     --n-dt: calc((var(--n-rt) - var(--n-k)) * var(--n-m));
     --n-db: calc((var(--n-rb) + var(--n-k)) * var(--n-m));
     --n-fy: calc(var(--n-h) - var(--n-f) + var(--n-k));
-    /* Down: along the top edge, round the bend, down the slope, round the
-       foot, along the floor. */
     --n-lead-x: calc(
       var(--n-right) -
         round(
@@ -198,7 +137,6 @@
       arc to calc(var(--n-x) + var(--n-v2) + var(--n-db)) var(--n-fy) of
         calc(var(--n-rb) + var(--n-k)) ccw,
       line to var(--n-end) var(--n-fy);
-    /* Up: the same path walked back, to close a band. */
     --n-up:
       line to var(--n-end) var(--n-fy),
       line to calc(var(--n-x) + var(--n-v2) + var(--n-db)) var(--n-fy),
@@ -220,8 +158,6 @@
   .notch-at {
     inset: 0;
   }
-  /* The sheen starts inside the solid line, so its own antialiased edge is
-     covered and only the line's shows. */
   .notch-at[data-k='1'] {
     --n-k: calc(var(--notch-edge-solid) / 2);
     --n-start-1: var(--n-start);
@@ -244,8 +180,6 @@
     bottom: calc((var(--n-e) + var(--spacing-control-highlight)) * -1);
     left: calc(var(--n-x) * -1);
   }
-
-  /* Keep the floor and turn in the same clips so the browser rasterises the join once. */
   .notch-face,
   .notch-edge {
     bottom: calc(var(--notch-corner) * -1);
@@ -261,14 +195,10 @@
       close
     );
   }
-  /* Past the pane's edge: WebKit antialiases a clip that ends on its box's
-     edge, so the pane's ring shows through the face and the tail's end thins. */
   .notch-face,
   .notch-edge {
     right: -1px;
   }
-  /* Between offset 0 and the wrapper's, in the pane's ring colour: solid, and
-     soft over it. Along the floor they lie exactly on the header's rule. */
   .notch-edge {
     --n-tail: calc(var(--n-turn) + var(--notch-side-tail, var(--n-f)));
     --n-inner-right: calc(var(--n-right) - var(--n-k));
@@ -285,10 +215,6 @@
       close
     );
   }
-  /* Opaque, the ring mixed with the sheen, as every soft row is. Not over the
-     pane side's own soft row, which reaches up into the turn; nor over the
-     header rule's solid row, which the foot crosses: two bands, above and
-     below it, so the rule stays whole. */
   .notch-edge-soft {
     --n-soft-color: color-mix(
       in srgb,
@@ -306,8 +232,6 @@
       #000 calc(1px + var(--notch-edge-soft))
     );
   }
-  /* Under the line, out to offset e + highlight, round the turn too. Below the
-     rule the sheet draws that band, so the box stops at the rule. */
   .notch-sheen,
   .notch-under,
   .notch-lining {
@@ -329,51 +253,26 @@
       transparent
     );
   }
-  /* The same at the top: the pane's own sheen runs along its top edge under
-     the start of the bend, so for its first rows the band is laid on the
-     pane's face rather than on that sheen. */
   .notch-under {
     bottom: auto;
     height: calc(var(--n-e) + var(--spacing-control-highlight));
     background: var(--notch-pane-color);
   }
-  /* Where the line lies on the header's rule, its soft band is laid on the
-     highlight, as the rule's soft row is, so that row is not doubled. Only
-     under the soft band and in that row: anywhere else it would show. */
   .notch-lining {
     bottom: 0;
     background: linear-gradient(var(--notch-highlight-color), var(--notch-highlight-color)) bottom /
       100% calc(var(--n-f) - var(--notch-edge-solid)) no-repeat;
   }
-
-  /* The highlight sits inside the clipped ring. A sheet can paint it beneath its rows. */
   .notch::after {
     @apply notch-highlight-arc;
     content: '';
     position: absolute;
-    /* The arc's band starts an edge-width in from the floor's line. */
     top: calc(100% + var(--notch-edge-width) - var(--notch-floor));
     right: 0;
     z-index: -1;
     background: var(--notch-corner-highlight, var(--notch-highlight-color));
     pointer-events: none;
   }
-
-  /*
-    A slanted control. The element keeps control-face's box, border width and
-    transition list, so it is laid out and animates exactly like a square
-    button, but paints nothing itself: four layers behind its label do, each
-    reading the element's stops. Registered stops do not inherit, so every
-    layer asks for them.
-
-      focus   between offsets -4px and -2px: outline-2 at outline-offset-2
-      ring    offset 0, the ring gradient over the whole height
-      face    offset e, the face gradient over the padding box
-      sheen   between e and e + highlight width, over the face
-
-    Physical sides, because a lean is physical. `both` is for the first of two
-    slants that share a seam.
-  */
   .slant {
     @apply control-face;
     --slant-lean: var(--slant-angle, var(--notch-angle));
@@ -397,21 +296,11 @@
   .slant[data-slant='both'] {
     --slant-r: var(--slant-lean);
   }
-
-  /* The outline in the control's own box. Each side crosses its edge at
-     mid-height, leaning by its own angle. A corner of interior angle
-     90deg -/+ a has tangent length r/tan(45deg -/+ a/2), and
-     tan(45deg + a/2) = 1/tan(45deg - a/2), so one q per side covers both.
-     One radius on every corner does not look like one radius: the acute arc
-     runs 1/q along its edges and the obtuse only q. Each is scaled by q to the
-     power of --slant-corner-balance, so every corner bites its edges alike. */
   .slant-shape {
     container-type: size;
     --s-h: 100cqh;
     --s-w: 100cqw;
     --s-e: var(--control-face-border-width);
-    /* Fill past the clip so fractional edges are antialiased only once. At 0,
-       the face's box snaps to a device pixel and leaves the top ring solid. */
     --s-bleed: var(--slant-paint-bleed, var(--s-e));
     --s-hw: var(--control-highlight-width, var(--spacing-control-highlight));
     --s-r: var(--slant-radius, var(--radius-shell));
@@ -426,9 +315,6 @@
     --s-cr: cos(var(--slant-r));
     --s-qr: tan(45deg - var(--slant-r) / 2);
     --s-k: var(--slant-corner-balance, 0);
-    /* Per corner: top and bottom on the left side are 90deg - l and 90deg + l,
-       on the right 90deg + r and 90deg - r. A square side has q = 1, so its
-       corners keep the radius at any balance. */
     --s-rtl: calc(var(--s-r) * pow(var(--s-ql), var(--s-k)));
     --s-rbl: calc(var(--s-r) / pow(var(--s-ql), var(--s-k)));
     --s-rtr: calc(var(--s-r) / pow(var(--s-qr), var(--s-k)));
@@ -449,8 +335,6 @@
   }
   .slant-shape,
   .slant-at {
-    /* Each corner's radius at this offset. Floored at 0: an inner layer of a
-       small acute corner would otherwise turn inside out. */
     --s-otl: max(0px, var(--s-rtl) - var(--s-d));
     --s-obl: max(0px, var(--s-rbl) - var(--s-d));
     --s-otr: max(0px, var(--s-rtr) - var(--s-d));
@@ -517,10 +401,6 @@
   .slant-paint {
     inset: calc(var(--s-f) * -1) calc(var(--s-px) * -1);
   }
-  /* The outline a slanted control needs in forced-colours modes, and only
-     there. Elsewhere focus is the hover face, carried by the stops. There the
-     stops are overridden and the system outline would trace the rectangle, not
-     the shape -- so this layer draws it on the shape instead (see below). */
   .slant-focus {
     visibility: hidden;
     clip-path: shape(
@@ -530,8 +410,6 @@
       var(--s-path)
     );
   }
-  /* A face two stops cannot draw sets these on the control: an image for the
-     ring or face, and one over it fading out downwards (--slant-*-top). */
   .slant-ring {
     background: var(
         --slant-ring-image,
@@ -571,9 +449,6 @@
       var(--s-path)
     );
   }
-
-  /* Without shape() the layers cannot be clipped: the notch stays flat and a
-     slant keeps control-face's own square face. */
   @supports not (clip-path: shape(from 0 0, line to 1px 1px)) {
     .notch-shape,
     .notch::before,
@@ -604,8 +479,6 @@
     .slant[data-focus-visible] .slant-focus {
       visibility: visible;
     }
-    /* The layer above traces the shape; the global outline would add a second
-       one around the rectangle. */
     .slant:focus-visible {
       outline: none;
     }

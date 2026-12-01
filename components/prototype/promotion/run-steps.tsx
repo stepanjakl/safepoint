@@ -27,24 +27,12 @@ import type {
 } from '@/lib/prototype/promotion/placeholder/run-lifecycle';
 import { cx } from '@/lib/ui/cx';
 
-/*
-  The boxes the run's steps hang beneath, other than the request, the analysis
-  and the release card. Most are not boxes at all: a list of what was read or
-  written sits straight under its step's name, and only what the run concluded
-  earns a face. Every row keeps one shape -- a mark, a name, a fact at the far
-  end -- so a list here reads like a list in the card.
-*/
-
 const LIST = 'grid gap-1';
 const ROW = 'text-dense flex min-h-8 items-center gap-2.5';
 const ROW_NAME = 'text-primary min-w-0 flex-1 [overflow-wrap:anywhere]';
 const NOTE = 'text-muted text-dense leading-normal text-pretty';
-// A cell as wide as a system disc, so a glyph row and a disc row put their
-// names on the same axis.
 const MARK_CELL = 'grid size-7 flex-none place-items-center';
 
-// What the run read. While it reads, only the files it has reached; after,
-// all of them, the ones that were not current first.
 export function SourcesRead({
   inputs,
   read,
@@ -54,7 +42,6 @@ export function SourcesRead({
 }) {
   const shown =
     read === undefined ? [...inputs].sort(byAttention) : inputs.slice(0, read);
-  // Rows drawn with the list are simply there; any read after it fade in.
   const [first] = useState(shown.length);
   return (
     <ul className={LIST}>
@@ -73,11 +60,6 @@ export function SourcesRead({
   );
 }
 
-/*
-  The card's bar, being filled. The same segments in the same order the card
-  will open with, over a track for what is still to come, so the bar the
-  reviewer meets is one they have already watched arrive.
-*/
 export function EvaluationProgress({
   plan,
   evaluated,
@@ -127,8 +109,6 @@ export function EvaluationProgress({
   );
 }
 
-// The step that shows the rules decide, not the model: every line the agent
-// would have released that deterministic policy held instead.
 export function PolicyCheck({
   facts,
   running,
@@ -187,8 +167,6 @@ const WRITE_STATES: Record<
   simulated: { glyph: 'diamond', tone: 'simulated', label: 'Simulated' },
 };
 
-// Placeholder outcomes per destination, in the outputs' own order: the second
-// destination is the one a person edited after review.
 function writeState(
   stage: RunStage,
   index: number,
@@ -201,10 +179,6 @@ function writeState(
   return done;
 }
 
-/*
-  What the commit wrote, one destination to a row, as the spec's log: rows are
-  appended and each reads on its own. Controls stay outside the log, below it.
-*/
 export function CommitLog({
   outputs,
   stage,
@@ -261,7 +235,6 @@ export function CommitLog({
   );
 }
 
-// Why the run stopped, and the one thing to do about it.
 export function StoppedNotice({
   evaluated,
   total,
@@ -286,8 +259,6 @@ export function StoppedNotice({
   );
 }
 
-// Under replay no control names an operation the slice cannot perform, so the
-// action becomes a line of text rather than a greyed button.
 function StepAction({
   live,
   label,

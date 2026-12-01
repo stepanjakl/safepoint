@@ -1,9 +1,5 @@
 import { UnusedParts } from './unused-parts';
 
-/*
-  Components the app no longer draws, kept for review before they are removed
-  (`pnpm check:unused` reads them as used while they are shown here).
-*/
 export default function UnusedPartsWorkbenchPage() {
   return (
     <main

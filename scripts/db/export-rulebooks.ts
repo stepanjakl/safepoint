@@ -1,21 +1,3 @@
-/*
-  pnpm rulebooks:export [-- --to <folder>]
-
-  Writes the rulebooks and data profiles the database holds back to
-  fixtures/, the copy reviewed in git, in its layout and serialisation
-  (server/storage/rules/rulebook-files.ts): commit what it changes. It opens the
-  database the app would (server/db/client.ts): DATABASE_URL, else PGlite at
-  data/pglite/, which `pnpm dev` must not hold. Each process with a folder in
-  fixtures/ is first seeded with what the database lacks of it, as the app
-  does on first need, so a database that never ran gives fixtures/ back as
-  it is. Files the database does not hold are left alone.
-
-  --to writes into another folder in place of fixtures/ (a test's scratch).
-  Exit 0 done, 1 refused or failed, 2 it could not run.
-
-  Run with Node's `react-server` condition and the alias resolver
-  (package.json), as scripts/db/import-kept-data.ts is.
-*/
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 

@@ -1,14 +1,10 @@
 @layer components {
-  /* The words and their glint stacked in one cell, so the glint lies on them. */
   .loader-words {
     display: inline-grid;
   }
   .loader-words > * {
     grid-area: 1 / 1;
   }
-  /* A second copy of the words in the mark's colour, shown through a band that
-     crosses them once per turn (--loader-turn, set by loader.tsx). A mask, not
-     background-clip: text, which misses the morph's separately drawn letters. */
   .loader-glint {
     color: var(--sp-brand-mark);
     pointer-events: none;
@@ -29,7 +25,6 @@
       animation: loader-pass var(--loader-turn) linear infinite;
     }
   }
-  /* 105% to -5% carries the band from just touching the words to just past. */
   @keyframes loader-pass {
     0% {
       mask-position: 105% 0;

@@ -589,7 +589,6 @@ export function OrdersMockRun({
 
   const pinned = reachedPropose ? calculation.fingerprint : null;
 
-  // Seed QueryClient cache synchronously before child steps render or re-render.
   useLayoutEffect(() => {
     queryClient.setQueryData(trpc.read.summary.queryKey({ id: MOCK_READ_ID }), {
       id: MOCK_READ_ID,
@@ -754,9 +753,6 @@ export function OrdersMockRun({
   const [calculated, setCalculated] = useState<CalculateProgress>();
   const [proposed, setProposed] = useState<ProposeProgress>();
   const [applied, setApplied] = useState<ApplyProgress>();
-  // A mock opens on its saved stage, which the steps report only once they
-  // have mounted: held unseen until they have, as a saved run is, so its
-  // folds and headings do not settle on screen.
   const { restoring, finishRestoring } = useRunRestoration(kept.id);
   const [rulesReady, setRulesReady] = useState(false);
   const [calculateReady, setCalculateReady] = useState(false);
@@ -766,7 +762,6 @@ export function OrdersMockRun({
     running || Boolean(rules?.running) || Boolean(proposed?.running),
   );
 
-  // Sync step progress with the selected mock stage.
   const rulesDone =
     reachedCalculate ||
     (rules !== undefined &&
@@ -821,7 +816,6 @@ export function OrdersMockRun({
     ? { status: mockApplication.status }
     : applied;
 
-  // Each step drawn below has reported, which may draw the next.
   const showsCalculate = rulesDone && readId !== null;
   const showsPropose = canPropose && read !== undefined && pinned !== null;
   const showsApply = canApply && read !== undefined && pinned !== null;

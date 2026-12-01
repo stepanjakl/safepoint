@@ -37,14 +37,12 @@ function paint(
     for (let x = x0; x < x1; x++) img.data.set(c, (y * img.width + x) * 3);
 }
 
-/* A face with a ring of `layers` drawn inside its edge, outermost first. */
 function framed(
   layers: [top: Colour[], right: Colour[], bottom: Colour[], left: Colour[]],
   size = { w: 120, h: 80 },
 ) {
   const img = image(size.w + 40, size.h + 40, CANVAS);
   paint(img, 20, 20, 20 + size.w, 20 + size.h, FACE);
-  // layers[side] in order top, right, bottom, left
   const [top, right, bottom, left] = layers;
   top.forEach((c, i) => paint(img, 20, 20 + i, 20 + size.w, 21 + i, c));
   bottom.forEach((c, i) =>
@@ -65,7 +63,6 @@ describe('decodePng', () => {
       [x * 40, y * 30, 7, 255][k] ?? 0;
     const rows: number[] = [];
     for (let y = 0; y < height; y++) {
-      // Filter type = row index: none, sub, up, average, Paeth.
       rows.push(y);
       for (let x = 0; x < width; x++) {
         for (let k = 0; k < 4; k++) {
@@ -90,7 +87,7 @@ describe('decodePng', () => {
       out.writeUInt32BE(body.length, 0);
       out.write(type, 4, 'latin1');
       Buffer.from(body).copy(out, 8);
-      return out; // CRC is not checked by the decoder.
+      return out;
     };
     const ihdr = Buffer.alloc(13);
     ihdr.writeUInt32BE(width, 0);
@@ -191,7 +188,6 @@ describe('findSegments', () => {
 
 describe('findJunctions', () => {
   const scene = (ruleEnd: number) => {
-    // A vertical edge two pixels thick (x 100-101), a rule along y 40 ending at ruleEnd.
     const img = image(140, 80, CANVAS);
     paint(img, 100, 0, 102, 80, RING);
     paint(img, 0, 40, ruleEnd + 1, 41, SOFT);

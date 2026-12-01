@@ -59,15 +59,6 @@ import {
   stoppedFlag,
 } from './orders-progress';
 
-/*
-  Everything a kept run's thread asks for when it opens, asked for at once:
-  its read and rules, and -- where it pinned a rulebook, so its rules were
-  done and it got as far as Calculate -- its values, proposal and decisions,
-  which the steps would otherwise ask for only once the rules had answered.
-  The same keys the steps use (rules-step, calculate-step, propose-step), so
-  what comes is what they show. Asked again only past PREFETCH_FRESH_MS, so a
-  pointer crossing the rail does not ask over and over.
-*/
 const PREFETCH_FRESH_MS = 10_000;
 
 function useOrdersPrefetch() {
@@ -87,7 +78,6 @@ function prefetchOrdersRun(
   const readId = kept.readId;
   if (mock || readId === null) return;
   const fresh = { staleTime: PREFETCH_FRESH_MS };
-  // A run's own rules are asked for by the run, as its steps ask.
   const own = kept.ownRulebook ? { runId: kept.id } : {};
   void queryClient.prefetchQuery(
     trpc.read.summary.queryOptions({ id: readId }, fresh),
@@ -117,17 +107,10 @@ function prefetchOrdersRun(
   );
 }
 
-// Lets the rail ask for a run's data as a row is pointed at or focused.
 export function OrdersRunPrefetch({ children }: { children: ReactNode }) {
   return <RunPrefetch value={useOrdersPrefetch()}>{children}</RunPrefetch>;
 }
 
-/*
-  A Brunch orders run, step by step. It moves only when a person acts: the
-  instructions it runs under, reading the sheet, then the rules. The later
-  steps are listed with the phase that brings each one
-  (docs/processes/brunch-orders/PLAN.md).
-*/
 export function OrdersRun({ process }: { process: ProcessSummary }) {
   const selection = useRunSelection();
   const live = selection?.live;
@@ -136,7 +119,6 @@ export function OrdersRun({ process }: { process: ProcessSummary }) {
     return (
       <OrdersMockRun key={live.run.id} live={live} selection={selection} />
     );
-  // How far each step has got is held for this run alone.
   return (
     <OrdersThread
       key={live.run.id}
@@ -147,11 +129,6 @@ export function OrdersRun({ process }: { process: ProcessSummary }) {
   );
 }
 
-/*
-  The run's read and pin are the server's (`runs.record`); how far the steps
-  have got is not kept anywhere, but worked out again by each step as it
-  opens, from what it summarises, and reported here for the headings.
-*/
 function OrdersThread({
   live,
   selection,
@@ -164,9 +141,6 @@ function OrdersThread({
   const debug = useRunDebug();
   const { kept, text } = live;
   const { restoring, finishRestoring } = useRunRestoration(kept.readId);
-  // Every step's data at once, rather than each as the one before answers.
-  // Once per run: the thread is keyed on it, and kept in a hidden tab, which
-  // runs its effects again when shown -- the steps ask afresh then anyway.
   const prefetch = useOrdersPrefetch();
   const [opened] = useState(live);
   const asked = useRef(false);
@@ -187,11 +161,8 @@ function OrdersThread({
   const [calculated, setCalculated] = useState<CalculateProgress>();
   const [proposed, setProposed] = useState<ProposeProgress>();
   const [applied, setApplied] = useState<ApplyProgress>();
-  // Counts each move back to Calculate, which starts it afresh.
   const [moves, setMoves] = useState(0);
   const saved = useRunRead(kept.readId);
-  // The read just taken shows at once, and goes if the server will not keep
-  // it as the run's; once kept, the server's summary is what is shown.
   const read = taken && taken.id !== kept.readId ? taken : saved.read;
   const readId = read?.id ?? kept.readId;
   const rulesDone =
@@ -199,8 +170,6 @@ function OrdersThread({
     rules.intent &&
     rules.total > 0 &&
     rules.approved === rules.total;
-  // Propose opens once Calculate has worked the values out, which the server
-  // knows by the rulebook it pinned: the one a decision is kept under.
   const pinned = kept.rulebook;
   const canPropose = rulesDone && read !== undefined && pinned !== null;
   const decidedCount = proposed ? Object.keys(proposed.decisions).length : 0;
@@ -209,11 +178,6 @@ function OrdersThread({
     proposed.total > 0 &&
     decidedCount === proposed.total;
   const canCalculate = rulesDone && readId !== null;
-  /*
-    A person confirms the decisions before the write is offered: the run's
-    step becomes Apply when they do (runs.stage), and stays there. A run that
-    reached Apply before this was asked has its status to say so.
-  */
   const confirmed =
     kept.stage === 'apply' ||
     kept.status === 'approved' ||
@@ -273,7 +237,6 @@ function OrdersThread({
                       ? 'complete'
                       : 'attention'
                 : 'pending';
-  // The furthest step a person can act on.
   const latest =
     !readId || revealingReadId === readId
       ? 'read'
@@ -284,7 +247,6 @@ function OrdersThread({
           : !allDecided || !confirmed
             ? 'propose'
             : 'apply';
-  // What each step has come to, in its heading, where it has a state yet.
   const runStatus = ordersRunStatus({
     latest,
     proposalReady: Boolean(proposed?.proposedAt),
@@ -368,8 +330,6 @@ function OrdersThread({
     flagWhenClosed: step.id === 'propose',
     progress: progress(step),
   }));
-  // Pinning the rulebook is not waited for by the screen, which shows what
-  // Calculate has worked out; Propose opens once the server has the pin.
   const pin = (progress: CalculateProgress) => {
     setCalculated(progress);
     if (progress.fingerprint !== kept.rulebook)
@@ -490,7 +450,6 @@ function OrdersThread({
                   onProgress={setProposed}
                   onReadyChange={restoring ? setProposeReady : undefined}
                   debug={debug}
-                  // Back to Calculate once the server has let go of the pin.
                   onMoveRules={() =>
                     void selection.record(kept.id, { rulebook: null }).then(
                       () => {

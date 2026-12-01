@@ -11,8 +11,6 @@ import {
 
 import { gatedProcedure, router } from './trpc';
 
-// The gate every stateful procedure passes, on a procedure that does nothing
-// else, so a refusal can only come from the gate.
 const gated = router({
   ping: gatedProcedure.query(() => 'pong'),
   whoami: gatedProcedure.query(({ ctx }) => ctx.actor),

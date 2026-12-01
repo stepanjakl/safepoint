@@ -1,10 +1,3 @@
-/* ── Shimmer directions (workbench) ─────────────────────────────────────────
-   Alternatives to the running step's name shimmer in thread-step.css, each
-   scoped to its card. Every keyframe keeps the ring's cycle (--thread-beat) and
-   reads --thread-name-lead, so the cards stay in time with their rings.
-   ────────────────────────────────────────────────────────────────────────── */
-
-/* Registered so E can soften the band's colour. */
 @property --shimmer-direction-band {
   syntax: '<color>';
   inherits: false;
@@ -12,8 +5,6 @@
 }
 
 @layer components {
-  /* B: the pass ends on the count and lifts it; a tick bumps it. 66% is
-     about where the band leaves the name. */
   .shimmer-direction[data-direction='count'] .thread .thread-step-fact {
     animation: shimmer-direction-lift var(--thread-beat) linear var(--thread-name-lead) infinite;
   }
@@ -44,8 +35,6 @@
       scale: 1.2;
     }
   }
-
-  /* C: the band crosses while the arcs light round the ring, 0% to 43%. */
   .shimmer-direction[data-direction='arcs']
     .thread
     .thread-step[data-status='running']
@@ -61,8 +50,6 @@
       background-position: -5% 0;
     }
   }
-
-  /* D: no band; a wave dims and lifts each letter in turn, from the beat. */
   .shimmer-direction[data-direction='letters']
     .thread
     .thread-step[data-status='running']
@@ -92,8 +79,6 @@
       color: var(--sp-text-muted-soft);
     }
   }
-
-  /* E: three full beats, then every other beat with a softer band. */
   .shimmer-direction[data-direction='quieten']
     .thread
     .thread-step[data-status='running']
@@ -105,7 +90,6 @@
       shimmer-direction-quiet calc(var(--thread-beat) * 2) linear
         calc(var(--thread-name-lead) + var(--thread-beat) * 3) infinite;
   }
-  /* One beat's pass in the first half of two beats, at 14% and 43%. */
   @keyframes shimmer-direction-quiet {
     0%,
     14% {

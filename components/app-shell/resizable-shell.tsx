@@ -46,15 +46,12 @@ const WIDE_SHELL = '(width >= 56.25rem)';
 const wideShell = () => window.matchMedia(WIDE_SHELL).matches;
 const serverWideShell = () => true;
 
-/** Layout owns the two independent panels; server-rendered children stay opaque. */
 export function ResizableShell({
   navigation,
   processes = [],
   children,
 }: {
   navigation: ReactNode;
-  // The processes the sidebar lists, so the assistant can say which one it
-  // is looking at.
   processes?: { id: string; href: string; name: string }[];
   children: ReactNode;
 }) {
@@ -126,7 +123,6 @@ export function ResizableShell({
   } = right;
   const [draft, setDraft] = useState('');
   const [consultation, setConsultation] = useState<Consultation | null>(null);
-  // The latest question asked: an older answer arriving late is dropped.
   const asked = useRef(0);
   const [docked, setDocked] = useState(false);
   const [viewport, setViewport] = useState<{
@@ -145,7 +141,6 @@ export function ResizableShell({
       finishWorkspaceReveal();
       return;
     }
-    // Transition completion is authoritative; this covers an interrupted transition.
     const fallback = window.setTimeout(finishWorkspaceReveal, 1200);
     return () => window.clearTimeout(fallback);
   }, [
@@ -161,7 +156,6 @@ export function ResizableShell({
       finishWorkspaceFade();
       return;
     }
-    // The final menu item's animation ends the reveal; this covers interruption.
     const completion = window.setTimeout(finishWorkspaceFade, 3000);
     return () => window.clearTimeout(completion);
   }, [workspaceReveal, left.reduceMotion, finishWorkspaceFade]);
@@ -250,7 +244,6 @@ export function ResizableShell({
   useEffect(() => {
     if (open || !restoreFocus.current) return;
     restoreFocus.current = false;
-    // Run after the modal's focus scope releases its containment and restore.
     const frame = requestAnimationFrame(() =>
       opener.current?.focus({ preventScroll: true }),
     );
@@ -270,10 +263,6 @@ export function ResizableShell({
       ...parseAssistantPreferences(readAssistantPreferences()),
       collapsed: false,
     });
-  /*
-    Mod+I, from anywhere: opens the assistant, or brings focus to its message
-    from elsewhere on the page, or closes it from inside.
-  */
   const onShortcut = useEffectEvent(() => {
     if (!open) reveal();
     else if (rightContentRef.current?.contains(document.activeElement)) close();
@@ -305,7 +294,6 @@ export function ResizableShell({
       if (open) close();
       else reveal();
     },
-    // Opening focuses the composer on its own; an open one is focused here.
     ask: (prompt: string) => {
       setDraft(prompt);
       if (open) composer.current?.focus({ preventScroll: true });

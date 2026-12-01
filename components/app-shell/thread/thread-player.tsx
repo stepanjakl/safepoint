@@ -21,11 +21,6 @@ export const PLAYER_SPEEDS = [
   { rate: 0.25, label: '¼×' },
 ] as const;
 
-/*
-  Plays every animation inside `container` at `rate`, so motion can be judged
-  slowed down. Every frame rather than once: animations that start later --
-  a ring leaving on its own beat -- must be slowed before their first frame.
-*/
 export function useSlowMotion(
   container: RefObject<HTMLElement | null>,
   rate: number,
@@ -78,16 +73,10 @@ function writeStageKey(runId: string, key: string) {
   stageFallback.set(runId, key);
   try {
     window.sessionStorage.setItem(mockStageStorageKey(runId), key);
-  } catch {
-    // Private browsing or blocked site data: keep in-memory fallback.
-  }
+  } catch {}
   stageListeners.forEach((listener) => listener());
 }
 
-/**
- * Keeps the active mock stage index in `sessionStorage` keyed by `runId`,
- * restoring it after hydration so reloads land on the same step.
- */
 export function usePersistedMockStage(
   runId: string,
   steps: readonly ThreadPlayerStep[],
@@ -121,10 +110,6 @@ export function usePersistedMockStage(
   return [index, setIndex] as const;
 }
 
-/*
-  Sticky floating player bar for stepping, playing, pausing, jumping to a stage
-  or branch/error state, and toggling playback speed in a mock run.
-*/
 export function ThreadPlayerBar({
   steps,
   index,

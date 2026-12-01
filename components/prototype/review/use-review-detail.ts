@@ -12,8 +12,6 @@ type DetailState =
   | { kind: 'error'; id: string }
   | { kind: 'loading' };
 
-// Details already fetched, by plan, revision and item. One per review, shared
-// by every panel that shows an item, so going back to one does not refetch.
 export type ReviewDetailCache = Map<string, ReviewDetail>;
 
 export function useReviewDetailCache() {
@@ -21,11 +19,6 @@ export function useReviewDetailCache() {
   return cache;
 }
 
-/**
- * The evidence behind one item, fetched once per plan revision. A detail that
- * answers for another item or another revision is refused rather than shown
- * under the wrong heading.
- */
 export function useReviewDetail(
   plan: ReleasePlan,
   itemId: string | null,

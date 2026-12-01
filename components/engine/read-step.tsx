@@ -29,7 +29,6 @@ import { useTRPC } from '@/components/trpc/provider';
 import { cx } from '@/lib/ui/cx';
 import { SOURCE_KINDS, type SourceKind } from '@/lib/sources/model';
 
-// A run's read as its card shows it: the read's id and summary.
 export type RunRead = {
   id: string;
   readAt: string;
@@ -41,7 +40,6 @@ export type RunRead = {
   problems?: string[];
 };
 
-// What a read's summary gives the card (`read.keep`, `read.summary`).
 type ReadSummary = {
   id: string;
   readAt: string;
@@ -65,8 +63,6 @@ export const runReadOf = (summary: ReadSummary): RunRead => ({
   problems: summary.problems,
 });
 
-// The read a run kept, by its id: its summary, never its values. A kept read
-// never changes, so what came is kept.
 export function useRunRead(readId: string | null) {
   const trpc = useTRPC();
   const asked = useQuery(
@@ -81,10 +77,6 @@ export function useRunRead(readId: string | null) {
   };
 }
 
-// The tabs as list rows: ruled from where a name starts, lit
-// whole under the pointer, the arrow arriving in the end padding
-// (`.row-list`, `.list-row-arrow` in list-rows.css). Header and rows share its columns.
-// A tab's rows as the drawer counts them: the header row is not one.
 const dataRows = (rows: number) => Math.max(0, rows - 1);
 const capitalised = (word: string) =>
   word.charAt(0).toUpperCase() + word.slice(1);
@@ -95,9 +87,6 @@ const READ_ROW = cx(
   'list-row group/row control-wash hover:bg-row-hover focus-visible:bg-row-hover text-dense w-full cursor-pointer py-2.5 text-left',
 );
 
-// Reads the source's data once for this run, then waits: the data can be
-// looked at in the drawer, and every later step will use this read.
-// Automatic, it reads the live source as soon as it is drawn, with no setup.
 export function ReadStep({
   kind,
   read,
@@ -111,13 +100,10 @@ export function ReadStep({
   automatic = false,
   mock = false,
 }: {
-  // The kind of source the run reads from, which names its parts.
   kind: SourceKind;
   read: RunRead | undefined;
   runId?: string;
-  // The run has a read and its summary is on the way: nothing is read again.
   loadingRead?: boolean;
-  // Why the run's read could not be shown, where the server would not say.
   readError?: string | null;
   onRead: (read: RunRead) => void;
   onFailure?: (failure: string | null) => void;
@@ -133,8 +119,6 @@ export function ReadStep({
   const reading = useMutationTrial(keep.mutateAsync);
   const [source, setSource] = useState<'captured' | 'live'>('captured');
   const name = useId();
-  // What the server said when it would not read; a request that never got
-  // an answer is the trial's own failure.
   const failed =
     reading.state.kind === 'done' && keep.error ? keep.error.message : null;
   const readFrom = (from: 'captured' | 'live') => {
@@ -152,7 +136,6 @@ export function ReadStep({
     }
     void reading.run({ source: from, runId }).then((response) => {
       if (!response) return;
-      // The card's own summary is what keeping answered.
       queryClient.setQueryData(
         trpc.read.summary.queryKey({ id: response.id }),
         response,
@@ -160,7 +143,6 @@ export function ReadStep({
       onRead(runReadOf(response));
     });
   };
-  // Once per run: a remount (Strict Mode's included) keeps the ref.
   const asked = useRef(false);
   useEffect(() => {
     if (!automatic || mock || read || loadingRead || readError || asked.current)
@@ -287,11 +269,6 @@ export function ReadStep({
   );
 }
 
-/*
-  The run's read of a source as a card: its resources (a sheet's tabs) and
-  their rows, folded open when the enclosing step opens or a read arrives.
-  While reading, the header uses the source name from lib/sources.
-*/
 export function SheetReadCard({
   kind,
   read,
@@ -303,7 +280,6 @@ export function SheetReadCard({
   read: RunRead | null;
   revealing?: boolean;
   onRevealed?: () => void;
-  // The tabs' values, where they are at hand rather than fetched by id.
   data?: DataTabs;
 }) {
   const cardId = useId();

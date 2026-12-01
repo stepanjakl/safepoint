@@ -16,9 +16,6 @@ import {
   sourceValues,
 } from './source-reads';
 
-// A source's own reads: kept, the latest of them, and the captured copy until
-// there is one. The provider is a stand-in: nothing reaches the network.
-
 vi.mock('@/lib/sheets/composio', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/sheets/composio')>()),
   readWholeSheet: vi.fn(),
@@ -51,7 +48,6 @@ const sheet = (readAt: string, count: number): SheetRead => ({
   ],
 });
 
-// A kept read written straight to the table, under any id.
 const body = (readId: string, readAt = '2026-11-13T09:00:00.000Z') =>
   keptSourceReadSchema.parse({
     readId,
@@ -94,8 +90,6 @@ describe('a source’s kept reads', () => {
         readId: '2026-11-13T09-00-00-000Z-aaaaaaaa',
         origin: 'live',
       });
-      // A later read that does not fit the stored shape: the page still
-      // shows what it can, the captured copy, and does not fail.
       await db()
         .insert(sourceReads)
         .values({
@@ -107,7 +101,6 @@ describe('a source’s kept reads', () => {
       expect(await latestSummary(SOURCE)).toMatchObject({
         readId: 'captured',
       });
-      // Asked for itself, it is named.
       await expect(
         sourceValues(SOURCE, '2026-11-14T09-00-00-000Z-bbbbbbbb'),
       ).rejects.toThrow(
@@ -126,7 +119,6 @@ describe('a source’s kept reads', () => {
   });
 
   it('is the last by id, as the last file name was, not the last written or read', async () => {
-    // Written in an order that is neither the ids' nor the times'.
     await insert('2026-11-12T09-00-00-000Z-cccccccc', '2026-11-20T00:00:00Z');
     await insert('2026-11-14T09-00-00-000Z-aaaaaaaa', '2026-11-01T00:00:00Z');
     await insert('2026-11-13T09-00-00-000Z-bbbbbbbb', '2026-11-30T00:00:00Z');
@@ -147,9 +139,7 @@ describe('a source’s kept reads', () => {
       '2026-11-14T09-00-00-000Z-abc',
     ];
     for (const id of ids) await insert(id);
-    // The last file name, as JavaScript sorts strings.
     expect((await latestSummary(SOURCE))!.readId).toBe([...ids].sort().at(-1));
-    // Serves the query: the index, not a sort of every read, is its plan.
     const plan = await rowsOf<{ 'QUERY PLAN': string }>(
       db(),
       sql`set enable_seqscan = off`,

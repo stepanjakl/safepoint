@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { createStoredRecord, parseStored } from './stored-record';
 
 const schema = z.object({
-  width: z.number().positive().finite().nullable(), // rem; null follows the design default
+  width: z.number().positive().finite().nullable(),
   collapsed: z.boolean(),
 });
 export type SidebarPreferences = z.infer<typeof schema>;

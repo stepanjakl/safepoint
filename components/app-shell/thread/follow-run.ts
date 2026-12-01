@@ -34,11 +34,6 @@ function scrollToBottom(
   }
 }
 
-/*
-  Keeps a live run's newest step and growing content in view for a reader who
-  is at the bottom of the container. A reader elsewhere gets one offer for
-  the latest unseen step when opening the run or when a step needs attention.
-*/
 export function useFollowRun(
   list: RefObject<HTMLOListElement | null>,
   lastId: string | undefined,
@@ -52,9 +47,6 @@ export function useFollowRun(
   const catchingUp = useRef(false);
   const offerPending = useRef(false);
   const updateOffer = useRef<(() => void) | null>(null);
-  // The newest step last followed or passed over. Compared by id, not by
-  // whether this has mounted: an effect run twice for the same step (React's
-  // development check does exactly that) must not read as an arrival.
   const previousId = useRef<string | undefined>(undefined);
   const previousStatus = useRef<StepStatus | undefined>(undefined);
   const previousCount = useRef<number | undefined>(undefined);
@@ -93,8 +85,6 @@ export function useFollowRun(
       );
     };
 
-    // Start pinned so a newly started run auto-follows before the user has
-    // scrolled (including while content is still shorter than the container).
     pinned.current = true;
     catchingUp.current = false;
     offerPending.current = false;
@@ -106,7 +96,6 @@ export function useFollowRun(
     };
     updateOffer.current = checkOffer;
 
-    // A run opened past the first screen can offer its latest unseen step.
     const initialCheck = requestAnimationFrame(() => {
       pinned.current = atBottom();
       offerPending.current = true;
@@ -125,7 +114,6 @@ export function useFollowRun(
       catchingUp.current = false;
     };
 
-    // Keep the bottom in view as sections open, including within idle steps.
     let initialized = false;
     let lastHeight = 0;
     const growth = new ResizeObserver(() => {
@@ -182,7 +170,6 @@ export function useFollowRun(
       return () => clearTimeout(timer);
     }
 
-    // The end note sits outside the observed list and can appear on its own.
     if (hasEnd && pinned.current && list.current) {
       scrollToBottom(scrollerOf(list.current));
     }

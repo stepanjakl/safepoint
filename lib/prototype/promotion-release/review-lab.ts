@@ -113,7 +113,6 @@ export function applyConfirmedFacts(
       records: scenario.supplierTerms.records.map((record) => {
         if (record.sku !== sku) return record;
         const updated = { ...record, ...facts };
-        // Confirmation of status does not confirm an amount from another source.
         if (
           record.fundingStatus !== 'confirmed' &&
           facts.fundingStatus === 'confirmed' &&
@@ -528,7 +527,6 @@ export function simulateLocalApproval({
   expectedEffects?: ReturnType<typeof previewLocalEffects>;
   target?: SimulationTarget;
 }) {
-  // Recheck the proposal instead of trusting an earlier UI result.
   const current = evaluateLabLine({
     scenario,
     proposal,

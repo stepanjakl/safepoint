@@ -25,15 +25,6 @@ import type {
   ProfileState,
 } from '@/lib/engine/types';
 
-/*
-  What the data's columns hold, for a person to confirm before the rules are
-  drafted: each column's words, its type, and, where the data has blanks in
-  it, what a blank cell means for every rule that reads it. Columns still
-  waiting for that answer come first. Words for the columns come from the
-  profile, so nothing here names a process.
-*/
-
-// The types a person may give a column the app inferred.
 const CHOOSABLE = ['whole_number', 'decimal', 'yes_no', 'text'] as const;
 type Choosable = (typeof CHOOSABLE)[number];
 
@@ -57,7 +48,6 @@ const BLANK_CHOICES = [
   { value: 'fail', label: 'The rule fails' },
 ] as const;
 
-// A column a person still has to answer for.
 const unanswered = (column: ProfileColumn) =>
   column.blanksSeen && column.blank === null;
 
@@ -82,19 +72,15 @@ export function DataProfilePanel({
   onChange,
 }: {
   state: ProfileState | null;
-  // The face it is drawn on, as the step's other asks are.
   className?: string;
   busy: boolean;
-  // Whether the run has read the data the columns are worked out from.
   canRead: boolean;
-  // Rules are kept, so the panel is a look back rather than the first step.
   drafted: boolean;
   headingRef?: Ref<HTMLHeadingElement>;
   onChange: (change: ProfileChange) => void;
 }) {
   const headingId = useId();
   const confirmed = state?.state === 'confirmed';
-  // What changed, said aloud: confirming, or an edit that undoes it.
   const [said, setSaid] = useState('');
   const [seen, setSeen] = useState(state?.state ?? null);
   if ((state?.state ?? null) !== seen) {
@@ -213,8 +199,6 @@ function Columns({
   const rest = profile.columns.filter((c) => !unanswered(c));
   const restId = useId();
   const [showRest, setShowRest] = useState(false);
-  // An answered column leaves the list it was answered in: focus moves on to
-  // the next question, or to Confirm when none is left.
   const panel = useRef<HTMLDivElement>(null);
   const answering = useRef(false);
   useEffect(() => {
@@ -304,8 +288,6 @@ function Columns({
   );
 }
 
-// Never disabled while a change is out: a control that goes disabled under
-// focus drops it. The panel ignores a change made while one is out.
 function WordsField({
   column,
   id,
@@ -395,7 +377,6 @@ function TypeSelect({
   );
 }
 
-// A column that needs an answer, as a card of its own.
 function ColumnRow({
   column,
   onChange,
@@ -452,14 +433,11 @@ function ColumnRow({
   );
 }
 
-// A column read through a lookup is `<lookup>.<column>`; the rest are the
-// record's own, and come first.
 const lookupOf = (column: ProfileColumn) => {
   const dot = column.column.indexOf('.');
   return dot > 0 ? column.column.slice(0, dot) : null;
 };
 
-// The columns in the profile's order, a run of one lookup's under its name.
 function groupsOf(columns: ProfileColumn[]) {
   const groups: { lookup: string | null; columns: ProfileColumn[] }[] = [];
   for (const column of columns) {
@@ -473,11 +451,6 @@ function groupsOf(columns: ProfileColumn[]) {
 
 const COLUMN_SPAN = 3;
 
-// The answered columns, a row each. Every control is named by its column,
-// since the words beside it are a column heading and not a label. At the
-// width the thread is shown at, a fourth column for the meaning of a blank
-// would squeeze the words to half: it sits under the words of the columns
-// that have one.
 function ColumnTable({
   name,
   columns,
@@ -555,7 +528,6 @@ function TableRow({
   onChange,
 }: {
   column: ProfileColumn;
-  // The column's name as its tab calls it, without the lookup's.
   shown: string;
   ruled: boolean;
   onChange: (change: ProfileChange) => void;

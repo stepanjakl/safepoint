@@ -10,7 +10,6 @@ import {
 } from '@/components/app-shell/runs/run-readiness';
 import { ProcessSheetActions } from '@/components/app-shell/process/process-sheet';
 import { useWorkingFavicon } from '@/components/app-shell/runs/working-favicon';
-// Deep import: Blode's barrel is the whole icon library.
 import Bug from 'blode-icons-react/icons/bug';
 
 import { DecisionButton } from '@/components/engine/decision-button';
@@ -65,7 +64,6 @@ import {
   type DraftProgress,
 } from '@/lib/engine/types';
 
-// How far the rules have got, for the step's mark.
 export type RulesProgress = {
   approved: number;
   written: number;
@@ -89,13 +87,6 @@ const progressOf = (
   error: drafting?.error ?? null,
 });
 
-/*
-  The rules of the instructions this run answers to, and the values they need:
-  found by the model, then each given a formula and examples on real records.
-  The person confirms the intent and accepts or denies each item as its
-  examples show it; every run under the same instructions uses what is
-  accepted.
-*/
 export function RulesStep({
   subject,
   text,
@@ -110,13 +101,11 @@ export function RulesStep({
   debug = false,
   mock = false,
 }: {
-  // What the process's rules are about: its records and what is proposed.
   subject: DefinitionSubject;
   text: string;
   version: string;
   readId: string | null;
   runId?: string;
-  // The run keeps a rulebook of its own: every rules call names it.
   ownRulebook?: boolean;
   rulebook?: string | null;
   modelPlan?: ModelPlan | null;
@@ -139,10 +128,6 @@ export function RulesStep({
   useEffect(() => {
     report.current = onProgress;
   });
-  // What is already found and accepted for these instructions, on arrival:
-  // a new run under them starts as far as they have got. Asked again every
-  // DRAFT_POLL_MS while a draft runs, even after a failed poll: a failed
-  // request says nothing about the job.
   const rulesQuery = trpc.rules.get.queryOptions(
     { text, readId, runId: rulebookRun },
     {
@@ -150,13 +135,10 @@ export function RulesStep({
       staleTime: mock ? Infinity : JUST_ASKED_MS,
       refetchInterval: ({ state: { data } }) =>
         !mock && data?.drafting?.running ? DRAFT_POLL_MS : false,
-      // A draft takes minutes and is left in a background tab: the tab's
-      // working mark and the finished rules must not wait for a return.
       refetchIntervalInBackground: true,
     },
   );
   const asked = useQuery(rulesQuery);
-  // Each answer lands in the query, a decision's reply as a poll's does.
   const keep = (answer: RulesReply) =>
     queryClient.setQueryData(rulesQuery.queryKey, answer);
   const [failure, setFailure] = useState<string | null>(null);
@@ -179,14 +161,11 @@ export function RulesStep({
   const setAppliesTo = useMutation(trpc.rules.appliesTo.mutationOptions(kept));
   const decide = useMutation(trpc.rules.decide.mutationOptions(kept));
   const advise = useMutation(trpc.rules.advise.mutationOptions());
-  // Every answer, the panel's entry for these instructions included.
   const body = asked.data ?? null;
   useEffect(() => {
-    // A run's own rules are that run's: no other entry shares them.
     if (body && !mock && !rulebookRun)
       queryClient.setQueriesData(trpc.rules.get.queryFilter({ text }), body);
   }, [body, mock, queryClient, trpc, text, rulebookRun]);
-  // Each answer reaches the step's mark once, where it holds rules or a draft.
   useEffect(() => {
     if (body)
       report.current(
@@ -196,11 +175,7 @@ export function RulesStep({
         ),
       );
   }, [body]);
-  // Ready on what it holds: a cached answer shows at once while a fresh one
-  // is asked for behind it.
   useStepReady(settledOnce(asked), onReadyChange);
-  // The last rules seen stay while an action runs, so the list, and focus in
-  // it, are kept.
   const [last, setLast] = useState<{
     set: DefinitionSet;
     names: Record<string, string>;
@@ -216,7 +191,6 @@ export function RulesStep({
       sentences: current.sentences,
     });
   const shown = current ?? last;
-  // A draft runs on the server; its progress is the latest answer's.
   const latestDrafting = body?.drafting ?? null;
   const list = useRef<HTMLOListElement>(null);
   const leavingState = useMemo(
@@ -252,19 +226,15 @@ export function RulesStep({
   );
   useEasedCards(list, easedChange, { enabled: true, hold: true });
   useDraftBeatClock(list);
-  // The data profile as last reported; null until the server has said.
   const profile = body?.profile ?? null;
   const dataConfirmed = profile?.state === 'confirmed';
   const [profileOpen, setProfileOpen] = useState(false);
   const profileId = useId();
   const profileHeading = useRef<HTMLHeadingElement>(null);
-  // From a card Accept refused for an unanswered blank, to the question.
   const showProfile = () => {
     setProfileOpen(true);
     requestAnimationFrame(() => profileHeading.current?.focus());
   };
-  // Not a refresh behind rules already shown: a run opened again shows them
-  // at once, and its controls must not grey out and back while it asks.
   const busy =
     (asked.isFetching && !asked.isRefetching) ||
     [
@@ -281,23 +251,18 @@ export function RulesStep({
     draftRunning;
   const writing = rewrite.isPending || draft.isPending;
   const [debugging, setDebugging] = useState<Debugging | null>(null);
-  // What the server said of the last thing asked of it, where it refused.
   const said = failure ?? (asked.isError ? saidBy(asked.error) : null);
-  // The server has answered, whatever it answered.
   const answered =
     asked.isSuccess ||
     (asked.isError && said !== null) ||
     (mock && body !== null);
   const progress = set ? progressOf(set, drafting) : null;
-  // Every definition accepted and the intent confirmed: nothing waits here.
   const complete =
     set !== null &&
     progress !== null &&
     progress.total > 0 &&
     progress.approved === progress.total &&
     set.intentConfirmedAt !== null;
-  // In automatic mode, drafts once as soon as the read and confirmed profile
-  // are ready and no rules or draft exist yet.
   const autoDrafted = useRef(false);
   useEffect(() => {
     if (
@@ -589,8 +554,6 @@ export function RulesStep({
           }
         >
           {profile ? (
-            // One panel throughout, so what it says aloud and where focus is
-            // survive its changes; folded away once the rules are drafted on it.
             <div className="grid gap-3">
               {debug && set && dataConfirmed ? (
                 <div className="flex flex-wrap items-center gap-3">
@@ -625,9 +588,7 @@ export function RulesStep({
                   headingRef={profileHeading}
                   className={ASKS}
                   onChange={(change: ProfileChange) => {
-                    // A person at work in it keeps it open.
                     setProfileOpen(true);
-                    // Only proposing one reads the data: the others take no read.
                     if (change.action === 'profile') {
                       if (readId)
                         proposeProfile.mutate({
@@ -680,7 +641,6 @@ export function RulesStep({
       ) : null}
 
       {debug ? (
-        /* Scaffolding for trying the step, as the read's setup is. */
         <section
           aria-label="Draft setup"
           className="trial-setup rounded-shell grid gap-3 p-4"
@@ -722,8 +682,6 @@ export function RulesStep({
           ) : profile && !dataConfirmed ? (
             <p className="text-dense text-muted">{CONFIRM_FIRST}</p>
           ) : null}
-          {/* Always in the page, so its changes are read out; taking no room
-              while it has nothing to say. */}
           <p
             role="status"
             className={
@@ -809,8 +767,6 @@ export function RulesStep({
   );
 }
 
-// What the model read as only context, which is where a rule it missed would
-// be: code can tell a sentence was accounted for, not that it was read rightly.
 function SetAside({ set }: { set: DefinitionSet }) {
   const context = set.accounting?.filter((a) => a.kind === 'context') ?? [];
   if (!context.length) return null;

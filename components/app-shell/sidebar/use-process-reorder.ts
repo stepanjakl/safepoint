@@ -10,16 +10,8 @@ import {
 
 import { moveProcess } from '@/lib/shell/navigation';
 
-/*
-  The pitch of the list: a row plus the gap to the next one. The single
-  definition -- it drives both the translate maths here and, published to CSS as
-  --row-pitch on the list, the height of `.process-menu-row` and of the drop
-  slot, so the two cannot drift apart.
-*/
 export const ROW_HEIGHT = 42;
 
-// How close to the edge of the scrolling list a drag has to get before the list
-// starts following it, and how fast it then travels per frame.
 const AUTOSCROLL_EDGE = 32;
 const AUTOSCROLL_STEP = 12;
 
@@ -32,11 +24,6 @@ export type Drag = {
   offset: number;
 };
 
-/**
- * Reordering the process list by pointer and by keyboard. The draft order is
- * the menu's -- it also decides what the list shows -- so it is passed in;
- * everything that exists only while a row is moving lives here.
- */
 export function useProcessReorder({
   order,
   customising,
@@ -52,7 +39,6 @@ export function useProcessReorder({
   const dragRef = useRef<Drag | null>(null);
   const handles = useRef(new Map<string, HTMLButtonElement>());
   const focusHandle = useRef<string | null>(null);
-  // The scrolling list, and the two values a drag has to keep reading off it.
   const scrollRef = useRef<HTMLDivElement>(null);
   const pointerY = useRef(0);
   const autoScroll = useRef<number | null>(null);
@@ -76,22 +62,11 @@ export function useProcessReorder({
     setDraft(moveProcess(order, id, index));
   }
 
-  /** A keyboard move: the handle keeps focus wherever its row lands. */
   function moveFromKeyboard(id: string, index: number) {
     focusHandle.current = id;
     move(id, index);
   }
 
-  /*
-    Recomputes the drag from wherever the pointer currently is. Called both from
-    the pointer handler and from the auto-scroll frame, because scrolling the
-    list moves the rows under a pointer that has not itself moved.
-
-    The travel is measured against the list's scroll position as well as the
-    pointer, so a drag that scrolls the list still lands on the row the pointer
-    is actually over. It reads `original.length` rather than `order` so the
-    auto-scroll closure cannot go stale between frames.
-  */
   function applyDrag() {
     const active = dragRef.current;
     if (!active) return;
@@ -117,12 +92,6 @@ export function useProcessReorder({
     );
   }
 
-  /*
-    A drag has to be able to reach rows that are off screen. While the pointer
-    is held within AUTOSCROLL_EDGE of either end of the list, the list follows
-    it a step at a time -- and only while it actually moves, so the loop stops
-    doing work once it hits either end.
-  */
   function autoScrollFrame() {
     const box = scrollRef.current;
     const active = dragRef.current;
@@ -150,7 +119,6 @@ export function useProcessReorder({
     autoScroll.current = null;
   }
 
-  // A drag can outlive the component if the menu unmounts mid-gesture.
   useEffect(() => stopAutoScroll, []);
 
   function finishDrag(cancel: boolean) {
@@ -170,7 +138,6 @@ export function useProcessReorder({
     setDrag(null);
   }
 
-  /** Ends any drag in progress, putting the row back where it started. */
   function cancelDrag() {
     if (dragRef.current) finishDrag(true);
   }
@@ -199,7 +166,6 @@ export function useProcessReorder({
     applyDrag();
   }
 
-  /** Escape while a drag is live cancels it; says whether it did. */
   function escapeDrag() {
     if (!dragRef.current) return false;
     finishDrag(true);

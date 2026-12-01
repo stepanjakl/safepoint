@@ -44,30 +44,11 @@ import { needsPerson } from './verdict';
 const POLL_MS = 2000;
 const NO_DECISIONS: Record<string, Decision> = {};
 
-// A decision as the server is asked to keep it.
 const askedOf = (key: string, decision: Decision) =>
   decision.kind === 'change'
     ? { key, kind: 'change' as const, values: decision.values ?? {} }
     : { key, kind: decision.kind };
 
-/*
-  Propose: for every record, the values the model would set, why, and how the
-  accepted checks find them -- and the person's decision on each, in the same
-  table. The verdicts are code's. A record passes on approval; one a blocking
-  check stops can only be changed to values that pass, or rejected.
-
-  With evaluation `model` there is no rulebook and nothing to set up: the
-  model proposes as soon as the step opens, and a record it is unsure of asks
-  for a person, since no check can.
-
-  The decisions are the server's (`decisions.*`), kept per record on the run.
-  A decision shows at once, so a person deciding record after record is never
-  made to wait, and is taken back if the server refuses it: its refusal is said
-  where this step speaks, and the record is as the server holds it. Requests
-  go one after another, so the server's answers arrive in the order they were
-  asked, and what the step reports as decided (which gates the write) is only
-  ever what the server holds.
-*/
 export function ProposeStep({
   subject,
   text,
@@ -85,24 +66,18 @@ export function ProposeStep({
   debug = false,
   mock = false,
 }: {
-  // The process's subject: what each record's proposal sets.
   subject: DefinitionSubject;
   text: string;
   readId: string;
-  // The rulebook this run calculated on; with no rulebook, none.
   rulebook?: string;
   evaluation?: Evaluation;
-  // The run these decisions are kept on, by the id the server gave it.
   run: { process: RunProcessId; runId: string };
-  // The run keeps a rulebook of its own, so its rules are found by the run.
   ownRulebook?: boolean;
-  // Whether a person has confirmed the decisions, and how they do.
   confirmed?: boolean;
   onConfirm?: () => void;
   modelPlan?: ModelPlan | null;
   onProgress: (progress: ProposeProgress) => void;
   onReadyChange?: (ready: boolean) => void;
-  // Back to Calculate, on the current rules, when these no longer fit.
   onMoveRules?: () => void;
   debug?: boolean;
   mock?: boolean;
@@ -128,10 +103,6 @@ export function ProposeStep({
     ? modelsFor({ plan: modelPlan }, [GEMINI_FIND])[0]
     : model;
   const decidedOn = { process: kept.process, runId: kept.runId };
-  // Asked once per read and rulebook, and again every POLL_MS while the job
-  // runs, even after a failed poll: a failed request says nothing about it.
-  // Asked afresh each time the step opens, since the job may have moved on;
-  // the last answer is kept and shown meanwhile.
   const proposalQuery = trpc.propose.get.queryOptions(run, {
     enabled: !mock,
     staleTime: mock ? Infinity : JUST_ASKED_MS,
@@ -139,11 +110,9 @@ export function ProposeStep({
       !mock && data?.kind === 'proposal' && data.progress?.running
         ? POLL_MS
         : false,
-    // As a draft is: left in a background tab, it still has to finish there.
     refetchIntervalInBackground: true,
   });
   const asked = useQuery(proposalQuery);
-  // Starting a job answers as a poll does, into the same query.
   const start = useMutation(
     trpc.propose.start.mutationOptions({
       onSuccess: (answer) =>
@@ -160,9 +129,6 @@ export function ProposeStep({
   const shown = current ?? last;
   const proposal = asReviewed(shown?.proposal ?? null, evaluation);
   const running = shown?.progress?.running ?? false;
-  // A check answers into the rows, but when it is refused or stale it speaks
-  // here, as the latest answer of any kind did: until another answer lands
-  // (`since` is the proposal answer it was made beside).
   const [checking, setChecking] = useState(0);
   const [spoken, setSpoken] = useState<{
     since: number;
@@ -184,22 +150,16 @@ export function ProposeStep({
     );
   const notice = spoken?.since === asked.dataUpdatedAt ? spoken : null;
   const stale = notice?.stale ?? (answer?.kind === 'stale' ? answer : null);
-  // Nothing is proposed on values a check has not yet answered for.
-  // Not a refresh behind a proposal already shown (see rules-step's `busy`).
   const busy =
     start.isPending ||
     (asked.isFetching && !asked.isRefetching) ||
     checking > 0;
 
-  // What the server holds of the decisions, asked afresh each time the step
-  // opens. A decision answers into it, as a proposal answers into its own.
   const decidedQuery = trpc.decisions.current.queryOptions(decidedOn, {
     enabled: !mock,
     staleTime: mock ? Infinity : JUST_ASKED_MS,
   });
   const decidedAsked = useQuery(decidedQuery);
-  // An answer just given shows from the moment it lands, ahead of the query's
-  // own notice of it, so a row is never drawn undecided in between.
   const [landed, setLanded] = useState<{
     at: number;
     answer: DecisionsReply;
@@ -208,12 +168,9 @@ export function ProposeStep({
     landed && landed.at > decidedAsked.dataUpdatedAt
       ? landed.answer
       : (decidedAsked.data ?? null);
-  // Decisions belong to the proposal they were made on.
   const heldOn = (at: string | undefined | null) =>
     at && held?.proposal?.at === at ? held.decisions : NO_DECISIONS;
   const heldNow = heldOn(proposal?.at);
-  // A proposal the decisions are not on yet (a new one was made): asked again,
-  // once for each, which is what says there are none on it.
   const refreshed = useRef(new Set<string>());
   useEffect(() => {
     const at = proposal?.at;
@@ -224,9 +181,6 @@ export function ProposeStep({
     void queryClient.invalidateQueries({ queryKey: decidedQuery.queryKey });
   }, [proposal?.at, decidedAsked, decidedQuery.queryKey, queryClient]);
 
-  // Decisions made and not yet answered, over what the server holds: a
-  // decision, or null for one taken back. Each is its request's, so a later
-  // press on the same record is not undone by an earlier answer.
   const [pending, setPending] = useState<
     Record<string, { decision: Decision | null; request: number }>
   >({});
@@ -238,7 +192,6 @@ export function ProposeStep({
       else delete next[key];
     return next;
   }, [heldNow, pending]);
-  // One after another: each answer says what the server holds after it.
   const scope = { scope: { id: `decisions:${kept.runId}` } };
   const record = useMutation(trpc.decisions.record.mutationOptions(scope));
   const recordMany = useMutation(
@@ -273,8 +226,6 @@ export function ProposeStep({
       decisions: next,
     };
   };
-  // Each answer is reported, held to the decisions the server holds: never a
-  // decision still being asked, so "all decided" is what is kept.
   const proposalFailed =
     !proposal &&
     !running &&
@@ -295,7 +246,6 @@ export function ProposeStep({
   }, [answer, held, proposalFailed]);
   useStepReady(settledOnce(asked) && settledOnce(decidedAsked), onReadyChange);
 
-  // Automatic: proposes once, when nothing is kept, running or failed.
   const proposed = useRef(false);
   useEffect(() => {
     if (
@@ -313,9 +263,6 @@ export function ProposeStep({
   }, [autoStart, mock, answer]);
 
   const [announced, setAnnounced] = useState('');
-  // Several at once where a person decides several (approve all ready). They
-  // show at once; the server's answer lands in the query, or the refusal is
-  // said and they are taken back.
   const decide = (changes: Record<string, Decision | null>, words: string) => {
     if (!proposal) return;
     if (mock) {
@@ -376,7 +323,6 @@ export function ProposeStep({
               ? failed.reason.message
               : 'The request failed.',
         };
-      // Whatever was not kept goes back to how the server holds it.
       setPending((now) =>
         Object.fromEntries(
           Object.entries(now).filter(([, one]) => one.request !== mine),
@@ -509,7 +455,6 @@ export function ProposeStep({
         </Reveal>
       )}
       {debug ? (
-        /* Scaffolding for trying the step, as the other steps' setups are. */
         <section
           aria-label="Propose setup"
           className="trial-setup rounded-shell grid gap-3 p-4"
@@ -598,8 +543,6 @@ export function ProposeStep({
   );
 }
 
-// With no rulebook, a record the model is unsure of is one a person decides:
-// no check can say so instead (the server judges a decision by the same rule).
 function asReviewed(
   proposal: Proposal | null,
   evaluation: Evaluation,

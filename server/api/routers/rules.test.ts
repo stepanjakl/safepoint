@@ -28,10 +28,6 @@ import { modelAttempts } from '@/server/db/schema';
 
 import { caller, failure } from '../run.fixture';
 
-// The rules, called in process on a scratch directory. The read is the
-// captured one; the jobs that ask a model, and the advice, are stand-ins, so
-// nothing reaches the network and no quota is spent.
-
 const { startDraft, startRewrite, model } = vi.hoisted(() => ({
   startDraft: vi.fn(),
   startRewrite: vi.fn(),
@@ -81,7 +77,6 @@ const version = (keys: string[]): WrittenVersion => ({
   examples: [],
   model: 'test',
 });
-// A rule whose two writes disagree, which a person chooses between.
 const split = definition('expected', {
   formula: 'record.weekend_1',
   agreement: {
@@ -138,7 +133,6 @@ describe('rules router', () => {
     });
 
     it('gives the draft’s progress with the rules, whatever the read', async () => {
-      // Rules whose read is gone still arrive, without names or working.
       await keep([twoWeekends], { readId: 'gone' });
       const got = await caller().rules.get({ text: TEXT });
       if (got.kind !== 'rules') throw new Error('Expected rules.');
@@ -394,8 +388,6 @@ describe('rules router', () => {
     });
 
     it('accepts one the model named with a whole sentence', async () => {
-      // Finding sets no length on an id; a model that names a rule by its
-      // sentence must not leave it impossible to accept.
       const id = `${'add_up_the_last_two_weekends_of_sales_'.repeat(3)}x`;
       await keep([{ ...twoWeekends, id }]);
       const got = await caller().rules.decide({
@@ -550,7 +542,6 @@ describe('rules router', () => {
         kind: 'advice',
         advice: { verdict: 'version_1', reason: 'Only the kit sells more.' },
       });
-      // The call, kept before the answer came back.
       expect(await scratchDb().select().from(modelAttempts)).toEqual([
         expect.objectContaining({
           process: owner.id,
@@ -592,7 +583,6 @@ describe('rules router', () => {
       });
       expect(got.kind).toBe('debug');
       expect(got.debug.summary.name).toBe('two weekends');
-      // Without a read of its own, the one the rules were written on.
       expect(
         (
           await caller().rules.debug({

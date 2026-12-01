@@ -14,32 +14,19 @@ import { fingerprintOf } from './fingerprint';
 import type { Definition, DefinitionProcess, DefinitionSet } from './types';
 import { stepsFor } from './working';
 
-/*
-  Calculate: every accepted calculation worked out by code for
-  every record of a read. The engine's values are the record; later steps
-  read them. The model cross-checks them on its own: it works the same values
-  out from the instructions, the data and each value's plain words, never
-  seeing a formula, so a formula that reads the instructions one way and the
-  model another shows as a disagreement for a person to look at. Nothing is
-  settled automatically.
-*/
-
 export type Cell = {
   value: number | null;
   error: string | null;
-  // The app's working, as the examples show it.
   steps: string[];
 };
 
 export type Calculation = {
-  // The accepted rulebook it ran on.
   fingerprint: string;
   accepted: number;
   calculations: Pick<Definition, 'id' | 'name' | 'text'>[];
   rows: { key: string; name: string; values: Record<string, Cell> }[];
 };
 
-// A number as a person writes it: decimal noise settled.
 const settled = (value: unknown): number | null =>
   typeof value === 'bigint'
     ? Number(value)
@@ -67,7 +54,6 @@ export function calculate(
     accepted: set.definitions.filter((d) => d.approvedAt).length,
     calculations: numbers.map(({ id, name, text }) => ({ id, name, text })),
     rows: records.keys.map((key) => {
-      // Each value as a later calculation reads it, in order.
       const values: Row = {};
       const cells: Record<string, Cell> = {};
       for (const definition of numbers) {
@@ -99,12 +85,6 @@ export function calculate(
   };
 }
 
-/*
-  The model's answer, built from what is asked: one entry per record, its key
-  one of the records' keys, and every value under its own id. A key and a
-  value's id cannot be swapped or left out; only a record answered twice or
-  not at all is left to check.
-*/
 type CrossAnswer = {
   records: {
     key: string;
@@ -144,8 +124,6 @@ const answerSchema = (
       .describe(`One entry per ${subject.record.singular}`),
   }) as unknown as z.ZodType<CrossAnswer>;
 
-// How the declared tabs fit together, in words: which hold a record's
-// columns, joined by its key, and which are looked up through a column.
 export const layoutOf = ({ record, data }: DefinitionSubject) =>
   [
     `Each ${record.singular} is one row in each of ${data.records.tabs.join(', ')}, matched by the ${data.records.key} column.`,
@@ -171,12 +149,9 @@ export type CrossCheck = {
   total: number;
 };
 
-// Equal to two decimal places: the model writes 80.3 where code has 80.3000…
 const agree = (a: number, b: number) =>
   Math.round(a * 100) === Math.round(b * 100);
 
-// The read with only these records' rows in its record tabs; a lookup tab
-// stays whole, as any record may reach any row of it.
 export function onlyRecords(
   read: KeptRead,
   subject: DefinitionSubject,
@@ -200,7 +175,6 @@ export function onlyRecords(
   };
 }
 
-// One call's answer, held to exactly the records it was asked about.
 export async function crossCheckBatch(
   owner: DefinitionProcess,
   calculation: Calculation,
@@ -259,7 +233,6 @@ export async function crossCheckBatch(
     );
   return { cells, model };
 
-  // Every record asked for exactly once; the schema holds each one's values.
   function heldTo(output: {
     records: {
       key: string;

@@ -5,10 +5,6 @@ import { brunchOrdersProcess } from '@/lib/processes/brunch-orders/process';
 import { mockInstructions } from '../support/kept-instructions';
 import { mockProcedure } from '../support/trpc';
 
-/* The sheet's Instructions, Inputs and Outputs tabs, and the detail drawer
-   their rows open. Focus is asserted at every close: the drawer hands it
-   back to whatever opened it, and a swap keeps the original opener. */
-
 async function openTab(page: Page, tab: 'Inputs' | 'Instructions' | 'Outputs') {
   await page.goto('/processes/brunch-orders');
   await expect(
@@ -33,17 +29,14 @@ test('instructions open their latest version beside the list of versions', async
   await openTab(page, 'Instructions');
   const versions = page.getByRole('list', { name: /^Instructions/ });
   const current = versions.getByRole('button', { name: /^v3 · Live/ });
-  // The latest opens with the tab, and leaves focus where it was.
   await expect(drawerTitle(page, 'Version v3')).toBeAttached();
   await expect(current).toHaveAttribute('aria-expanded', 'true');
   const start = page.getByRole('button', { name: 'New version', exact: true });
   await expect(start.locator('svg').first()).toHaveCSS('opacity', '1');
   const diff = drawer(page).getByRole('list', { name: 'Changes from v2' });
   await expect(diff).toHaveCount(0);
-  // Each version says how many runs ran under it.
   await expect(current).toContainText('run');
 
-  // The same panel turns to what changed, and back.
   const changes = drawer(page).getByRole('radio', { name: 'Changes from v2' });
   await changes.click();
   await expect(changes).toBeChecked();
@@ -52,7 +45,6 @@ test('instructions open their latest version beside the list of versions', async
   await drawer(page).getByRole('radio', { name: 'Text of v3' }).click();
   await expect(diff).toHaveCount(0);
 
-  // The row that has it open closes it.
   await current.click();
   await expect(drawer(page)).toHaveCount(0);
   await expect(current).toBeFocused();
@@ -62,7 +54,6 @@ test('instructions open their latest version beside the list of versions', async
   await page.keyboard.press('Escape');
   await expect(drawer(page)).toHaveCount(0);
 
-  // An earlier version is restored as a draft, which then leads the list.
   await versions.getByRole('button', { name: /^v2/ }).click();
   await expect(drawerTitle(page, 'Version v2')).toBeAttached();
   await drawer(page).getByRole('button', { name: 'Draft from v2' }).click();
@@ -101,7 +92,6 @@ test('versions this browser published before the server did are said, and can be
               note: null,
             },
           ],
-          // An unpublished draft is read once into the new key.
           draft: 'A draft nobody published.',
         },
       }),
@@ -112,7 +102,6 @@ test('versions this browser published before the server did are said, and can be
     hasText: 'Versions published in this browser were kept only here.',
   });
   await expect(note).toContainText('Publish one again to keep it.');
-  // The unpublished draft was not lost: it leads the list.
   await expect(
     page.getByRole('list', { name: /^Instructions/ }).getByRole('button', {
       name: /^v4 · Draft/,
@@ -124,7 +113,6 @@ test('versions this browser published before the server did are said, and can be
   ).toHaveValue('Written in this browser.\n\nKept only here.');
   await note.getByRole('button', { name: 'Dismiss' }).click();
   await expect(note).toHaveCount(0);
-  // The draft is the browser's own, under the new key.
   expect(
     await page.evaluate(() =>
       localStorage.getItem('safepoint.instructions.v3'),
@@ -197,8 +185,6 @@ test('the instruction pill stays in place as its version and status change', asy
       ).toBeFocused();
       await expect
         .poll(() => fades.jsonValue())
-        // The live version's tabs leave for the draft's two controls; its
-        // New version is on the list's band, which does not change.
         .toEqual({
           entering: 2,
           leaving: 1,
@@ -217,7 +203,6 @@ test('publishing text that is already a version says which, and opens it', async
   const versions = page.getByRole('list', { name: /^Instructions/ });
   await versions.getByRole('button', { name: /^v2/ }).click();
   await drawer(page).getByRole('button', { name: 'Draft from v2' }).click();
-  // v2's own text: reviewing it from v3 is a change, publishing it is not.
   await drawer(page).getByRole('button', { name: 'Review changes' }).click();
   await drawer(page).getByRole('button', { name: 'Publish v4' }).click();
   await page
@@ -229,7 +214,6 @@ test('publishing text that is already a version says which, and opens it', async
   ).toBeVisible();
   await drawer(page).getByRole('button', { name: 'Open v2' }).click();
   await expect(drawerTitle(page, 'Version v2')).toBeAttached();
-  // Nothing new was kept: v3 is still the live one.
   await expect(
     versions.getByRole('button', { name: /^v3 · Live/ }),
   ).toBeVisible();
@@ -238,8 +222,6 @@ test('publishing text that is already a version says which, and opens it', async
 test('review numbers follow the draft while removed paragraphs keep their original numbers', async ({
   page,
 }) => {
-  // v4 is already published (served as the server would list it); the draft
-  // is the browser's own.
   await mockInstructions(page, brunchOrdersProcess, [
     {
       text: 'Keep the first paragraph.\n\nDelete this obsolete paragraph.\n\nKeep this middle anchor.\n\nKeep the final paragraph.',
@@ -258,7 +240,6 @@ test('review numbers follow the draft while removed paragraphs keep their origin
     );
   });
   await openTab(page, 'Instructions');
-  // The tab's action is on the list's band, as Start run is on the runs'.
   await page.getByRole('button', { name: 'Continue v5', exact: true }).click();
   await drawer(page).getByRole('button', { name: 'Review changes' }).click();
   const diff = drawer(page).getByRole('list', { name: 'Changes from v4' });
@@ -311,9 +292,6 @@ test('tab handoff fades the whole section once and shows its detail with it', as
   const instructions = page
     .getByRole('button', { name: /^Instructions/ })
     .first();
-  // The outgoing section first; the incoming one is rendered after it, hidden.
-  // Its fade is a tab's, a tenth of a second, so what it does is recorded as
-  // it happens rather than caught afterwards.
   const leaving = page.locator('.process-sheet-swap').first();
   const seen = await leaving.evaluateHandle((element) => {
     const record = { inert: false, moved: false };
@@ -333,8 +311,6 @@ test('tab handoff fades the whole section once and shows its detail with it', as
 
   const entering = page.locator('.process-sheet-swap[data-swap-entering]');
   await expect(entering).toBeAttached();
-  // The layer's fade is the section's only one: none of its parts fade or
-  // rise inside it.
   await expect(
     entering.locator('.process-panel-list > :not(h2)').first(),
   ).toHaveCSS('animation-name', 'none');
@@ -342,8 +318,6 @@ test('tab handoff fades the whole section once and shows its detail with it', as
   await expect(entering).not.toHaveAttribute('inert');
 });
 
-// Sample painted frames rather than waiting for a final screenshot: an entrance
-// can end correctly while still having played underneath the screen fade.
 async function observeSectionEntrance(
   trigger: import('@playwright/test').Locator,
 ) {
@@ -403,7 +377,6 @@ test('rows rise in when the screen loads, and a tab shows its rows at once', asy
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  // Counts every section that starts forming, from the first parsed node.
   await page.addInitScript(() => {
     const seen = { forming: 0 };
     Object.assign(window, { __forming: seen });
@@ -542,7 +515,6 @@ test('rows wait for a process navigation fade', async ({ page }) => {
           ]
         : [],
   }));
-  // Visit the target once so its runs query is cached before navigating back.
   await page.goto('/processes/brunch-orders-direct');
   await expect(page.locator('.process-runs-list li').first()).toBeVisible();
   await page.locator('a[href="/processes/brunch-orders"]').first().click();

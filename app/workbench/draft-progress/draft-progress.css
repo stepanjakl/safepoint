@@ -1,17 +1,6 @@
-/* ── Draft progress (workbench) ─────────────────────────────────────────────
-   Workbench-only layout and controls for /workbench/draft-progress. Shared card
-   and segment styles live in components/engine/rules-step.css.
-   ────────────────────────────────────────────────────────────────────────── */
-
-/* Focus and a followed link stop clear of the sticky controls. A margin on what
-   they can cover, not padding on the page: that counts the controls as covered,
-   so focusing one scrolls the whole page. */
 main:has(.draft-controls) :is(a, button, select, input, [tabindex], li[id]):not(.draft-controls *) {
   scroll-margin-top: 9rem;
 }
-
-/* Unlayered, or the card's own display utilities win. Its first child is its
-   head; the body and actions follow it. */
 [data-heads-only] ol[aria-label='Calculations and checks'] > li > :nth-child(n + 2) {
   display: none;
 }

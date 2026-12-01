@@ -26,22 +26,11 @@ import {
   type VersionDifference,
 } from './types';
 
-/*
-  What the app holds a definition to, in one review: the same whether the
-  model is checking a draft or a person is accepting the version kept. Its
-  numbers and names must come from the instructions and the data, its
-  formula must type-check against exactly what it may read, and every example
-  must agree with the formula run on the read.
-*/
-
-// A definition as written: what a draft gives and a kept version holds.
 export type Draft = Pick<Definition, 'constants' | 'groups' | 'shape'> & {
   formula: string;
   examples: Pick<Example, 'key' | 'inputs' | 'expect' | 'why'>[];
 };
 
-// Where a definition stands: its set and read, and the definitions before
-// it, split by whether they work, with what each gives on the first record.
 export type Setting = {
   owner: DefinitionProcess;
   text: string;
@@ -95,9 +84,6 @@ export const givenOf = (
   groups: Object.fromEntries(written.groups.map((g) => [g.id, g.keys])),
 });
 
-// The definitions worked out for one record before `upTo`, from those that
-// have a formula, with the example's inputs; one that fails is left out, and
-// a definition reading it then fails with the cause named.
 export function valuesFor(
   set: DefinitionSet,
   read: KeptRead,
@@ -115,15 +101,11 @@ export function valuesFor(
         definition.formula,
         contextFor(read, key, subject, givenOf(definition, inputs), values),
       );
-    } catch {
-      // Left out, as above.
-    }
+    } catch {}
   }
   return values;
 }
 
-// What an earlier definition gives, as the CEL type a formula is checked
-// against; CEL keeps whole numbers and decimals apart.
 export const celOf = (value: unknown, definition: Definition) =>
   typeof value === 'bigint'
     ? 'int'
@@ -133,7 +115,6 @@ export const celOf = (value: unknown, definition: Definition) =>
         ? 'bool'
         : 'dyn';
 
-// The same, in the words the model is told.
 export const KIND_WORDS: Record<string, string> = {
   int: 'a whole number, an int',
   double: 'a decimal, a double',
@@ -141,7 +122,6 @@ export const KIND_WORDS: Record<string, string> = {
   dyn: 'a number',
 };
 
-// Words compared as a reader would: case, quote marks and spacing aside.
 const words = (value: string) =>
   value
     .toLowerCase()
@@ -150,8 +130,6 @@ const words = (value: string) =>
     .replace(/\s+/g, ' ')
     .replace(/^[\s"'.,;:]+|[\s"'.,;:]+$/g, '');
 
-// The numbers written into a formula, strings aside; 0, 1 and 100 are
-// arithmetic rather than policy, so they may stand in it.
 export function strayNumbers(formula: string): number[] {
   const bare = formula.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '""');
   return [...bare.matchAll(/(?<![\w.])\d+(?:\.\d+)?(?![\w.])/g)]
@@ -159,13 +137,11 @@ export function strayNumbers(formula: string): number[] {
     .filter((n) => n !== 0 && n !== 1 && n !== 100);
 }
 
-// The text written into a formula in quotes.
 const literals = (formula: string) =>
   [...formula.matchAll(/"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'/g)].map(
     (m) => m[1] ?? m[2]!,
   );
 
-// The ids a formula reads under one name, such as values.<id>.
 export const readsUnder = (formula: string, name: string) => [
   ...new Set(
     [...formula.matchAll(new RegExp(`\\b${name}\\.([a-z0-9_]+)`, 'gi'))].map(
@@ -176,15 +152,6 @@ export const readsUnder = (formula: string, name: string) => [
 
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 
-/*
-  Whether a quote states a value: as a number, a percentage (40% for 40,
-  0.4 or 1.4), a time of day (07:00 for 420 minutes), a day (Saturday for
-  6, Monday being 1) or a small number in words, in the instructions'
-  language. Its words being somewhere in the instructions is not enough:
-  they must say the number. An amount marked as one of the currencies the
-  process holds money in also states its minor units (S$3.00 for 300), as a
-  money column holds it.
-*/
 export function states(
   quote: string,
   value: number,
@@ -224,7 +191,6 @@ export function states(
   );
 }
 
-// The marks a currency is written with: its code and its symbols.
 function marksOf({ code }: Currency): string[] {
   const marks = new Set([code]);
   for (const currencyDisplay of ['symbol', 'narrowSymbol'] as const)
@@ -237,18 +203,12 @@ function marksOf({ code }: Currency): string[] {
         .formatToParts(1)
         .find((part) => part.type === 'currency')?.value;
       if (mark) marks.add(mark);
-    } catch {
-      // A code Intl does not know is written with the code alone.
-    }
+    } catch {}
   return [...marks];
 }
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/*
-  The amounts a quote writes in this currency: a number with its mark before
-  it, the mark perhaps led by capitals as in S$, or after it as in 3.00 SGD.
-*/
 function amountsIn(quote: string, currency: Currency): number[] {
   const marks = marksOf(currency).map(escaped).join('|');
   const amount = String.raw`(\d+(?:\.\d+)?)`;
@@ -265,7 +225,6 @@ function amountsIn(quote: string, currency: Currency): number[] {
   );
 }
 
-// The currencies a process holds money in, as declared or profiled.
 const currenciesOf = ({ data }: DefinitionSubject): Currency[] => [
   ...new Map(
     [
@@ -279,21 +238,15 @@ const currenciesOf = ({ data }: DefinitionSubject): Currency[] => [
   ).values(),
 ];
 
-// What a written definition is checked against besides itself.
 export type Against = {
   text: string;
   subject: DefinitionSubject;
   keys: string[];
-  // Each record's name, as the data writes it.
   names: Record<string, string>;
-  // The definitions before it, which it may read.
   earlier: string[];
-  // The keys of the tables a record reaches, which a formula could single out.
   lookupKeys: string[];
 };
 
-// Everything wrong with a written definition before its examples are run,
-// in words the model is told; empty when it may be run.
 export function problemsOf(
   written: Pick<Definition, 'constants' | 'groups'> & {
     formula: string;
@@ -350,7 +303,6 @@ export function problemsOf(
         `No example tries a ${singular} ${inside ? 'outside' : 'in'} group ${g.id}; add one, so the formula is tried both ways.`,
       );
   }
-  // A proposal's nothing is the process's, not policy the formula invents.
   const stray = strayNumbers(formula).filter(
     (n) => !subject.proposal.some((field) => field.none === n),
   );
@@ -393,7 +345,6 @@ export function problemsOf(
 const numberOf = (v: unknown) =>
   typeof v === 'bigint' ? Number(v) : typeof v === 'number' ? v : null;
 
-// The formula on one record, with these values for the proposal's fields.
 function runOn(
   { set, read, definition, owner }: Setting,
   draft: Draft,
@@ -412,8 +363,6 @@ function runOn(
   );
 }
 
-// Each example run on the read, with what the formula gives and whether it
-// agrees.
 function runExamples(setting: Setting, draft: Draft): Example[] {
   const { definition } = setting;
   return draft.examples.map((example) => {
@@ -449,7 +398,6 @@ function runExamples(setting: Setting, draft: Draft): Example[] {
   });
 }
 
-// What a formula may read, typed, for the check before anything runs.
 export const scopeOf = (
   setting: Setting,
   written: Pick<Definition, 'constants' | 'groups'>,
@@ -462,22 +410,13 @@ export const scopeOf = (
 });
 
 export type Review = {
-  // Each problem, in words the model can act on; empty when it passes.
   problems: string[];
-  // When the formula ran: its examples, what it reads, and the problem a
-  // person is shown (null when every example agrees).
   ran: { examples: Example[]; uses: string[]; problem: string | null } | null;
-  // Set when it reads a definition that does not work yet.
   blocked: string | null;
 };
 
 export { readsName };
 
-/*
-  What a formula has to read to be about anything. `false` passes every other
-  check, and every example, when the examples expect false too: a draft wrote
-  just that for a rule, with five constants it never used.
-*/
 export function readingProblems(
   draft: Pick<Definition, 'constants' | 'groups'> & { formula: string },
   subject: DefinitionSubject,
@@ -508,26 +447,13 @@ export function readingProblems(
   return problems;
 }
 
-// The values a field is tried at, to see what a check can do on this read.
 const PROBES = [0, 1, 1_000_000];
 
-// The most values taken from one record's own numbers, nearest first.
 const MOST_OWN_VALUES = 200;
-// A value is a boundary only where whole numbers stay exact.
 const LARGEST_OWN_VALUE = 1_000_000_000;
-// How many whole multiples of a small number are tried, so a step is met.
 const MULTIPLES = [2, 3, 4];
 const SMALL_STEP = 100;
 
-/*
-  The values worth trying for one record besides the fixed ones: every number
-  a formula could read for it (its row, its lookups' rows, the definitions
-  before it, and the constants of the versions), each with one either side,
-  and a few whole multiples of the small ones, so that a rule's edge or step
-  is met wherever this record puts it. Only whole numbers the proposal's
-  fields allow are kept. Those the formulas name come first, then the rest,
-  and the multiples last, so a bound cuts the farthest.
-*/
 function ownValues(setting: Setting, drafts: Draft[], key: string): number[] {
   const { records, owner, set, read, definition } = setting;
   const { subject } = owner;
@@ -580,13 +506,6 @@ function ownValues(setting: Setting, drafts: Draft[], key: string): number[] {
     .slice(0, MOST_OWN_VALUES);
 }
 
-/*
-  Whether a check's examples show it working both ways, as far as this read
-  lets them. A check cannot always fail: where the data already settles a rule
-  for every record, nothing proposed can break it. So the formula is tried on
-  every record first, at the fixed values and at each record's own, and only
-  an outcome it can reach is required.
-*/
 function reachOf(setting: Setting, draft: Draft) {
   const { records, owner } = setting;
   const fields = owner.subject.proposal.map((field) => field.id);
@@ -611,20 +530,13 @@ function reachOf(setting: Setting, draft: Draft) {
         const outcome = runOn(setting, draft, key, inputs);
         if (outcome === true) found.holds ??= { key, inputs };
         if (outcome === false) found.fails ??= { key, inputs };
-      } catch {
-        // A record it cannot be worked out on says nothing either way.
-      }
+      } catch {}
       if (found.holds && found.fails) return found;
     }
   }
   return found;
 }
 
-/*
-  A formula has to give an answer for every record. One that cannot counts as
-  failing wherever it is used, so a formula that forgets a blank cell would block
-  every record with no maximum, whatever is proposed.
-*/
 function everyRecordProblems(setting: Setting, draft: Draft): string[] {
   const { records, owner } = setting;
   const inputs = Object.fromEntries(
@@ -645,9 +557,6 @@ function everyRecordProblems(setting: Setting, draft: Draft): string[] {
     : [];
 }
 
-// The values a field is tried at when comparing two versions: every whole
-// number up to 20, then steps of 5 and a few large ones. Each record adds its
-// own (ownValues), where a rule's edge or step falls.
 const COMPARED_AT = [
   ...Array.from({ length: 21 }, (_, i) => i),
   ...Array.from({ length: 36 }, (_, i) => 25 + i * 5),
@@ -673,14 +582,6 @@ const outcomeOf = (
   }
 };
 
-/*
-  Where two versions of a definition give different answers, on every record at
-  a range of values, and at the numbers of the record itself and either side of
-  them, where a limit or a step would show. How they are worded does not come
-  into it, so two that read differently and behave the same agree. Empty when
-  no difference was found, which is not proof: a value not tried could still
-  tell them apart.
-*/
 export function differencesBetween(
   setting: Setting,
   a: Draft,
@@ -700,9 +601,6 @@ export function differencesBetween(
     : [0];
   const every = (value: number) =>
     Object.fromEntries(owner.subject.proposal.map((f) => [f.id, value]));
-  // Where the versions read two fields, each is also tried on its own, the
-  // others at 0: with all at one value, a rule on one field and the same
-  // rule on another cannot be told apart.
   const tries = (value: number) =>
     fields.length > 1
       ? [every(value), ...fields.map((f) => ({ ...every(0), [f]: value }))]
@@ -727,7 +625,6 @@ export function differencesBetween(
     const difference = firstOn(key);
     if (!difference) continue;
     found.push(difference);
-    // The first on each record says most: stop early once there are enough.
     if (found.length >= MOST_DIFFERENCES) return found;
   }
   return found;
@@ -754,13 +651,6 @@ function bothWaysProblems(setting: Setting, draft: Draft): string[] {
   return problems;
 }
 
-/*
-  A shape held to how finding read the rule: stated for some records, it must
-  say which; stated for every record, it must not limit itself. Two readings of
-  the same words compared by code, with no word of the instructions matched. A
-  check with no label, no shape (a formula, a refusal) or no result of check
-  is held to nothing.
-*/
 export function scopeProblems(setting: Setting, draft: Draft): string[] {
   const { definition, owner } = setting;
   const { appliesTo } = definition;
@@ -823,7 +713,6 @@ export function review(setting: Setting, draft: Draft): Review {
   const examples = runExamples(setting, draft);
   const disagree = examples.filter((e) => !e.agrees);
   const unworkable = everyRecordProblems(setting, draft);
-  // Whether the examples show both ways only means something once they agree.
   const oneWay =
     !disagree.length && definition.result === 'check'
       ? bothWaysProblems(setting, draft)
@@ -835,8 +724,6 @@ export function review(setting: Setting, draft: Draft): Review {
       ...unworkable,
       ...oneWay,
     ],
-    // The scope first: it is what a person can correct, and the examples
-    // were written for the other reading.
     ran: {
       examples,
       uses: reads,
@@ -850,8 +737,6 @@ export function review(setting: Setting, draft: Draft): Review {
   };
 }
 
-// With the values the formula read for that example, since those are what a
-// model working it out by hand gets wrong.
 function disagreement(e: Example, setting: Setting, draft: Draft) {
   const { owner, set, read, definition } = setting;
   const { subject } = owner;
@@ -865,17 +750,10 @@ function disagreement(e: Example, setting: Setting, draft: Draft) {
 export type ReviewPart = {
   id: string;
   label: string;
-  // Each problem found; empty when it passes.
   problems: string[];
-  // What was found besides, or why it was not looked at.
   note: string | null;
 };
 
-/*
-  Everything `review` holds a definition to, one part at a time, and without
-  stopping at the first part to fail, so a person can see all of it. Built from
-  the same parts as review, so the two cannot come to say different things.
-*/
 export function reviewBreakdown(setting: Setting, draft: Draft): ReviewPart[] {
   const { definition, broken } = setting;
   const { words, typed, reading, scope } = reviewParts(setting, draft);
@@ -912,7 +790,6 @@ export function reviewBreakdown(setting: Setting, draft: Draft): ReviewPart[] {
       problems: reading,
       note: null,
     },
-    // Only where finding gave a reading to hold it to.
     ...(definition.appliesTo
       ? [
           {
@@ -955,7 +832,6 @@ export function reviewBreakdown(setting: Setting, draft: Draft): ReviewPart[] {
   return parts;
 }
 
-// The definitions that read this one, directly or through another.
 export function dependentsOf(set: DefinitionSet, id: string): Set<string> {
   const found = new Set<string>();
   let grew = true;

@@ -1,10 +1,5 @@
 import { ProcessIcons } from './process-icons';
 
-/*
-  Candidate icon pairs for a process's evaluation in the
-  sidebar -- checked by rules (deterministic) or the model's judgement
-  (non-deterministic). The pair chosen moves into the sidebar's MENU_ICONS.
-*/
 export default function ProcessIconsWorkbenchPage() {
   return (
     <main

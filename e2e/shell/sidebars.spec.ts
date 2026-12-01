@@ -1,16 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/*
-  The two resizable sidebars: the workspace menu on the left and the
-  assistant on the right. Drag, thresholds, collapse and reset, keyboard
-  presets, persistence and its failure modes, route changes and reload, the
-  overlay below the shell breakpoint, and the phone layout.
-
-  One sequential test, because each step starts from where the last left the
-  panels -- which is also how a person uses them. Ported from the standalone
-  scripts/check-sidebars.mjs with the same assertions in the same order.
-*/
-
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
 
 const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
@@ -63,8 +52,6 @@ const leftCollapsed = (page: Page) =>
 const stored = (page: Page, key: string) =>
   page.evaluate((key) => localStorage.getItem(key), key);
 
-/* Press on a handle and move it to where the panel would be `width` wide. The
-   button stays down; `release` lets go. */
 async function dragTo(page: Page, which: 'left' | 'right', width: number) {
   const handle = (await side(page, which))!;
   await page.mouse.move(handle.x, handle.y);
@@ -194,7 +181,6 @@ test('the sidebars resize, remember, and recover', async ({
     await expect
       .poll(async () => (await assistant(page)).draft)
       .toBe('Explain this run');
-    // Something is written, so it can be sent.
     await expect(
       page.locator('.assistant-content').getByRole('button', { name: 'Send' }),
     ).toBeEnabled();
@@ -311,7 +297,6 @@ test('the sidebars resize, remember, and recover', async ({
                 track: parseFloat(
                   getComputedStyle(shell).gridTemplateColumns.split(' ')[2]!,
                 ),
-                // The right handle is drawn only while the assistant is open.
                 open: Boolean(
                   document.querySelector('.sidebar-handle[data-side="right"]'),
                 ),
@@ -348,7 +333,6 @@ test('the sidebars resize, remember, and recover', async ({
     await page.mouse.move(edge.x, edge.y - 100);
     await page.waitForTimeout(130);
     expect((await side(page, 'right'))!.hover).toBe(true);
-    // The tooltip belongs to the grip, not the whole edge.
     await expect(
       page.locator('[role="tooltip"]:not([data-exiting])'),
     ).toHaveCount(0);
@@ -471,16 +455,13 @@ test('the assistant answers its shortcut from anywhere, and Enter in its field',
   const field = page.getByRole('textbox', { name: 'Message' });
   await expect(opener).toHaveAttribute('aria-expanded', 'false');
 
-  // Closed: it opens, on its message.
   await page.keyboard.press(`${modifier}+i`);
   await expect(opener).toHaveAttribute('aria-expanded', 'true');
   await expect(field).toBeFocused();
-  // Docked, it keeps the drawer's history and close pair (assistant-panel.tsx).
   await expect(
     page.locator('button[aria-label="Close assistant"]'),
   ).toHaveCount(1);
 
-  // Open, from elsewhere on the page: back to its message, still open.
   await page
     .getByRole('button', { name: 'Search processes', exact: true })
     .focus();
@@ -488,8 +469,6 @@ test('the assistant answers its shortcut from anywhere, and Enter in its field',
   await expect(field).toBeFocused();
   await expect(opener).toHaveAttribute('aria-expanded', 'true');
 
-  // Enter keeps what is written and says why nothing was sent; a suggestion
-  // writes its question and leaves the caret at its end.
   await field.fill('Why are four items blocked?');
   await page.keyboard.press('Enter');
   await expect(field).toHaveValue('Why are four items blocked?');
@@ -501,17 +480,14 @@ test('the assistant answers its shortcut from anywhere, and Enter in its field',
   await expect(field).toHaveValue('Explain this run');
   await expect(field).toBeFocused();
 
-  // The context follows the page until another is chosen, and can be none.
   const context = page.getByRole('button', { name: /^Context:/ });
   await expect(context).toHaveAccessibleName('Context: Brunch orders');
-  // From the keyboard: the development controls bar overlaps it in dev.
   await context.press('Enter');
   await page.getByRole('menuitemradio', { name: 'No context' }).press('Enter');
   await expect(context).toHaveAccessibleName('Context: none');
   await expect(field).toHaveAttribute('placeholder', 'Ask anything');
   await field.focus();
 
-  // From inside: it closes, and focus goes back to its button.
   await page.keyboard.press(`${modifier}+i`);
   await expect(opener).toHaveAttribute('aria-expanded', 'false');
   await expect(opener).toBeFocused();

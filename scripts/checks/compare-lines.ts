@@ -1,23 +1,3 @@
-/*
-  Compare one small region -- a corner, a junction -- across browsers, against
-  a reference page, and under CSS variants, by pixels. The investigation tool
-  beside `pnpm check:lines`: where that one finds what differs on a screen,
-  this one answers why, by trying a change without editing a file.
-
-    pnpm lines:compare -- --route /processes/brunch-orders --box .shell-pane \
-      --corner "bottom left" --radius 10 \
-      --reference /workbench/rounded-edges --reference-box '[data-specimen="layered/pane"]' \
-      --variant 'no clip=.shell-pane{overflow:visible!important}'
-
-  Each browser is compared with the same browser's capture of the reference
-  page, or, without --reference, with the first browser. Crops are aligned
-  within two device pixels first, so a region that merely sits a pixel apart
-  is not reported as drawn differently. The enlarged sheet has a row per
-  variant (the reference first) and a column per browser.
-
-  Run `pnpm lines:compare -- --help`.
-*/
-
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -164,8 +144,6 @@ async function main() {
     console.log(HELP);
     return 0;
   }
-  // Safari's window is bounded by the screen: capture it first, then read
-  // every browser at the viewport it got.
   const order = [...o.browsers].sort(
     (a, b) => Number(b === 'safari') - Number(a === 'safari'),
   );
@@ -185,7 +163,6 @@ async function main() {
       edges: o!.edges,
       scale: 2,
       ...viewport,
-      // Whole page, so a box below the fold (a lab specimen) is in the image.
       fullPage: true,
       css,
       probes: [box],

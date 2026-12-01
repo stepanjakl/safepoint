@@ -1,30 +1,12 @@
 import nextCoreWebVitals from 'eslint-config-next/core-web-vitals';
 import nextTypeScript from 'eslint-config-next/typescript';
 
-/*
-  Where code may reach. lib/engine is the rules engine: it finds, checks,
-  calculates and decides on what it is given, and knows nothing of files,
-  the shell, React or Next. Everything that reads or writes a kept file is under server/
-  (which the build refuses to put in a client bundle, `server-only`), and
-  components/ and the client files of app/ reach the server only by request,
-  importing at most a type from server/ (the procedures' `AppRouter`).
-  What a process declares (lib/processes) is reached by the screens and pages
-  of that process, and on the server only through the registry
-  (server/operations/kept-processes.ts): the engine, its screens and the rest
-  of server/ take the process as an input.
-*/
-
 const PROCESSES = {
   group: ['@/lib/processes', '@/lib/processes/*'],
   message:
     'Take the process as a prop (components/engine) or from the registry (server/operations/kept-processes.ts), never import a process: this code serves any of them.',
 };
 
-/*
-  The prototype history (app/workbench/history, components/prototype,
-  lib/prototype) is kept as it was and not maintained: nothing else imports
-  it, so removing it later is deleting those folders and nothing more.
-*/
 const FENCED = [
   'app/workbench/history/**',
   'components/prototype/**',
@@ -108,8 +90,6 @@ const client = (extra = [], fenced = false) => ({
     },
     {
       group: ['@/server/*'],
-      // A type is erased before the bundle is built; a value would pull the
-      // server into it.
       allowTypeImports: true,
       message:
         'A client file cannot reach server/: call a procedure (useTRPC), and import at most a type from it.',
@@ -135,7 +115,6 @@ const config = [
   {
     ignores: [
       '.next/**',
-      // Local build output: Playwright's server and any check's own distDir.
       '.next-*/**',
       'data/**',
       'next-env.d.ts',
@@ -150,8 +129,6 @@ const config = [
   ...nextCoreWebVitals,
   ...nextTypeScript,
   {
-    // Everything outside the fence; the blocks below that set this rule for
-    // a folder of their own carry the same pattern.
     ignores: FENCED,
     rules: { 'no-restricted-imports': ['error', { patterns: [FENCE] }] },
   },
@@ -161,11 +138,6 @@ const config = [
     rules: { 'no-restricted-imports': ['error', engine()] },
   },
   {
-    // The one exception: a model's requests are counted inside the calls the
-    // engine makes, so limits.ts keeps what it learns through this one
-    // module, which holds the file's path and shape. A negation cannot reach
-    // into a folder the pattern has excluded, so the folder is let back in
-    // before its other modules are excluded again.
     files: ['lib/engine/limits.ts'],
     rules: {
       'no-restricted-imports': [
@@ -182,34 +154,25 @@ const config = [
     },
   },
   {
-    // Client files: everything of components/, and the client files of
-    // app/workbench (the only client files in app/).
     files: ['components/**/*.{ts,tsx}', 'app/workbench/**/*.{ts,tsx}'],
     ignores: [
       ...FENCED,
       '**/*.test.{ts,tsx}',
-      // Server components: they render on the server and may read it.
       'app/workbench/**/page.tsx',
-      // Not a client file: the run workbench's server page builds its
-      // script from the frozen fixtures, where it is rendered.
       'app/workbench/run/brunch-direct.ts',
     ],
-    // typescript-eslint's version of the rule, for `allowTypeImports`.
     rules: {
       'no-restricted-imports': 'off',
       '@typescript-eslint/no-restricted-imports': ['error', client()],
     },
   },
   {
-    // The fenced client files hold the browser's lines like any other, and
-    // may import one another.
     files: [
       'components/prototype/**/*.{ts,tsx}',
       'app/workbench/history/**/*.{ts,tsx}',
     ],
     ignores: [
       '**/*.test.{ts,tsx}',
-      // Server components: they render on the server and may read it.
       'app/workbench/history/**/{page,layout}.tsx',
     ],
     rules: {
@@ -218,8 +181,6 @@ const config = [
     },
   },
   {
-    // The generic screens: the run screen that owns a process hands them what
-    // is specific to it (components/processes/<process>/).
     files: ['components/engine/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}'],
     rules: {
@@ -235,8 +196,6 @@ const config = [
     rules: { 'no-restricted-imports': ['error', server()] },
   },
   {
-    // Except the registry, which is where the server learns of a process, and
-    // the tests and fixtures, which stand a process in.
     files: ['server/**/*.{ts,tsx}'],
     ignores: [
       'server/operations/kept-processes.ts',

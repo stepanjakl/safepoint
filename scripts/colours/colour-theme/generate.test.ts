@@ -16,12 +16,8 @@ describe('custom colour generation', () => {
   });
 
   it('emits one ramp rather than one per theme', async () => {
-    /* A step is a colour, not a colour per theme: the light/dark relationship
-       belongs to the role assignments, where it can be read. A light-dark()
-       here would mean the ramp had quietly grown a second dimension again. */
     const { css } = await buildArtifacts();
     expect(css).not.toContain('light-dark(');
-    /* Values, not aliases: a step one read away from a role. */
     expect(css).not.toContain('var(');
     const blocks = css.split(/^(?=:root)/m).slice(1);
     expect(blocks).toHaveLength(NEUTRAL_FAMILIES.length);

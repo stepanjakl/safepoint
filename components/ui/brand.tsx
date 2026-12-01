@@ -10,7 +10,6 @@ import {
   BRAND_TURN_TIMES,
 } from './brand-turn';
 
-/** A fixed brand family, independent of the interface typeface settings. */
 export function Brand({ markCellClassName }: { markCellClassName?: string }) {
   const controls = useAnimationControls();
   const reduceMotion = useReducedMotion();

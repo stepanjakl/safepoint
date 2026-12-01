@@ -33,14 +33,10 @@ import type { AppRouter } from '@/server/api/root';
 import { WriteControls, writePreviewNote } from './write-controls';
 import type { Decision } from './propose/types';
 
-// What the procedures answer: the preview of what the decisions write (which
-// is also what a refused write answers, so the screen shows why), the record
-// of a write or an undo, or `stale` where the rulebook no longer fits the read.
 type Replies = inferRouterOutputs<AppRouter>['application'];
 type ApplyReply = Replies['preview'] | Replies['write'] | Replies['undo'];
 type Preview = Extract<ApplyReply, { kind: 'preview' }>;
 
-// What this run's write came to, for the step's mark.
 export type ApplyProgress = { status: Application['status'] | null };
 
 const STANDS: Application['status'][] = ['verified', 'mismatch'];
@@ -48,13 +44,6 @@ const STANDS: Application['status'][] = ['verified', 'mismatch'];
 const NO_LONGER_FIT =
   'The rules this run used no longer fit its read. Go back to Propose.';
 
-/*
-  Apply: what the decided proposal writes to the output the process declares,
-  cell by cell, read from the source as it is now. The server decides whether it
-  can be written and works out what it writes; this only asks. A person
-  confirms the write, sees it read back, and can undo it while the cells hold
-  what was written.
-*/
 export function ApplyStep({
   subject,
   run,
@@ -63,17 +52,11 @@ export function ApplyStep({
   onReadyChange,
   mock,
 }: {
-  // The process's subject: what it writes, and to which output.
   subject: DefinitionSubject;
-  // The run that writes, by the id the server gave it: the server reads its
-  // text, read, rulebook and current decisions itself.
   run: { process: RunProcessId; runId: string };
-  // What the server holds of the decisions, for the counts and for asking the
-  // preview again when one changes.
   decisions: Record<string, Decision>;
   onProgress: (progress: ApplyProgress) => void;
   onReadyChange?: (ready: boolean) => void;
-  // A local mock run's preview and actions, so no server call is made.
   mock?: {
     preview: Preview;
     onWrite?: () => void;
@@ -81,12 +64,10 @@ export function ApplyStep({
   };
 }) {
   const trpc = useTRPC();
-  // What reaches the sheet is never retried: it could happen twice.
   const previewing = useMutation(trpc.application.preview.mutationOptions());
   const writing = useMutation(
     trpc.application.write.mutationOptions({ retry: false }),
   );
-  // A write that takes a moment shows that it is under way, with the loader.
   const writingLoader = useLoader(writing.isPending);
   const undoing = useMutation(
     trpc.application.undo.mutationOptions({ retry: false }),
@@ -100,8 +81,6 @@ export function ApplyStep({
   const preview = mock?.preview ?? previewState;
   const application = mock ? mock.preview.application : applicationState;
   const [failure, setFailure] = useState<string | null>(null);
-  // A write or undo under way. A preview refreshing behind it disables nothing,
-  // since that would drop focus from the button it lands on.
   const [acting, setActing] = useState(false);
   const answer = (reply: ApplyReply) => {
     setFailure(null);
@@ -110,10 +89,6 @@ export function ApplyStep({
     setApplication(reply.application);
     report.current({ status: reply.application?.status ?? null });
   };
-  // What the server said where it would not do it; a request that got no
-  // answer is only said to have failed. What follows the answer (`then`) is
-  // done in the same turn, so the screen changes once: focus goes where the
-  // answer puts the button it is for.
   const settle = (
     asked: Promise<ApplyReply>,
     then?: (reply: ApplyReply | null) => void,
@@ -133,14 +108,11 @@ export function ApplyStep({
     if (mock) return;
     settle(previewing.mutateAsync(run), () => onReadyChange?.(true));
   };
-  // Asked again by a person: what failed goes, so the answer is seen to come.
   const askAgain = () => {
     setFailure(null);
     askPreview();
   };
 
-  // When each record was decided: a decision changed or made again is a new
-  // time, so the preview is asked again whenever what is decided changes.
   const decidedKey = JSON.stringify(
     Object.entries(decisions).map(([key, one]) => [key, one.at]),
   );
@@ -174,13 +146,11 @@ export function ApplyStep({
     setActing(true);
     settle(undoing.mutateAsync(run), (reply) => {
       setActing(false);
-      // A refused undo keeps its message: only a real one changes the cells.
       if (reply?.kind === 'applied') askPreview();
     });
   };
 
   const standing = application && STANDS.includes(application.status);
-  // Begun and not read back: it may have written, so it is not offered again.
   const unconfirmed = application?.status === 'pending';
   const output = subject.data.output;
   const { noun, resource } = sourceTermsOf(subject.data.source);
@@ -211,8 +181,6 @@ export function ApplyStep({
         Approved {count('approve')}, changed {count('change')}, rejected{' '}
         {count('reject')}.{' '}
         <span className="text-muted">
-          {/* Said of the preview, once there is one: before it, or where it
-              failed, nothing is known yet of what would be written. */}
           <MorphingText
             text={
               preview || standing || unconfirmed
@@ -226,8 +194,6 @@ export function ApplyStep({
           />
         </span>
       </p>
-      {/* What comes and goes below opens height first (Reveal), each with the
-          step's gap above it, so the list keeps no gap of its own. */}
       <div className="-mt-4 grid">
         <Reveal show={Boolean(failure)} gap="pt-4">
           <AlertBox

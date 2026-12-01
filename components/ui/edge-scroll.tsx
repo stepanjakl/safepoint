@@ -2,20 +2,6 @@
 
 import { useCallback } from 'react';
 
-/*
-  A horizontal scroller that fades out at whichever side has more to show, and
-  scrolls towards a side while a mouse rests over its fade -- faster the nearer
-  the pointer is to the edge. Touch and trackpads scroll it natively; keyboard
-  focus scrolls a control into view on its own.
-
-  State is written to the element as data attributes rather than React state,
-  so a scroll never re-renders what is inside it. The element owns its
-  overflow; `.edge-scroll` (edge-scroll.css) only draws the fades, so a list
-  that scrolls only at some widths stays unmasked at the others.
-*/
-
-// Pixels per millisecond at the very edge, and the share of it kept at the
-// zone's inner end, so a resting pointer always moves the row.
 const MAX_SPEED = 1.2;
 const MIN_SHARE = 0.12;
 
@@ -57,8 +43,6 @@ export function useEdgeScroll<T extends HTMLElement>() {
 
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse' || event.buttons !== 0) return stop();
-      // The zone is the fade itself, read from the stylesheet so the two
-      // cannot drift apart.
       const zone = parseFloat(
         getComputedStyle(element).getPropertyValue('--edge-fade'),
       );
@@ -77,8 +61,6 @@ export function useEdgeScroll<T extends HTMLElement>() {
       else if (!frame) frame = requestAnimationFrame(step);
     };
 
-    // Content can change width without the box changing: watch the children
-    // too, and the children as they come and go.
     const resize = new ResizeObserver(update);
     const watch = () => {
       resize.disconnect();

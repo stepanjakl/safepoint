@@ -16,11 +16,6 @@ import { plural } from './trial-parts';
 
 export type HeldWriteCheck = { id: string; key: string; check: string };
 
-/*
-  How a write came out, as one line: the outcome in its state's colour, then
-  what it means and when, quieter. Shared by every run that writes, so a
-  written run reads the same wherever it is opened.
-*/
 const OUTCOME: Record<
   Application['status'],
   {

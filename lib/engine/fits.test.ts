@@ -11,9 +11,6 @@ import { recordsOf, type DataTab } from './records';
 import { TEXT } from './set.fixture';
 import { definitionSetSchema } from './types';
 
-// A revision is kept as it was accepted; one written before a column's type
-// changed must be found on use, not read wrongly in silence.
-
 const set = definitionSetSchema.parse(
   JSON.parse(readFileSync('e2e/fixtures/brunch-orders-accepted.json', 'utf8')),
 );
@@ -52,8 +49,6 @@ describe('whether a rulebook fits a read', () => {
   });
 });
 
-// A real accepted rulebook, read only: one decimal or one blank column in a
-// week's data must not refuse it once the data has a profile.
 describe('an accepted rulebook on a read held to a data profile', () => {
   const accepted = definitionSetSchema.parse(
     JSON.parse(

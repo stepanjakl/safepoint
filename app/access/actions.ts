@@ -14,19 +14,11 @@ import {
   signSession,
 } from '@/server/access/session';
 
-/*
-  The gate page's two actions. Next refuses a Server Action called from
-  another origin; past that, nothing here trusts the browser beyond the
-  password and name it was sent, and the return target is checked again.
-*/
-
 export type SignInState = { error: string | null; name: string };
 
 const WRONG_PASSWORD = 'That password is not right.';
 const NAME_REQUIRED = 'Enter your name, up to 80 characters.';
 
-// Secure wherever this is not local development, judged on the host the
-// request came to, as the proxy judges it.
 async function onLocalHost(): Promise<boolean> {
   const host = (await headers()).get('host');
   try {
@@ -46,7 +38,6 @@ export async function signIn(
   if (config === null) return { error: NOT_CONFIGURED_MESSAGE, name: typed };
 
   const password = formData.get('password');
-  // Compared whether or not the name is fit, so the answer takes as long.
   const rightPassword = await passwordMatches(
     typeof password === 'string' ? password : '',
     config.accessKey,

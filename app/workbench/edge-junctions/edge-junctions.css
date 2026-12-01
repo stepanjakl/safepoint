@@ -1,6 +1,3 @@
-/* /workbench/edge-junctions: the app's pane in small, for
-   e2e/shell/edge-junctions.spec.ts. Whole-pixel boxes, so every line lands
-   where the app's would. */
 @layer components {
   .edge-junctions {
     display: grid;
@@ -8,7 +5,6 @@
     padding: 24px;
   }
   .edge-junctions-pane {
-    /* Wide enough for the sheet's desktop layout: past 52rem its list is a column. */
     inline-size: 900px;
     block-size: 280px;
   }

@@ -23,9 +23,6 @@ function dispositionFor(detail: LineDetail): Disposition {
   return detail.outcome === 'needs_attention' ? 'needs_decision' : 'will_apply';
 }
 
-// Scalars are built from the typed source fields, never parsed back out of
-// display text: `presentValues` emits strings like "£1.50 regular", and reading
-// numbers out of those would break the first time a format changed.
 function promotionDeltas(
   line: ReviewLine,
   detail: LineDetail,
@@ -56,9 +53,6 @@ function promotionDeltas(
     },
   ];
 
-  // No prior top-up is recorded anywhere, so the before value is genuinely
-  // unobserved rather than zero. Preserve an explicit zero recommendation too:
-  // without a prior snapshot we cannot conclude that it means no change.
   deltas.push({
     label: 'Final top-up',
     kind: 'scalar',
@@ -67,8 +61,6 @@ function promotionDeltas(
     display: { suffix: ' units' },
   });
 
-  // A date range is a formatted string in any representation, so taking the
-  // presenter's rendering is not the same as parsing a number back out of one.
   const window = (detail.values ?? []).find(
     (row) => row.label === 'Promotion window',
   );
@@ -84,8 +76,6 @@ function promotionDeltas(
   return deltas.map((delta) => labelledDeltaSchema.parse(delta));
 }
 
-// A display grouping key. Each effect keeps its own findings and evidence, so
-// rolling rows up by reason never implies one item's evidence supports another.
 function reasonFor(line: ReviewLine, detail: LineDetail): Reason | null {
   const code = line.policyEvaluation.findings[0]?.code;
   const title = detail.policy.findings[0]?.title;

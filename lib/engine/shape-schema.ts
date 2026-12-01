@@ -1,12 +1,5 @@
 import { z } from 'zod';
 
-/*
-  The shapes a check can take, as a schema: what a model fills in and what a
-  rulebook stores. One flat object, each name a short reference in text, since
-  a model fills a flat form far more reliably than nested choices; what each
-  means, and its formula and sentence, is shapes.ts. Safe for the browser.
-*/
-
 const reference = z
   .string()
   .describe(
@@ -72,13 +65,9 @@ export const shapeSchema = z.object({
   only_for_when: z
     .array(conditionSchema)
     .describe('Conditions the rule is limited to; empty when not'),
-  // Kept only on shapes stored before blanks were the data profile's to say;
-  // a shape without it takes each column's meaning from the profile.
   if_blank: z.enum(['skip', 'fail']).optional(),
 });
 
-// What a model fills: what a blank cell means is a fact about the data, the
-// same for every rule, so a person answers it once on the profile.
 export const modelShapeSchema = shapeSchema.omit({ if_blank: true });
 
 export type Shape = z.infer<typeof shapeSchema>;

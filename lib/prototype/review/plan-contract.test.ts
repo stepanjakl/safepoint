@@ -87,8 +87,6 @@ describe('delta parsing', () => {
   });
 
   it('still rejects a malformed known kind', () => {
-    // A supported kind with a bad payload is an adapter bug. Swallowing it into
-    // an opaque row would hide it behind a plausible-looking row.
     expect(() =>
       labelledDeltaSchema.parse({
         label: 'Price',
@@ -152,7 +150,6 @@ describe('counts', () => {
     const excluded = new Set(['a']);
     expect(evaluationCounts(effects).blocked).toBe(1);
     expect(selectedCounts(effects, excluded).blocked).toBe(0);
-    // The state is still driven by evaluation, not selection.
     expect(planState(plan(effects))).toBe('mixed');
   });
 
@@ -234,8 +231,6 @@ describe('attention line', () => {
     expect(counts.needs_decision).toBe(1);
   });
 
-  // The line used to enumerate every bucket, which put the same distribution
-  // on screen three times over. The tabs are the only place those digits live.
   it('does not restate the per-bucket counts the tabs carry', () => {
     const counts = evaluationCounts([
       effect('a', 'blocked'),
@@ -312,7 +307,6 @@ describe('bucket rows', () => {
     const rows = bucketRows(effects, reasons);
     expect(rows.kind).toBe('reasons');
     if (rows.kind !== 'reasons') return;
-    // "and N more" has to mean N things the reader could have looked at.
     const shown = rows.reasons.reduce((sum, row) => sum + row.count, 0);
     expect(shown + rows.hidden).toBe(40);
   });

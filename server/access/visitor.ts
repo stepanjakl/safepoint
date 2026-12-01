@@ -6,15 +6,6 @@ import { VISITOR_ORB_COUNT } from '@/lib/shell/visitor-orb';
 import { cleanName } from './session';
 import { cookieValue, signBody, verifiedBody } from './signed-cookie';
 
-/*
-  The signed cookie that gives every visitor an identity before they have said
-  who they are: { v, id, n, o, i } -- a version, a random id, a name, an orb
-  index and the issue time in seconds, signed as the gate's cookie is
-  (signed-cookie.ts). It names no one real and grants nothing: the gate is a
-  separate cookie. A bad cookie is simply not a visitor, and the proxy issues
-  a fresh one.
-*/
-
 export const VISITOR_COOKIE = 'safepoint-visitor';
 export const VISITOR_LIFETIME_SECONDS = 365 * 24 * 60 * 60;
 
@@ -23,8 +14,6 @@ const MIN_SECRET_LENGTH = 32;
 const CLOCK_SKEW_SECONDS = 60;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-// Only ever used on a laptop (visitorSecret below), and named so that it
-// cannot be mistaken for a deployment's.
 const LOCAL_DEVELOPMENT_ONLY_SECRET =
   'safepoint-local-development-only-visitor-secret';
 
@@ -35,12 +24,6 @@ export type Visitor = {
   issuedAt: number;
 };
 
-/*
-  The key to sign with: SAFEPOINT_COOKIE_SECRET, shared with the gate, and in
-  local development alone a fixed one when that is unset, so a laptop needs
-  no configuration. Anywhere else, without a long enough secret there is no
-  key, and so no visitor cookie.
-*/
 export function visitorSecret(
   local: boolean,
   env: Partial<Record<string, string>> = process.env,
@@ -50,8 +33,6 @@ export function visitorSecret(
   return local ? LOCAL_DEVELOPMENT_ONLY_SECRET : null;
 }
 
-// A new visitor, from 16 random bytes: the name and the orb are chosen by
-// them, the id is a UUID of its own.
 export function newVisitor(
   now: number = Date.now(),
   bytes: Uint8Array = crypto.getRandomValues(new Uint8Array(16)),
@@ -114,8 +95,6 @@ export const readVisitor = (
     now,
   );
 
-// Secure wherever the connection is not local development's own, as the gate
-// cookie decides it.
 export const visitorCookieOptions = (secure: boolean) =>
   ({
     httpOnly: true,

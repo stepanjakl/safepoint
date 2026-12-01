@@ -18,11 +18,6 @@ import { PANE, Side, type Load } from './parts';
 
 const NOTHING = () => undefined;
 
-/*
-  The Rules step's list as a draft runs through it: the frozen rulebook's first
-  three rules, the second being written again. The chip is the only part that
-  differs between the two sides.
-*/
 export function RuleContext({ load }: { load: Load }) {
   const { set, names } = useMemo(() => sampleDraft(), []);
   const items = set.definitions.slice(0, 3);

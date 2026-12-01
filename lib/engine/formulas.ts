@@ -15,17 +15,6 @@ import {
 } from './records';
 import type { Result } from './types';
 
-/*
-  What a formula can read, for one record: `key`; `record`, its row from every
-  record tab joined by its key; each lookup the process declares, by its name;
-  the proposal's fields; the values worked out before it; and its definition's
-  constants and groups. Standard CEL, with ceil, floor and round added: a
-  formula is a check (true when it holds) or a number.
-
-  A blank cell is absent from the record, so `has(record.x)` says whether it
-  was filled in.
-*/
-
 export type Context = Record<string, unknown> & {
   key: string;
   record: Row;
@@ -34,16 +23,12 @@ export type Context = Record<string, unknown> & {
   groups: Record<string, string[]>;
 };
 
-// What a formula is given besides the record: the proposal's fields by id,
-// and its definition's constants and groups.
 export type Given = {
   inputs: Record<string, number>;
   constants: Record<string, number>;
   groups: Record<string, string[]>;
 };
 
-// The names every formula has; a process's lookups and proposal fields take
-// others, each once.
 const BUILT_IN = ['key', 'record', 'values', 'constants', 'groups'];
 
 export function variablesOf(subject: DefinitionSubject): string[] {
@@ -59,12 +44,7 @@ export function variablesOf(subject: DefinitionSubject): string[] {
   return ['key', 'record', ...own, 'values', 'constants', 'groups'];
 }
 
-// A product of decimals carries noise (100 * 1.1 is 110.00000000000001), so
-// it is settled to nine places before it is rounded. Doubles only: CEL's
-// whole-number division has already dropped the remainder, so ceil(253 / 10)
-// would quietly give 25; refused, it fails with the reason the model is told.
 const settle = (x: number) => Number(x.toFixed(9));
-// A formula past this size is past reading; split it into definitions.
 const MAX_AST_NODES = 300;
 const withRounding = (environment: Environment) =>
   environment
@@ -78,7 +58,6 @@ const withRounding = (environment: Environment) =>
       BigInt(Math.round(settle(x))),
     );
 
-// Runs formulas on plain objects; checking against types is checkFormula's.
 const env = withRounding(
   new Environment({
     unlistedVariablesAreDyn: true,
@@ -86,7 +65,6 @@ const env = withRounding(
     limits: { maxAstNodes: MAX_AST_NODES },
   }),
 );
-// Parsed formulas, the most recent kept: a draft tries many.
 const compiled = new Map<string, (ctx: object) => unknown>();
 const COMPILED_KEPT = 500;
 
@@ -101,11 +79,9 @@ export function run(formula: string, context: Context): unknown {
   return fn(context);
 }
 
-// A formula's syntax tree, for showing its working.
 export const syntaxOf = (formula: string): unknown =>
   (env.parse(formula) as unknown as { ast: unknown }).ast;
 
-// Whether a formula parses at all, before it is run on anything.
 export function parseError(formula: string): string | null {
   try {
     env.parse(formula);
@@ -115,15 +91,12 @@ export function parseError(formula: string): string | null {
   }
 }
 
-// What a formula may read, typed, for checking it before it runs.
 export type Scope = {
-  // Each earlier definition's id and what it gives: int, double or bool.
   values: Record<string, string>;
   constants: Record<string, number>;
   groups: string[];
 };
 
-// The library names the symptom; these name the fix, in the formula's terms.
 const HINTS: [RegExp, (match: RegExpExecArray, names: string) => string][] = [
   [
     /Unknown variable: (\w+)/,
@@ -145,12 +118,6 @@ const HINTS: [RegExp, (match: RegExpExecArray, names: string) => string][] = [
   ],
 ];
 
-/*
-  Checks a formula against exactly what it may read, typed from the read and
-  the process's declaration, without running it: a misspelt name or field, a
-  mixed int and double, or the wrong kind of result is refused before any
-  example is tried. Returns the problem, or null.
-*/
 export function checkFormula(
   read: KeptRead,
   subject: DefinitionSubject,
@@ -220,7 +187,6 @@ export function checkFormula(
   }
 }
 
-// A proposal field the example does not set reads as 0.
 export function contextFor(
   read: KeptRead,
   key: string,
@@ -248,14 +214,11 @@ export function contextFor(
   };
 }
 
-// What a model writing a formula is told it can read, with one record as it
-// really is, and the CEL it needs: a fixed reference, the same for any data.
 export function describe(read: KeptRead, subject: DefinitionSubject): string {
   const { data } = subject;
   const records = recordsOf(read, data);
   const key = records.keys[0] ?? '';
   const { singular, plural } = subject.record;
-  // Moments are for checks code writes, so a model is never shown them.
   const show = (row: Row) =>
     JSON.stringify(
       Object.fromEntries(
@@ -263,7 +226,6 @@ export function describe(read: KeptRead, subject: DefinitionSubject): string {
       ),
       (_, v) => (typeof v === 'bigint' ? Number(v) : v),
     );
-  // Typed by the declaration, and by the data profile where there is one.
   const typed: [string, FieldType][] = [
     ...Object.entries(data.types),
     ...(data.profile?.columns ?? []).flatMap(({ column, type }) =>
@@ -308,7 +270,6 @@ export function describe(read: KeptRead, subject: DefinitionSubject): string {
           `Times of day (${typedColumns('time_of_day')}) are ints, minutes after midnight: 06:30 is 390.`,
         ]
       : []),
-    // What the data shows as 25% or 2.50 a formula reads otherwise.
     ...(kinds.has('percent')
       ? [
           `Percentages (${typedColumns('percent')}) are doubles, the fraction: 25% is 0.25.`,

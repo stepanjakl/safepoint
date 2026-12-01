@@ -16,23 +16,8 @@ import { namesOf, recordsOf, type KeptRead } from './records';
 import { formulaOf, sentencesOf, type ShapeContext } from './shapes';
 import { definitionSetSchema, type DefinitionSet } from './types';
 
-/*
-  The one real process, held still while the engine is made to hold for any
-  other: on the captured read and on a kept read, its records and read
-  problems, what the accepted rulebook calculates and how its checks find a
-  range of orders, and, for the rulebook under review, every formula and
-  sentence written from its shapes and every grounding verdict on its quotes.
-  The snapshot was taken from the code before the agnosticism audit changed
-  anything; a difference is a change to Brunch orders, never a refresh.
-
-  The kept read lives in data/, which is not in git: where it is absent, that
-  half is skipped and says so.
-*/
-
 const ACCEPTED =
   'fixtures/brunch-orders/rulebooks/v2-91823c6c8281/5b895575e4e7.json';
-// A frozen copy of the rulebook under review as it was before data profiles:
-// the live one changes whenever rules are drafted again, as they should.
 const UNDER_REVIEW = 'lib/engine/rulebook-before-profiles.fixture.json';
 const KEPT_READ =
   'data/brunch-orders/reads/2026-10-30T19-52-57-107Z-6e93bf09.json';
@@ -45,7 +30,6 @@ const v2 = brunchOrdersProcess.instructions.previous.find(
   (p) => p.version === 'v2',
 )!.text;
 
-// Bigints as text, so a snapshot keeps an int apart from a double.
 const plain = (value: unknown): unknown =>
   JSON.parse(
     JSON.stringify(value, (_, v: unknown) =>
@@ -53,11 +37,6 @@ const plain = (value: unknown): unknown =>
     ),
   );
 
-/*
-  One proposal's verdict as a line: each check holding (+), failing (-), not
-  applying (~) or not running (!), and a fingerprint of the whole answer,
-  working included, so a changed step shows without a page of steps.
-*/
 const verdictLine = (checked: ReturnType<typeof checkProposal>) =>
   `${checked.verdict}: ${checked.checks
     .map(
@@ -139,7 +118,6 @@ function heldOn(read: KeptRead) {
         ),
       ]),
     ),
-    // Every formula a shape writes, and its sentence, as a person approves it.
     written: Object.fromEntries(
       underReview.definitions.flatMap((d) =>
         versionsOf(d)
@@ -168,7 +146,6 @@ function heldOn(read: KeptRead) {
       ),
     ),
     sentences: sentencesOf(owner.subject, underReview, read),
-    // Each quote of the rulebook under review, and whether it states its value.
     grounding: Object.fromEntries(
       underReview.definitions.flatMap((d) =>
         versionsOf(d).map(({ name, written }) => [

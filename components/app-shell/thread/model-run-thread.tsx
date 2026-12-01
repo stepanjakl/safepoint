@@ -95,41 +95,29 @@ import {
 } from '@/components/app-shell/sources/source-head';
 import { plural } from '@/components/engine/trial-parts';
 
-// One source a run writes to, and the cells it changes there, in any of its
-// resources (a sheet's tabs): each change names its own.
 export type OutputWrite = {
   id: string;
-  // The kind of source written to, which says what it is called.
   kind: SourceKind;
-  // The source's own title, as its read gave it.
   title: string;
-  // What names each record: the first heading of the table.
   key: string;
   url?: string;
-  // Each resource's id, by name, so a cell can open where it is.
   resourceIds?: Record<string, number>;
   changes: CellChange[];
 };
 
-// A run the model works out alone, at one stage, as the person meets it.
 export type ModelRunView = {
   stage: ModelRunStage;
   facts: ModelRunFacts;
-  // What each record's proposal sets, as the process declares it.
   fields: ProposalField[];
-  // The instructions the run answers to, and any one-off note saved with it.
   instructions: {
     version: string;
     text: string;
     note?: string | null;
     modelPlan?: ModelPlan | null;
   };
-  // The kind of source read, which says what it and its parts are called.
   sourceKind: SourceKind;
   read: RunRead | null;
-  // The read's values, where they are at hand rather than fetched by its id.
   data?: DataTabs;
-  // The model at work, and what it did once it has answered.
   activity: ProposalActivity | null;
   review: {
     proposal: Proposal;
@@ -137,7 +125,6 @@ export type ModelRunView = {
     decisions: Record<string, Decision>;
   } | null;
   write: {
-    // Each place the decisions are written, in turn.
     outputs: OutputWrite[];
     problems: string[];
     error?: string | null;
@@ -145,7 +132,6 @@ export type ModelRunView = {
     applicationStatus?: Application['status'];
     preview?: { tab?: string; tabExists: boolean };
     noChanges?: boolean;
-    // When the write was read back, once it was.
     writtenAt: string | null;
   } | null;
 };
@@ -157,23 +143,14 @@ export type ModelRunActions = {
     key: string,
     values: Record<string, number>,
   ) => Promise<CheckReply | null>;
-  // Again from the step that stopped.
   onRetry?: () => void;
-  // Switch to a local mock run with sample data when a live step fails.
   onStartMock?: () => void;
   onWrite?: (acknowledged: string[]) => void;
   onUndo?: () => void;
-  // A request under way, which the buttons wait for.
   busy?: boolean;
   announced?: string;
 };
 
-/*
-  The thread of a run the model works out alone: its instructions, the sheet
-  it read, the model at work, the review and the approval, moving as every
-  run moves (thread-arrivals.tsx). It only draws: the live page
-  and the workbench say what stage the run is at and what each button does.
-*/
 export function ModelRunThread({
   run,
   actions,
@@ -184,9 +161,7 @@ export function ModelRunThread({
   run: ModelRunView;
   actions: ModelRunActions;
   look?: ThreadLook;
-  // For a demo: every step stays open as it finishes.
   keepOpen?: boolean;
-  // Play the first step's entrance animation (for a freshly started run).
   enterFirst?: boolean;
 }) {
   const { stage, facts } = run;
@@ -213,7 +188,6 @@ export function ModelRunThread({
     );
   }
 
-  // The version opens the sheet's Instructions tab, as on the rulebook run.
   const sheet = useContext(ProcessSheetActions);
   const sourceNoun = SOURCE_KINDS[run.sourceKind].noun;
   const version = run.instructions.version;
@@ -348,12 +322,6 @@ export function ModelRunThread({
   );
 }
 
-/*
-  The model at work, as a timeline read top to bottom: what was sent and to
-  which model, the wait, what came back and what the app's checks made of it.
-  Every line is an engine event worded in the process's own nouns
-  (describeEvent). The exact stream is one press away beneath it.
-*/
 export function ModelAt({
   activity,
   facts,
@@ -405,8 +373,6 @@ export function ModelAt({
   const draining = shownCount < allLines.length;
   const firstAt = lines[0]?.at;
   const tokens = activity?.tokens;
-  // What the run waits on: the answer to a request, or to a send-back. An
-  // answer the app took leaves nothing to wait for.
   const latest = activity?.events.at(-1);
   const waitingOn =
     !working || !latest
@@ -434,10 +400,6 @@ export function ModelAt({
       ]),
   );
 
-  // Extract every reasoning section from the kept stream (so finished runs
-  // reloaded from the server still show all thinking steps even after
-  // `activity.thought` is cleared), and fall back to accumulating live
-  // `activity.thought` values when the stream carries no reasoning parts.
   const streamThoughts = thoughtsFromActivity(activity);
   const [liveThoughts, setLiveThoughts] = useState<string[]>(() =>
     activity?.thought ? [activity.thought] : [],
@@ -480,8 +442,6 @@ export function ModelAt({
 
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    // The log's transitions include the staggered answer text and the waiting
-    // row's collapse. The pending pulse can run indefinitely.
     const waitForLog = () => {
       if (cancelled) return;
       const transitions = log
@@ -515,7 +475,6 @@ export function ModelAt({
     : waitingOn
       ? `Waiting for ${waitingOn}…`
       : 'Choosing a model…';
-  // Hold the last active waiting label while draining or collapsing out.
   const [statusText, setStatusText] = useState(liveStatusText);
   if (showWaiting && !draining && liveStatusText !== statusText) {
     setStatusText(liveStatusText);
@@ -712,7 +671,6 @@ export function ModelAt({
       <Fold open={Boolean(tokens && tokens.input + tokens.output > 0)}>
         {tokens && tokens.input + tokens.output > 0 ? (
           <div className="model-log-meta flex flex-wrap items-center gap-2 pt-3.5">
-            {/* Facts about the step, as its heading's facts are drawn. */}
             <Fact text={`${thousands(tokens.input)} tokens in`} />
             <Fact text={`${thousands(tokens.output)} out`} />
             {tokens.thinking ? (
@@ -751,7 +709,6 @@ export function ModelAt({
   );
 }
 
-// A fact in a step's body, drawn as the facts in its heading are.
 function Fact({ text }: { text: string }) {
   return (
     <span className="thread-step-fact">
@@ -760,7 +717,6 @@ function Fact({ text }: { text: string }) {
   );
 }
 
-// A grouped line, with each thing behind it one press away.
 function LineWithDetails({
   text,
   details,
@@ -795,12 +751,6 @@ function LineWithDetails({
   );
 }
 
-/*
-  Exactly what came back while the model worked, part by part as the AI SDK
-  streamed it: each part's type, when it arrived, and every field as it was
-  kept. The tool's answer is the app's own, sent back to the model, and is
-  marked so.
-*/
 function ModelOutput({
   stream,
   arrive,
@@ -852,7 +802,6 @@ function ModelOutput({
   );
 }
 
-// Extracts every **Title** reasoning section kept in the model's stream.
 function thoughtsFromActivity(activity: ProposalActivity | null): string[] {
   if (!activity?.stream?.length) return [];
   const sections: string[] = [];
@@ -872,7 +821,6 @@ function thoughtsFromActivity(activity: ProposalActivity | null): string[] {
   return sections;
 }
 
-// A thought summary split into its bold title (**Title**) and body text.
 function thoughtParts(text: string): { title: string | null; body: string } {
   const match = /^…?\*\*(.+?)\*\*\s*([^]*)$/.exec(text);
   if (!match) return { title: null, body: text };
@@ -904,9 +852,6 @@ function thoughtSlideVariants(reduceMotion: boolean) {
   };
 }
 
-// Exits cleanly before entering (no overlap/ghosting) and uses SmoothHeight so
-// the box itself eases smoothly between thoughts of different lengths without
-// fighting ThreadStep or clipping content below it.
 function ThoughtSlide({
   slideKey,
   direction,
@@ -1005,13 +950,6 @@ function Stopped({
   );
 }
 
-/*
-  What the decisions write, and where: a card for each source written to,
-  headed as every source card is, and in it each cell -- its tab and address,
-  what it holds now and what it will hold. One approval writes them all; once
-  written and read back, the write can be undone while the cells are
-  unchanged.
-*/
 function Approval({
   stage,
   sourceKind,
@@ -1055,7 +993,6 @@ function Approval({
 
   return (
     <div className="grid gap-4">
-      {/* What went wrong first, before what it concerns. */}
       {stage === 'intervention' && mismatch ? (
         <AlertBox>{mismatch}</AlertBox>
       ) : null}
@@ -1124,12 +1061,6 @@ function Approval({
   );
 }
 
-/*
-  One file's values, its tabs in turn: the file names the card, each tab
-  heads its own group of rows, and each row's cell is a link to that cell.
-  Before and after share one width at the right, so a column of figures
-  reads down.
-*/
 function OutputCells({
   output,
   field,
@@ -1138,7 +1069,6 @@ function OutputCells({
   written,
 }: {
   output: OutputWrite;
-  // What each cell holds, in the process's word: order.
   field: string;
   names: Record<string, string>;
   decisions: Record<string, Decision>;
@@ -1185,7 +1115,6 @@ function OutputCells({
               >
                 <span className="sr-only">Name</span>
               </th>
-              {/* Wide enough for an open cell pill: it widens in place. */}
               <th
                 scope="col"
                 className={cx(DATA_TABLE_HEAD, 'w-24 px-3 text-left')}
@@ -1225,8 +1154,6 @@ function OutputCells({
                 const changed = decisions[cell.key]?.kind === 'change';
                 const resourceId = output.resourceIds?.[tab];
                 const rule = index > 0;
-                // Each tab's last row has room below it, before the next
-                // tab's heading or the card's edge.
                 const last = index === cells.length - 1;
                 const rowY = last ? 'pt-2.5 pb-3' : 'py-2.5';
                 return (
@@ -1331,7 +1258,6 @@ function OutputCells({
   );
 }
 
-// A change with its cell split: Orders!B4 as the tab Orders and B4.
 const cellParts = (change: CellChange) => {
   const at = change.cell.lastIndexOf('!');
   return {
@@ -1360,7 +1286,6 @@ const seconds = (ms: number) =>
     ? `${Math.max(1, Math.round(ms / 1000))}s`
     : `${Math.floor(ms / 60_000)}m ${Math.round((ms % 60_000) / 1000)}s`;
 
-// To the millisecond: parts of one answer arrive within a few of each other.
 const clockMs = (at: string) =>
   `${clock(at)}.${String(new Date(at).getMilliseconds()).padStart(3, '0')}`;
 

@@ -2,17 +2,6 @@
 
 import { useEffect, useRef, type CSSProperties } from 'react';
 
-/*
-  Where the definitions still waiting on a person are, while the page
-  scrolls: a dot for each, in its status's tone, in a gutter beside the
-  cards. Each dot is sticky in a track as tall as the list, placed level
-  with its card's status pill: the browser holds it at the pane's bottom
-  while the card is further down, beside the pill while it is in view, and
-  at the top once passed. Code only measures where the pills are when the
-  list's layout changes, and gives a dot a beat as it comes to rest. A dot
-  takes the person to its card.
-*/
-
 export type Pending = {
   id: string;
   name: string;
@@ -38,13 +27,10 @@ export function PendingDots({
   const nav = useRef<HTMLElement>(null);
   const key = pending.map((p) => p.id).join(',');
 
-  // Each track's spacer is as tall as its pill is far down the list; that
-  // changes with the layout, never with scrolling.
   useEffect(() => {
     const list = nav.current?.parentElement;
     if (!list) return;
     const place = () => {
-      // The tracks start level with the first card's status pill.
       const start = list
         .querySelector('.rules-status-out')
         ?.getBoundingClientRect();
@@ -75,8 +61,6 @@ export function PendingDots({
     return () => observer.disconnect();
   }, [key, anchorOf]);
 
-  // A dot comes to rest when its place beside the pill enters the band its
-  // sticky insets leave in the pane.
   useEffect(() => {
     const scroller = scrollerOf(nav.current);
     if (!scroller) return;
@@ -100,8 +84,6 @@ export function PendingDots({
         { root: scroller, rootMargin: `-${top} 0px -${bottom} 0px` },
       );
       observer.observe(dot.parentElement!.querySelector('.rules-dot-mark')!);
-      // Clear the animation trigger after its first beat; the played marker
-      // stays on the dot through observer resets when the pending list changes.
       const ended = () => delete dot.dataset.arrived;
       dot.addEventListener('animationend', ended);
       return () => {

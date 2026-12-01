@@ -25,19 +25,11 @@ import {
 import { dropEverything, RESETTABLE, resetRefusal } from './reset';
 import { processes } from './schema';
 
-// Only the call is asserted: the package works inside a Vercel request.
 vi.mock('@vercel/functions/db-connections', () => ({
   attachDatabasePool: vi.fn(),
 }));
 
-/*
-  Which driver the app opens, without reaching any server: a URL that
-  answers nothing is enough to show the node-postgres path is built, since
-  nothing connects until a query is made.
-*/
-
 const MIGRATIONS = path.join(process.cwd(), 'drizzle');
-// Syntactically a database URL; nothing listens on port 1.
 const UNREACHABLE = 'postgres://someone:secret@127.0.0.1:1/nothing';
 
 const tables = async (db: Database) =>
@@ -68,8 +60,6 @@ describe('the driver', () => {
   });
 
   it('takes an empty URL for none, and keeps PGlite in a folder of its own when asked', () => {
-    // The browser tests' server is given both empty so a developer's
-    // .env.local cannot send it to a real database.
     expect(
       driverFor({
         DATABASE_URL: '',
@@ -93,12 +83,10 @@ describe('the driver', () => {
     expect(() =>
       driverFor({ VERCEL: '1', DATABASE_URL: '', DATABASE_URL_UNPOOLED: '' }),
     ).toThrow(/no local one to fall back to/);
-    // With a URL it is the pool as anywhere, and nothing is created on disk.
     expect(driverFor({ VERCEL: '1', DATABASE_URL: UNREACHABLE })).toEqual({
       kind: 'node-postgres',
       url: UNREACHABLE,
     });
-    // database() reports it as its own failure and, asked again, tries again.
     vi.stubEnv('VERCEL', '1');
     vi.stubEnv('DATABASE_URL', '');
     await expect(database()).rejects.toThrow(/DATABASE_URL is not set/);
@@ -132,7 +120,6 @@ describe('the driver', () => {
       connectionTimeoutMillis: 10_000,
       query_timeout: 30_000,
     });
-    // The same one for the life of the process.
     expect(await database()).toBe(db);
     expect(existsSync(path.join(scratch(), 'data'))).toBe(false);
   });
@@ -166,9 +153,7 @@ describe('the driver', () => {
   it('opens one database for requests that arrive together, and again after it is closed', async () => {
     vi.stubEnv('SAFEPOINT_PGLITE_IN_TESTS', '1');
     const folder = path.join(scratch(), 'data', 'pglite');
-    // The migrations are found beside the working directory.
     symlinkSync(MIGRATIONS, path.join(scratch(), 'drizzle'));
-    // Not yet opened: the first request finds nothing, and so does the second.
     const [one, two, three] = await Promise.all([
       database(),
       database(),
@@ -179,8 +164,6 @@ describe('the driver', () => {
     expect(await tables(one)).toContain('source_reads');
     await one.insert(processes).values({ id: 'first-run' });
     await closeDatabase();
-    // A second process on the same folder: what the first kept is there, and
-    // it is migrated once, not again.
     const [again] = await Promise.all([database(), database()]);
     expect(again).not.toBe(one);
     expect(await again.select().from(processes)).toMatchObject([
@@ -200,7 +183,6 @@ describe('the driver', () => {
     expect(await tables(opened.db)).toContain('rulebook_revisions');
     await opened.db.insert(processes).values({ id: 'kept-on-disk' });
     await opened.close();
-    // Kept on disk: opened again, it is there, and migrating again is a no-op.
     const again = await open(driverFor({}), { migrations: MIGRATIONS });
     expect(await again.db.select().from(processes)).toMatchObject([
       { id: 'kept-on-disk' },

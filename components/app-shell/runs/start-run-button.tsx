@@ -3,7 +3,6 @@
 import { useId, useRef, useState, type RefObject } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DialogTrigger, Popover } from 'react-aria-components';
-// Deep import: Blode's barrel is the whole icon library.
 import BoltFilled from 'blode-icons-react/icons/bolt-filled';
 import ChevronDown from 'blode-icons-react/icons/chevron-down';
 import Play from 'blode-icons-react/icons/play';
@@ -27,21 +26,12 @@ import {
 } from '@/lib/models';
 import { useRunSelection } from './run-selection';
 
-/*
-  Starts a run by hand, from the runs header: the other way a run begins, so it
-  sits where the list of them does. Both buttons sit in one pill, lightly washed
-  at rest. Each answers its own pointer: the start button brings the pill's
-  wash up, the chevron its own circle, and an open note looks as the pointer
-  left it. One press starts it under the current instructions; the chevron
-  beside it opens a note for this run alone first.
-*/
 export function StartRunButton() {
   const selection = useRunSelection();
   const walkthrough = useWalkthrough();
   const screenSettled = useScreenSettled();
   const hintId = useId();
   const [noteOpen, setNoteOpen] = useState(false);
-  // The tooltips of both buttons stand over the pill, not over their own icon.
   const pill = useRef<HTMLSpanElement>(null);
   const startButtonRef = useRef<HTMLButtonElement>(null);
   if (!selection) return null;
@@ -153,7 +143,6 @@ function InstructionsPopover({
 }) {
   const [text, setText] = useState('');
   const [modelPlan, setModelPlan] = useState<ModelPlan | ''>('');
-  // Development only: a run drafting its own rulebook, to compare models.
   const [ownRulebook, setOwnRulebook] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
   const canOpen = Boolean(start || startMock);
@@ -187,7 +176,6 @@ function InstructionsPopover({
       </HeadIconButton>
       <Popover
         ref={popoverRef}
-        // From the pill's left edge, over the thread, not from the chevron.
         triggerRef={pill}
         placement="bottom start"
         offset={6}
@@ -204,8 +192,6 @@ function InstructionsPopover({
               event.preventDefault();
               const note = text.trim();
               close();
-              // The note is kept until the run is: a refused start leaves
-              // it to try again.
               void start?.(
                 note,
                 modelPlan || 'gemini',
@@ -279,8 +265,6 @@ function InstructionsPopover({
 
 const GEMINI_MODELS = DRAFTING_MODELS.filter((id) => !isTrialModel(id));
 
-// A run with a rulebook of its own compares models side by side; offered in
-// development only, where the run list marks each run's models.
 const OWN_RULEBOOKS = process.env.NODE_ENV === 'development';
 
 function RunModelSelect({

@@ -1,6 +1,3 @@
-// A client component for the marker's sake: `Focusable` resolves its single
-// child on the client, and a child handed to it from a server component
-// arrives unresolved. It also holds whether the step is folded.
 'use client';
 
 import { pacedDuration } from '@/lib/ui/motion';
@@ -16,7 +13,6 @@ import {
   type ReactNode,
 } from 'react';
 import { MORPH_WORDS_MS, MorphingText } from '@/components/ui/morphing-text';
-// Deep imports, as in menu-parts.tsx: the barrel is the whole library.
 import ArrowUpRight from 'blode-icons-react/icons/arrow-up-right';
 import ChevronTriangleDown from 'blode-icons-react/icons/chevron-triangle-down-small-filled';
 import ArrowsRepeatCircleFilled from 'blode-icons-react/icons/arrows-repeat-circle-filled';
@@ -37,37 +33,16 @@ import {
 } from '@/lib/shell/model';
 import { cx } from '@/lib/ui/cx';
 
-/*
-  Two looks while they are compared on /workbench/run. `current` is the thread
-  as it shipped; `proposed` is the quieter one. The `.thread` list names its
-  look for the stylesheet; this names it for the markup that differs.
-*/
 export type ThreadLook = 'current' | 'proposed';
 export const ThreadLookContext = createContext<ThreadLook>('proposed');
 export const ThreadStepOpenContext = createContext(true);
 
-/*
-  The proposed marks: every one a filled circle of one size, drawn from the
-  icon set's own circle glyphs so the mark in each is centred as its designer
-  meant it, and cut out of the fill. A running step uses three arcs that light
-  in sequence around a dot, then turn together after they dim.
-*/
 const FILLED = {
   complete: CircleCheckFilled,
   attention: ExclamationCircleFilled,
   blocked: CircleXFilled,
 } as const;
 
-/*
-  A step that finished on screen keeps its ring, leaving, until it has folded
-  into the finished mark: the same element throughout, so its loop carries on
-  into the leaving rather than restarting.
-*/
-/*
-  The request did no work, so its mark says where the run came from instead:
-  a person who asked, the schedule, or an earlier run. The same filled circle
-  as the other marks, in the finished grey, so it reads as history.
-*/
 const ORIGIN = {
   manual: CirclePersonFilled,
   schedule: ClockFilled,
@@ -109,8 +84,6 @@ function ProposedMark({
   return <Icon aria-hidden className="thread-icon" />;
 }
 
-// 20 units of viewBox for the 20px mark. pathLength writes the arc as a share
-// of the ring, which the stylesheet breathes while the ring turns.
 export function RunningRing() {
   return (
     <svg
@@ -135,14 +108,6 @@ export function RunningRing() {
 const prefersReducedMotion = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/*
-  `enter` plays the arrival before the loop and stays set for the ring's life,
-  since the loop's timing counts from it. `leaving` starts at once, from
-  wherever the loop has got to: the arcs fold back into the dot, then the dot
-  grows into the check, which is drawn here so the two move as one mark;
-  `onLeft` fires once it has settled.
-  The ring keeps the running colour while the mark beneath it changes status.
-*/
 export function SegmentedRing({
   count,
   enter = false,
@@ -153,17 +118,12 @@ export function SegmentedRing({
 }: {
   count: 3 | 4;
   enter?: boolean;
-  // Arrived as a small dot along the line: it waits for the travel, and
-  // grows from that dot rather than from nothing.
   travelled?: boolean;
   leaving?: boolean;
-  // The finished mark it leaves into.
   into?: typeof CircleCheckFilled;
   onLeft?: () => void;
 }) {
   const start = count === 3 ? -126 : -90;
-  // Under reduced motion nothing animates, so no animation's end can say the
-  // mark has settled: it has, at once.
   const latestOnLeft = useRef(onLeft);
   useLayoutEffect(() => {
     latestOnLeft.current = onLeft;
@@ -220,10 +180,6 @@ export function SegmentedRing({
   );
 }
 
-/*
-  The marker. It is focusable because a hover-only reveal puts the status word
-  out of reach of a keyboard.
-*/
 function Marker({
   step,
   arrived,
@@ -249,12 +205,9 @@ function Marker({
     <span
       className={cx(
         'thread-dot',
-        // The proposed marks take their colours from the stylesheet, per
-        // status and per whether the step is the latest.
         look === 'current' ? toneText[marker.tone] : undefined,
       )}
       data-status={step.status}
-      // The proposed ring leaves on its own; the shipped mark settles here.
       data-settling={(look === 'current' && settling) || undefined}
       tabIndex={inButton ? undefined : 0}
       role={inButton ? undefined : 'img'}
@@ -287,13 +240,10 @@ function Marker({
   );
 }
 
-// What a flag can do: open the thing it names.
 export type FlagAction = { label: string; onPress: () => void };
 
-// A neutral fact that opens what it names -- the instructions a run ran under.
 export type StepReference = {
   label: string;
-  // Absent where there is nowhere to open it: the pill is then only a fact.
   action?: FlagAction;
 };
 
@@ -341,13 +291,6 @@ export function StepLink({
   );
 }
 
-/*
-  Open is earned: a step is unfolded while it is running, when it stopped the
-  run, or when it is the step the run is waiting on. Everything behind it folds
-  to its name and one fact, one press away, so the page only ever has one thing
-  to read. A step that changes status takes the fold its new status earns; a
-  fold the reader chose holds until then.
-*/
 function earnsOpen(step: ProcessStep, latest: boolean) {
   return (
     step.origin !== undefined ||
@@ -357,15 +300,8 @@ function earnsOpen(step: ProcessStep, latest: boolean) {
   );
 }
 
-/*
-  How long a step watched starting has been running, counting up beside it
-  where a finished step says what it took: a real signal for work of no known
-  length. Only where it started on screen, which is when its start is known.
-  Hidden from assistive technology, which hears milestones, not a ticking count.
-*/
 function Elapsed({ reveal }: { reveal: boolean }) {
   const [seconds, setSeconds] = useState(0);
-  // The clock time it started, as a finished step shows its window.
   const [since, setSince] = useState<string>();
   useEffect(() => {
     const start = performance.now();
@@ -383,8 +319,6 @@ function Elapsed({ reveal }: { reveal: boolean }) {
   const minutes = Math.floor(seconds / 60);
   return (
     <>
-      {/* Each number morphs on its own, with its unit after it: torph rolls
-          a digit only when it stands as a number, not fused to a letter. */}
       <span
         className="thread-step-time-face"
         data-shown={!reveal || !since || undefined}
@@ -425,19 +359,10 @@ export function ThreadStep({
 }: {
   step: ProcessStep;
   latest?: boolean;
-  // A demo's thread, where a finished step stays open rather than folding to
-  // its name; the reader can still fold it.
   keepOpen?: boolean;
-  // The newest step drawn, whose name stays bright: unlike `latest`, it moves
-  // on only when the next step has actually arrived. A thread that does not
-  // hold steps back can leave it to `latest`.
   current?: boolean;
-  // Arrived while the reader watched, rather than with the page: it eases in.
   enter?: boolean;
-  // Saved state can arrive while a thread is still hidden.
   restoring?: boolean;
-  // Whether the step is still moving after a change on screen -- its mark
-  // leaving, its fold shutting -- so the thread can hold what comes next.
   onBusy?: (id: string, busy: boolean) => void;
   flagAction?: FlagAction;
   reference?: StepReference;
@@ -448,8 +373,6 @@ export function ThreadStep({
   const stepRef = useRef<HTMLLIElement>(null);
   const foldRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  // The fold's duration follows the body's height, within the CSS limits.
-  // Only the measurement lives here; the stylesheet turns it into time.
   useLayoutEffect(() => {
     const fold = foldRef.current;
     const body = bodyRef.current;
@@ -461,9 +384,6 @@ export function ThreadStep({
         '--thread-fold-height',
         String(Math.round(height)),
       );
-      // An open body whose content changes eases to its new height, at the
-      // fold's pace, rather than jumping. A fold opening or shutting already
-      // moves on its own, and the content is not what changed then.
       const from = last;
       last = height;
       const clip = body.parentElement;
@@ -474,16 +394,11 @@ export function ThreadStep({
         !clip ||
         step?.dataset.open === undefined ||
         step.dataset.entering !== undefined ||
-        // Settling while its page is still unseen (a restored run before it
-        // fades in): there is nothing to ease from.
         !fold.checkVisibility({
           opacityProperty: true,
           visibilityProperty: true,
         }) ||
         fold.getAnimations().length > 0 ||
-        // A fold or SmoothHeight inside the body eases itself; following it
-        // frame by frame would restart this ease each frame and clip content
-        // below it.
         body
           .getAnimations({ subtree: true })
           .some(
@@ -496,7 +411,6 @@ export function ThreadStep({
         prefersReducedMotion()
       )
         return;
-      // Mid-ease, it carries on from where it has got to.
       const easing = clip.getAnimations();
       const start = easing.length ? clip.getBoundingClientRect().height : from;
       easing.forEach((animation) => animation.cancel());
@@ -513,8 +427,6 @@ export function ThreadStep({
   }, [restoring]);
   const earned = keepOpen || earnsOpen(step, latest);
   const [open, setOpen] = useState(earned);
-  // Set the fold's height synchronously before paint when opening so the CSS
-  // transition reads the real body height instead of a prior placeholder's.
   useLayoutEffect(() => {
     const fold = foldRef.current;
     const body = bodyRef.current;
@@ -525,12 +437,8 @@ export function ThreadStep({
     );
   }, [open, restoring]);
   const [settled, setSettled] = useState(earned);
-  // Opened by the reader rather than by the run: it stays open as the run
-  // moves on. One they shut opens again only when the step earns it anew.
   const [kept, setKept] = useState(false);
-  // Shutting on screen, until the fold's own transition ends.
   const [closing, setClosing] = useState(false);
-  // This pass's fold, for the body below: a set state is only read next pass.
   let closingNow = closing;
   if (settled !== earned) {
     setSettled(earned);
@@ -542,21 +450,12 @@ export function ThreadStep({
       setOpen(earned);
     }
   }
-  // A fold that shuts keeps the box it showed open only while closing, so it
-  // closes over what the reader saw rather than first growing into the
-  // finished box; once shut, it updates while hidden so reopening never replays
-  // an exit animation.
   const [heldBody, setHeldBody] = useState(children);
   if (!closingNow && heldBody !== children) setHeldBody(children);
   const body = closingNow ? heldBody : children;
-  // Whether the step finished while on screen: its marker settles once. Read
-  // at the change, so a step that loads finished never plays it.
   const [status, setStatus] = useState(step.status);
   const [settling, setSettling] = useState(false);
-  // Whether its running ring plays the arrival: it started while watched.
   const [arrived, setArrived] = useState(enter && step.status === 'running');
-  // Fixed for the ring's life, since its loop is timed from it: the ring
-  // arrived along the line rather than in place.
   const [travelled] = useState(enter && step.status === 'running');
   let settlingNow = settling;
   if (status !== step.status) {
@@ -565,18 +464,11 @@ export function ThreadStep({
     if (!restoring && step.status === 'running') setArrived(true);
     setStatus(step.status);
   }
-  // Only the proposed ring leaves on screen and reports when it has; the
-  // shipped mark settles in place with nothing to wait for.
   const proposed = useContext(ThreadLookContext) === 'proposed';
-  // The row goes on saying what the step was doing until its mark has become
-  // the finished one, and changes with it: one thing at a time.
   const [heldRow, setHeldRow] = useState(step);
   const holdingRow = settlingNow && proposed;
   if (!holdingRow && heldRow !== step) setHeldRow(step);
   const row = holdingRow ? heldRow : step;
-  // A flag comes and goes rather than popping: one that appears after the
-  // step was drawn fades in, and one that is withdrawn stays, fading, until
-  // it has gone. Under reduced motion nothing fades, so it simply goes.
   const flagText = row.flagWhenClosed ? undefined : row.flag;
   const [flag, setFlag] = useState<{
     text: string;
@@ -592,10 +484,7 @@ export function ThreadStep({
       restoring || prefersReducedMotion() ? null : { ...flag, motion: 'out' },
     );
   }
-  // Set at mount and cleared once the arrival has played, so a step that was
-  // already here keeps still, and a later fold opens without the wait.
   const [entering, setEntering] = useState(enter);
-  // Its mark arrives along the line from the step before: how far that is.
   useLayoutEffect(() => {
     const item = stepRef.current;
     const before = item?.previousElementSibling;
@@ -608,9 +497,6 @@ export function ThreadStep({
   }, [entering]);
 
   const leaving = settling && proposed;
-  // Once its mark has landed, the line into it fills; the next step waits for
-  // that too, so it sets off down a line that has finished drawing. Read from
-  // the fill's own transition on the step above, not timed here.
   const [filling, setFilling] = useState(false);
   useEffect(() => {
     const above = stepRef.current?.previousElementSibling;
@@ -624,13 +510,9 @@ export function ThreadStep({
     return () => above.removeEventListener('transitionend', filled);
   }, [filling]);
   const busy = leaving || closing || filling;
-  // It trailed a line while it worked: the next step's line grows from it.
   const trailed = travelled || arrived;
-  // Not to be folded while it is the request or still working: it stays open,
-  // with no control and no hover, until its finished mark has landed.
   const fixed =
     step.origin !== undefined || step.status === 'running' || leaving;
-  // One pass across the name once the finished mark has landed.
   const [flourish, setFlourish] = useState(false);
   const latestOnBusy = useRef(onBusy);
   useLayoutEffect(() => {
@@ -640,7 +522,6 @@ export function ThreadStep({
     latestOnBusy.current?.(step.id, busy);
   }, [busy, step.id]);
   useEffect(() => () => latestOnBusy.current?.(step.id, false), [step.id]);
-  // The duration gives way to its clock times under the pointer or the focus.
   const [reveal, setReveal] = useState(false);
 
   const showWindow = reveal && row.window !== undefined;
@@ -673,14 +554,12 @@ export function ThreadStep({
       data-open={open || undefined}
       data-flag-when-closed={row.flagWhenClosed || undefined}
       data-entering={entering || undefined}
-      // The line into this step stays dotted until its mark has left.
       data-settling={leaving || undefined}
       data-flourish={flourish || undefined}
       data-filling={filling || undefined}
       data-trailed={trailed || undefined}
       data-fixed={fixed || undefined}
       data-heading-action={(fixed && headingAction) || undefined}
-      // How its ring's loop is timed, which the name's shimmer follows.
       data-mark={travelled ? 'travelled' : arrived ? 'arrived' : undefined}
       onAnimationEnd={(event) => {
         if (
@@ -712,7 +591,6 @@ export function ThreadStep({
           <span className="thread-step-heading-content">
             <span className="thread-step-heading-name">{row.name}</span>
             <StepLink label={headingAction.label} inHeading />
-            {/* Its fact still stands beside the link: when it was asked. */}
             {row.label ? (
               <span
                 className="thread-step-fact"
@@ -726,12 +604,8 @@ export function ThreadStep({
       ) : (
         <span className="thread-marker">{marker(false)}</span>
       )}
-      {/* One row: the toggle stretches across it, so the whole row answers
-          the pointer, and a flag sits above the stretch as its own control. */}
       {fixed && headingAction ? null : (
         <div className="thread-step-row">
-          {/* A step that cannot fold names itself with a label, not a
-            control: the request, and a step still at work. */}
           {fixed ? (
             <span className="thread-step-toggle">{row.name}</span>
           ) : (
@@ -761,9 +635,6 @@ export function ThreadStep({
                   {factText(row.label)}
                 </span>
               ) : null}
-              {/* Its own pill, in the step's tone: the part of the fact that is
-                the problem, divided from the part that is not -- and, where
-                there is somewhere to take the reader, the way there. */}
               {row.flagWhenClosed && row.flag ? (
                 <span
                   className="thread-step-flag"
@@ -819,8 +690,6 @@ export function ThreadStep({
             </span>
           ) : row.duration ? (
             <span className="thread-step-time">
-              {/* Both readings share one cell and cross-fade vertically, so the
-                column keeps its width and nothing slides sideways. */}
               <span
                 className="thread-step-time-face"
                 data-shown={!showWindow || undefined}

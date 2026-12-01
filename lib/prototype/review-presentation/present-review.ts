@@ -21,14 +21,6 @@ import {
   type ReviewPresentation,
 } from './types';
 
-/*
-  The presenter turns the validated replay into serialisable strings and
-  numbers for the interface. It performs display arithmetic that the fixture
-  README documents (projected margin, available supply) and labels every such
-  value as derived. It never decides eligibility: the policy result is always
-  the replayed finding.
-*/
-
 export function presentReview(replay: ReviewedReplay): ReviewPresentation {
   const evidenceIndex = buildEvidenceIndex(replay);
   const campaign = replay.scenario.promotionBrief.campaign;

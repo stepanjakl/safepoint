@@ -1,33 +1,5 @@
 import { Fragment, useId, type SVGProps } from 'react';
 
-/*
-  Outlines extruded into solids and drawn in parallel projection, hidden lines
-  removed. Nothing is approximated: a parallel projection of a plane is affine,
-  so every curve stays a cubic Bézier through every step, and a curve is split
-  only where its wall turns edge-on to the viewer, a root of a quadratic.
-
-  - A solid is closed loops in its own plan (x right, y toward the viewer at
-    yaw 0), all extruded from the ground to one height.
-  - A view turns the plan by `yaw` (clockwise seen from above) into x', y',
-    projects it, then turns the drawing by `roll` (clockwise). Orthographic
-    looks at `elevation` (negative from below): X = x', Y = y'·sin ε − z·cos ε;
-    ISOMETRIC is the elevation at which three axes turned 45° from the plan's
-    are drawn equal, 120° apart. Oblique keeps the front true and draws depth
-    receding at `angle`, scaled by `depth` (cavalier 1, cabinet ½). Plan
-    oblique keeps the plan true and draws heights scaled by `height`.
-  - Every one is X = l·p, Y = m·p − rise·z, so verticals stay vertical until
-    the roll. The sight direction is the one that draws as a point, l × m with
-    the sign that makes X, Y and it a right-handed frame.
-  - A wall faces the viewer where its edge runs against the loop's turn across
-    the screen. A run of such edges is a strip, and a strip runs one way across
-    the screen, so it never covers itself.
-
-  Hidden lines are removed by painting, inside a mask: each strip, then each
-  cap, fills black over what it hides and strokes its own edges white. The caps
-  facing the viewer go last: tops from above, bottoms from below, each all at
-  one height, so a sight line that reaches one has met nothing else. Two
-  strips over one X are ordered by depth along the sight direction there.
-*/
 const BOX = 96;
 const C = BOX / 2;
 const SPAN = 80;
@@ -40,7 +12,6 @@ export type Loop = readonly Cubic[];
 export type Solid = {
   loops: readonly Loop[];
   height: number;
-  /** The plan point it turns about; the centre of its box if not given. */
   axis?: Point;
 };
 export type View = { yaw: number; roll?: number } & (
@@ -48,18 +19,11 @@ export type View = { yaw: number; roll?: number } & (
   | { kind: 'oblique'; angle: number; depth: number }
   | { kind: 'plan oblique'; height: number }
 );
-/**
- * `view` fills the box; `balance` too, but centred across on where the drawn
- * area balances, which is where the eye puts its middle; `turntable` keeps one
- * scale, and the axis at the centre, in every view.
- */
 export type Fit = 'view' | 'balance' | 'turntable';
 export type Layer = {
   loop: number;
   kind: 'wall' | 'top' | 'bottom';
-  /** The closed region it covers. */
   region: Cubic[];
-  /** The lines it draws, each a run of joined cubics. */
   lines: Cubic[][];
 };
 
@@ -90,7 +54,6 @@ const reverse = (c: Cubic): Cubic => [c[3], c[2], c[1], c[0]];
 export const mapLoop = (loop: Loop, f: (p: Point) => Point): Loop =>
   loop.map((c) => mapCubic(c, f));
 
-/** Path data as closed loops: absolute M, L, H, V, C and Z only. */
 export function loopsFromPath(d: string): Loop[] {
   const loops: Cubic[][] = [];
   let start: Point = [0, 0];
@@ -139,7 +102,6 @@ function split([p0, p1, p2, p3]: Cubic, t: number): [Cubic, Cubic] {
   ];
 }
 
-/* Where one coordinate of a curve turns: the roots in (0, 1) of its derivative. */
 function turns(c: Cubic, axis: 0 | 1): number[] {
   const [p0, p1, p2, p3] = c.map((p) => p[axis]) as [
     number,
@@ -178,7 +140,6 @@ function splitAt(c: Cubic, ts: number[]): Cubic[] {
   return out;
 }
 
-/** The exact box around curves, as [minX, minY, maxX, maxY]. */
 export function bounds(cubics: readonly Cubic[]) {
   const points = cubics.flatMap((c) => [
     c[0],
@@ -202,9 +163,7 @@ const rotate = (deg: number) => {
 };
 const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1];
 
-/** A view as X = l·p, Y = m·p − rise·z for a plan point p at height z, before the roll. */
 function projection(view: View) {
-  // X = x' + b·y' and Y = d·y', in the plan turned by yaw.
   let [b, d, rise] = [0, 1, 1];
   if (view.kind === 'oblique') {
     b = -view.depth * Math.cos(view.angle / DEG);
@@ -224,7 +183,6 @@ function projection(view: View) {
   };
 }
 
-/** A point of the plan at height z, as the view draws it. */
 export function projector(view: View) {
   const { l, m, rise, roll } = projection(view);
   const turn = rotate(roll);
@@ -232,7 +190,6 @@ export function projector(view: View) {
     turn([dot(l, p), dot(m, p) - rise * z]);
 }
 
-/* +1 or −1 by the way a loop turns. */
 function turning(loop: Loop) {
   let sum = 0;
   for (const c of loop)
@@ -246,7 +203,6 @@ function turning(loop: Loop) {
 
 type Strip = Layer & { plan: Cubic[]; x: readonly [number, number] };
 
-/* An edge's depth at screen X: one value, or a span where it runs edge-on. */
 function spanAt(top: Cubic[], x: number): [number, number] | null {
   let span: [number, number] | null = null;
   const take = (y: number) => {
@@ -275,7 +231,6 @@ function spanAt(top: Cubic[], x: number): [number, number] | null {
   return span;
 }
 
-/* Whether a is nearer than b, where one could cover the other; null if neither can. */
 function nearer(a: Strip, b: Strip): boolean | null {
   const lo = Math.max(a.x[0], b.x[0]);
   const hi = Math.min(a.x[1], b.x[1]);
@@ -289,7 +244,6 @@ function nearer(a: Strip, b: Strip): boolean | null {
   return null;
 }
 
-/* Strips far to near: a topological order of "is covered by". */
 function paintOrder(strips: Strip[]): Strip[] {
   const after = strips.map(() => [] as number[]);
   const before = strips.map(() => 0);
@@ -316,7 +270,6 @@ function paintOrder(strips: Strip[]): Strip[] {
   return order;
 }
 
-/** A solid in a view, in its own units: what to paint, far to near. */
 export function scene({ loops, height }: Solid, view: View) {
   const { l, m, rise, roll } = projection(view);
   const sight = [-rise * l[1], rise * l[0], l[0] * m[1] - l[1] * m[0]] as const;
@@ -324,7 +277,6 @@ export function scene({ loops, height }: Solid, view: View) {
     dot(l, p),
     dot(m, p) - rise * z,
   ];
-  // A plan point's screen X and its depth along the sight line, where walls are sorted.
   const across = (p: Point): Point => [
     dot(l, p),
     sight[0] * p[0] + sight[1] * p[1],
@@ -369,7 +321,6 @@ export function scene({ loops, height }: Solid, view: View) {
       const top = at(part, height);
       const bottom = at(part, 0);
       const [x0, , x1] = bounds(depth);
-      // Every edge of a strip is a crease or a silhouette, so its outline is its lines.
       const region = [
         ...top,
         line(top.at(-1)?.[3] as Point, bottom.at(-1)?.[3] as Point),
@@ -399,11 +350,6 @@ export function scene({ loops, height }: Solid, view: View) {
   return { layers, bounds: bounds(layers.flatMap((l) => l.region)) };
 }
 
-/**
-  Where the area a drawing covers balances: its centroid, found a row at a
-  time. Each row's intervals inside any region are merged, so overlapping
-  regions count once.
-*/
 export function balance(layers: readonly Layer[], rows = 256): Point {
   const polys = layers.map((l) =>
     l.region.flatMap((c) =>
@@ -446,7 +392,6 @@ export function balance(layers: readonly Layer[], rows = 256): Point {
   return [mx / area, my / area];
 }
 
-/** A solid in a view, placed in the 96 box with `span` across its longer side. */
 export function drawExtrusion(
   solid: Solid,
   view: View,
@@ -459,15 +404,11 @@ export function drawExtrusion(
   if (fit !== 'turntable') {
     const [x0, y0, x1, y1] = box;
     k = span / Math.max(x1 - x0, y1 - y0);
-    // Down the page the box still centres, so the space above the text holds.
     at = [
       fit === 'balance' ? balance(layers)[0] : (x0 + x1) / 2,
       (y0 + y1) / 2,
     ];
   } else {
-    // A sphere about the axis at mid-height draws within a circle of its radius
-    // times the projection's largest stretch, whatever the yaw or roll; the
-    // control points bound the curves.
     const all = solid.loops.flat();
     const [x0, y0, x1, y1] = bounds(all);
     const centre: Point = solid.axis ?? [(x0 + x1) / 2, (y0 + y1) / 2];
@@ -500,11 +441,6 @@ const pathOf = (run: Cubic[], closed: boolean) =>
         .join('')}${closed ? 'Z' : ''}`
     : '';
 
-/**
- * Layers drawn as lines in currentColor, one stroke wide at 96px. `crop` trims
- * the box to the drawing's height and its line, rounded out to whole pixels
- * about the same middle, and sizes it one unit to the pixel.
- */
 export function Extrusion({
   layers,
   crop = false,

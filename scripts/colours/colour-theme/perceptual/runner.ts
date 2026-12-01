@@ -2,11 +2,6 @@ import type { CDPSession, Page } from '@playwright/test';
 
 import type { Deficiency } from './metrics.ts';
 
-/*
-  Opening a page the way every perceptual check needs it: a stored theme, a
-  neutral family, and nothing moving. The app's theme is a stored preference,
-  not the browser's colour scheme, so it is set before the first paint.
-*/
 export type PageSetup = {
   theme: 'light' | 'dark';
   family?: string;
@@ -32,7 +27,6 @@ export async function setFamily(page: Page, family: string) {
   }, family);
 }
 
-/* Chromium's own colour-vision emulation, through the DevTools protocol. */
 export async function withDeficiency<T>(
   page: Page,
   kind: Deficiency | 'none',
@@ -50,9 +44,6 @@ export async function withDeficiency<T>(
   }
 }
 
-/* The colour a few flat pixels of an element paint, read back from a
-   screenshot: the only way to see what an emulated deficiency or a forced
-   palette actually did. Sample flat fills only; text is anti-aliased. */
 export async function sampleFill(
   page: Page,
   box: { x: number; y: number; width: number; height: number },

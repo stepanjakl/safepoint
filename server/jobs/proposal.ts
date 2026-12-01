@@ -17,13 +17,6 @@ import { holdStandIns } from '@/server/workflows/stand-ins';
 
 import { jobProgress, startJob } from './run-job';
 
-/*
-  Server-only. A proposal as a server-side job, as a draft is (draft.ts): it
-  carries on when the page is closed, and after a restart or a redeploy (a
-  workflow run, server/workflows/proposal.ts), its progress kept in the
-  `jobs` table as it goes, so one that stopped part way and was not carried
-  on says so.
-*/
 export const INTERRUPTED =
   'The server stopped during this proposal, so it did not finish. Propose again to carry on from where it stopped.';
 
@@ -50,8 +43,6 @@ export async function proposalProgress(
   return jobProgress(jobFor(owner, readId, fingerprint));
 }
 
-// Starts a proposal on the read `readId` names and the rules `set` is,
-// unless one is running for them, here or in another process.
 export function startProposal(
   owner: DefinitionProcess,
   set: DefinitionSet,
@@ -78,7 +69,6 @@ export function startProposal(
       instructions: hashOf(text),
       readId,
       fingerprint,
-      // No rules: the model proposes from the instructions alone.
       rules: fingerprint !== fingerprintOf(noRules(text)),
       model: options.model ?? null,
     }),

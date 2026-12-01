@@ -5,9 +5,6 @@ import { z } from 'zod';
 import { createStoredRecord, parseStored } from '../stored-record';
 import { WEEKDAYS, type ProcessSchedule } from '@/lib/shell/schedule';
 
-// A person's changes to a schedule, keyed by process id. Only what they
-// changed is stored: the process supplies the rest, so a schedule nobody has
-// touched follows the process if the process changes.
 const override = z
   .object({
     enabled: z.boolean(),
@@ -24,8 +21,6 @@ const store = createStoredRecord<z.infer<typeof schema>>(
 const parse = (value: string | null) => parseStored(schema, value, {});
 
 export function useProcessSchedule(id: string, fallback: ProcessSchedule) {
-  // The snapshot is the raw string, so an unchanged value is the same value
-  // and nothing re-renders; parsing happens once per change.
   const raw = useSyncExternalStore(store.subscribe, store.read, store.server);
   const schedule = useMemo(
     () => ({ ...fallback, ...parse(raw)[id] }),

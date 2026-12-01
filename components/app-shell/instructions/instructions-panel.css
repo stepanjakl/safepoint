@@ -1,8 +1,3 @@
-/* ── Instruction versions ───────────────────────────────────────────────────
-   A version is a run row (runs-list.css) with its own two right-hand cells:
-   a state and a count.
-   ────────────────────────────────────────────────────────────────────────── */
-
 @layer components {
   .instruction-action-icons {
     display: grid;
@@ -21,8 +16,6 @@
       transition: none;
     }
   }
-
-  /* The run state's box: the mark's height, so the version opposite centres. */
   .instruction-row-state {
     display: inline-flex;
     align-items: center;
@@ -33,7 +26,6 @@
     white-space: nowrap;
     color: var(--sheet-ink-quiet);
   }
-  /* The version runs take now is the one tone in the list, as a run's is. */
   .instruction-row[data-state='current'] :is(.instruction-row-state, .instruction-row-version) {
     color: var(--sp-state-verified);
   }
@@ -43,11 +35,6 @@
     color: var(--sheet-ink-quiet);
   }
 }
-
-/* The gutter the text's clause numbers and the changes' signs share
-   (text-diff.tsx), and the draft's field sets its text past (.draft-field). A
-   row's padding is half a line less the list's gap, so two rows sit a blank
-   line apart, as two paragraphs do in the field. */
 :root {
   --clause-gutter: 2rem;
   --clause-sign: --spacing(6);
@@ -62,15 +49,11 @@
 }
 
 @layer components {
-  /* The field's text where a clause row's is: its edge counted out of the
-     padding, so the lines also wrap where the comparison's do. */
   .draft-field {
     padding-block: calc((1lh - var(--clause-gap)) / 2 - var(--spacing-field-edge));
     padding-inline: calc(var(--clause-gutter) + var(--clause-sign) - var(--spacing-field-edge))
       calc(--spacing(3) - var(--spacing-field-edge));
   }
-  /* Over the field, inset as its text is (.draft-field) and edged as it is,
-     so every line falls where the field's does; only its numbers are seen. */
   .draft-numbers {
     position: absolute;
     inset: --spacing(5);
@@ -83,8 +66,6 @@
     overflow-wrap: break-word;
     pointer-events: none;
   }
-  /* A point at the paragraph's line start; its number sits in the gutter
-     before it, a line tall, as a clause row's does. */
   .draft-number {
     position: relative;
     display: inline-block;
@@ -106,33 +87,20 @@
   }
 }
 
-/* ── The detail's band ──────────────────────────────────────────────────────
-   The section row's band (.sheet-head) leading a version or a draft: what is
-   showing and its actions, with the content scrolling under it.
-   ────────────────────────────────────────────────────────────────────────── */
-
 :root {
-  /* A step above the diff's own tint: on the band it is a label, not a row. */
   --sp-draft-added: light-dark(var(--sp-state-verified-4), var(--sp-state-verified-5));
   --sp-draft-removed: light-dark(var(--sp-state-blocked-4), var(--sp-state-blocked-5));
-  /* A focused strip or count's wash. */
   --sp-draft-glance-focus: light-dark(var(--sp-neutral-150), var(--sp-neutral-725));
-  /* A step up from the band in both themes: a label on it, not a control. */
   --sp-draft-pill-face: light-dark(var(--sp-neutral-25), var(--sp-neutral-725));
   --sp-draft-pill-state-ink: light-dark(var(--sp-neutral-600), var(--sp-neutral-300));
-  /* "Saved", a step further into the pill, as a word count sits on the band. */
   --sp-draft-saved-face: light-dark(var(--sp-neutral-100), var(--sp-neutral-650));
   --sp-draft-saved-ink: light-dark(var(--sp-neutral-700), var(--sp-neutral-200));
-  /* The strip is a glance: unchanged paragraphs recede to a faint step so
-     the changed ones, in the diff's own sign hues, are what it shows. */
   --sp-draft-mark: light-dark(var(--sp-neutral-250), var(--sp-neutral-700));
   --sp-draft-mark-added: var(--sp-state-verified-9);
   --sp-draft-mark-removed: var(--sp-state-blocked-9);
 }
 
 @layer components {
-  /* A control at either end sits as far from it as from the band's top and
-     its rule: half of what the head, less its section rule, leaves of it. */
   .instruction-band {
     --instruction-band-offset: calc(
       (var(--spacing-sheet-head) - var(--sheet-head-rule) - --spacing(7)) / 2
@@ -140,10 +108,6 @@
     gap: --spacing(4);
     padding-inline-end: var(--instruction-band-offset);
   }
-  /* A strip or a count is a tooltip's trigger: focused, it takes a wash, as
-     a control shows focus in its hover face (base.css draws no outline). */
-  /* One height for the strip and the counts, so their tooltips open on one
-     line; the counts' line sets it. */
   .draft-glance {
     display: inline-flex;
     align-items: center;
@@ -157,9 +121,6 @@
     background-color: var(--sp-draft-glance-focus);
     box-shadow: 0 0 0 --spacing(1) var(--sp-draft-glance-focus);
   }
-  /* The draft's name as a label: no edge, since it is not pressed. Once the
-     draft is kept, "Saved" nests at its end, inset as far from the pill's end
-     as from its top and bottom. */
   .draft-pill {
     --draft-pill-height: --spacing(6);
     --draft-saved-height: --spacing(4.5);
@@ -185,7 +146,6 @@
     gap: --spacing(1);
     height: var(--draft-saved-height);
     margin-inline-start: --spacing(1.5);
-    /* A circle round the check alone; the word brings its own room. */
     --draft-saved-check: 0.625rem;
     min-width: var(--draft-saved-height);
     padding-inline: calc((var(--draft-saved-height) - var(--draft-saved-check)) / 2);
@@ -195,19 +155,10 @@
     font-weight: var(--font-weight-semibold);
     white-space: nowrap;
   }
-  /* The small tabs' track pulls itself out by its padding and edge so its
-     first tab meets the content (field-track, filter-tabs.css); here its
-     outline meets the band's inset instead, as the draft's pill does. */
   .instruction-tabs {
     display: flex;
     padding-inline-start: calc(--spacing(0.75) + var(--spacing-field-edge));
   }
-  /*
-    A part of the band that opens and closes in place, as the runs list's
-    arrow opens in its pill: room first, then the part fades in; going, the
-    part fades, then its room closes. Pulled back by the gap its row puts
-    before it, so closed it takes no room at all.
-  */
   .band-collapse {
     --collapse-gap: 0px;
     display: inline-grid;
@@ -237,7 +188,6 @@
   .draft-saved-word {
     --collapse-gap: --spacing(1);
   }
-  /* Its room at the end only while open: a closed column still counts it. */
   .draft-saved-word > * {
     transition: padding var(--duration-state) ease-out var(--duration-state);
   }
@@ -250,7 +200,6 @@
     overflow: clip;
     transition-delay: 0ms;
   }
-  /* One mark per paragraph -- or per run of them, past the cap -- in order. */
   .draft-map {
     display: inline-flex;
     align-items: center;
@@ -258,9 +207,6 @@
     min-width: 0;
     overflow: hidden;
   }
-  /* Two halves, each its own colour: what went in over what came out. Solid
-     colours, never a gradient, so a mark changing kind as the writer types
-     eases from one to the next rather than jumping. */
   .draft-map > span {
     --draft-mark-top: var(--sp-draft-mark);
     --draft-mark-bottom: var(--sp-draft-mark);
@@ -306,7 +252,6 @@
     background: var(--sp-draft-removed);
     color: var(--sp-state-blocked);
   }
-  /* Each place's old digit and new share one cell while they roll past. */
   .draft-figure {
     display: inline-flex;
   }

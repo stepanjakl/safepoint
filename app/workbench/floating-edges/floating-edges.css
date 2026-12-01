@@ -1,5 +1,3 @@
-/* /workbench/floating-edges: a popover's and a tooltip's edge four ways. The
-   app draws 'rim'; the others override its retina edges on this page only. */
 @layer components {
   .floating-edges {
     display: grid;
@@ -7,8 +5,6 @@
     gap: 24px;
     padding: 32px 24px 64px;
   }
-  /* Fixed heights and widths, so every specimen lands on whole pixels and
-     the arrow's junction with the box is read where the app's would be. */
   .floating-edges > h1 {
     block-size: 2.5rem;
   }
@@ -39,7 +35,6 @@
   .floating-edges-backdrop ul {
     block-size: 8rem;
   }
-  /* Over the text, so the outline lies on more than one shade. */
   .floating-edges-tooltip {
     position: absolute;
     inset-block-start: 8px;
@@ -53,10 +48,7 @@
     translate: -50% 0;
   }
 }
-
-/* Unlayered: the app's retina edges are written in layers. */
 @media (min-resolution: 2dppx) {
-  /* As they shipped until November 2026: every soft row translucent. */
   :root[data-edges='retina'] [data-floating='now'] .control-face.surface-popover {
     box-shadow:
       var(--ring-sheen-shadow),
@@ -76,7 +68,6 @@
       0 0 0 var(--highlight-outline-soft)
         color-mix(in srgb, var(--tooltip-outline) var(--highlight-outline-cover), transparent);
   }
-  /* Its arrow: one stroke each for outline, edge and highlight. */
   :root[data-edges='retina'] [data-floating='now'] .tooltip-arrow-layer {
     display: none;
   }
@@ -95,7 +86,6 @@
     :is(.tooltip-arrow-edge, .tooltip-arrow-highlight) {
     stroke-width: 0.75;
   }
-  /* Opaque inside: each soft row a fixed mix of what it lies between. */
   :root[data-edges='retina']
     [data-floating]:not([data-floating='now'])
     .control-face.surface-popover {
@@ -142,9 +132,6 @@
       0 0 0 var(--highlight-outline-soft)
         color-mix(in srgb, var(--tooltip-outline) var(--highlight-outline-cover), transparent);
   }
-
-  /* The outline at whole device pixels, solid; the arrow's outline as wide
-     (--tooltip-outline-width, tooltip.css). */
   :root[data-edges='retina'] [data-floating='half'] {
     --floating-outline: var(--highlight-outline-solid);
   }
@@ -152,8 +139,6 @@
     --floating-outline: calc(2 * var(--dp));
     --tooltip-outline-width: var(--floating-outline);
   }
-  /* The others draw no soft row beyond the outline: their arrow drops the
-     app's (tooltip.css). */
   :root[data-edges='retina']
     [data-floating]:is([data-floating='opaque'], [data-floating='half'], [data-floating='whole'])
     .tooltip-arrow-outline {

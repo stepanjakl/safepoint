@@ -10,13 +10,6 @@ import {
   type RulebookAt,
 } from '@/server/storage/rules/rulebooks';
 
-/*
-  Server-only. Finding, kept: the engine reads the instructions
-  (lib/engine/find.ts) and what it finds is saved as the rulebook for
-  them.
-*/
-
-// Replaces any set kept for these instructions (or that run), approvals and all.
 export async function findDefinitions(
   owner: DefinitionProcess,
   at: RulebookAt,

@@ -9,9 +9,6 @@ import { cx } from '@/lib/ui/cx';
 import type { DefinitionSubject } from '@/lib/engine/subject';
 import type { Definition } from '@/lib/engine/types';
 
-// Where a formula breaks: before each condition joined at its top level by
-// || or &&, and, where a condition is a bracketed group of such conditions,
-// inside the group one level deeper.
 type FormulaLineText = { text: string; level: number };
 
 function splitTop(formula: string): string[] {
@@ -41,7 +38,6 @@ function splitTop(formula: string): string[] {
   return parts;
 }
 
-// The bracket that closes the one opening at `at`, or -1.
 function closing(text: string, at: number): number {
   let depth = 0;
   for (let i = at; i < text.length; i++) {
@@ -68,16 +64,6 @@ function linesOf(formula: string, level = 0): FormulaLineText[] {
   });
 }
 
-// What the definition brings to its formula: blue, dotted, with what it is on
-// hover.
-// Names in a read-only formula take their colour from their lit-name class
-// (rules-step.css), so a lit place can deepen it.
-
-/*
-  What a read-only name is linked by, so hovering one lights every place it
-  is shown: a calculation across the rulebook, a number or group within its
-  own definition, which is the only one that holds it.
-*/
 export const linkKey = (item: Definition, root: string, field: string) =>
   root === 'values' ? `values.${field}` : `${item.id}:${root}.${field}`;
 export const linked = (key: string, hot: string | null) => ({
@@ -90,9 +76,6 @@ const DOTTED =
 const TOKEN =
   /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b([A-Za-z_]\w*)\.([A-Za-z_]\w*)|\b([A-Za-z_]\w*)\b/g;
 
-// One line of a formula, each name drawn by what it reads.
-// A line one level in sits under the condition it opens; a line too long
-// for the box wraps under its own start, past its operator.
 const LEVEL = ['', 'ml-6', 'ml-12', 'ml-18'];
 
 function FormulaLine({
@@ -113,7 +96,6 @@ function FormulaLine({
   reads: Definition[];
   still: boolean;
   hot: string | null;
-  // The names a formula reads data by, and the proposal's fields.
   readRoots: string[];
   proposal: Set<string>;
 }) {
@@ -229,12 +211,6 @@ function FormulaLine({
   );
 }
 
-/*
-  The formula as the app runs it: one condition to a line, the data it reads
-  in the primary ink, the proposal in its own tone, and what the definition
-  brings to it -- the calculations it reads, its constants and groups -- with
-  what each is on hover; a calculation also links to its card.
-*/
 export function Formula({
   subject,
   item,
@@ -245,27 +221,19 @@ export function Formula({
   still = false,
   hot = null,
 }: {
-  // What the process's formulas read and set.
   subject: DefinitionSubject;
   item: Definition;
   formula: string;
   names: Record<string, string>;
   reads: Definition[];
-  // Its fill: floating on the primary box it sits in, or a recess where the
-  // card around it is floating already.
   face?: 'bg-surface-floating' | 'bg-surface-inset';
-  // Read only: names keep their colour but open nothing, and a calculation
-  // it reads is named in its own colour, without a past run's examples.
   still?: boolean;
-  // The linked name under the pointer, lit wherever it is shown.
   hot?: string | null;
 }) {
   const readRoots = useMemo(
     () => ['record', ...subject.data.lookups.map((lookup) => lookup.as)],
     [subject],
   );
-  // The proposal's fields: what each example sets, by the name a formula
-  // reads. Drawn the same in the formula and in each example's heading.
   const proposal = useMemo(
     () => new Set(subject.proposal.map((field) => field.id)),
     [subject],
@@ -275,7 +243,6 @@ export function Formula({
       role="group"
       aria-label={`Formula of ${item.name}`}
       className={cx(
-        // Isolated: a lit name's face sits under its text (rules-step.css).
         'rules-formula value text-meta rounded-control isolate grid min-w-0 grid-cols-1 gap-0.5 px-3 py-2',
         face,
       )}

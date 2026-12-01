@@ -14,23 +14,6 @@ import {
 } from '@/lib/models';
 import type { DefinitionSubject } from './subject';
 
-/*
-  Finding: the model lists, in plain words, the intent of the instructions
-  and every definition in them, in order, each check with what failing it
-  does. Nothing is written yet; each definition is written on its own.
-
-  It also accounts for every sentence: a quantity's working, a check, or only
-  context, and which definitions it belongs to. Asked for one list, Flash-Lite
-  folded the quantities into checks in 3 drafts of 4; asked for this, in none of
-  5. Code holds the answer complete, and a person sees what was set aside. No
-  word of a scenario is involved, so it holds for any instructions.
-
-  It says, for each check, whether the instructions state it for every record
-  or only for some. Code holds each written shape to that (checks.ts): in a real
-  draft a rule limited to some records was written, twice, with no scope, and
-  applied to all of them.
-*/
-
 const findSchema = (subject: DefinitionSubject) =>
   z.object({
     intent: z
@@ -93,11 +76,6 @@ type Found = z.infer<ReturnType<typeof findSchema>>;
 
 const idOf = (id: string) => id.replace(/[^a-z0-9_]/gi, '_').toLowerCase();
 
-// The instructions as sentences, without their list marks, as their language
-// marks them: a decimal or a time stays whole. A list item stays whole too: it
-// is one thing being said, and read apart "If that isn't possible" became a
-// rule of its own. A short line is a sentence as well, heading or not: a rule
-// may be written without a stop.
 export const sentencesOf = (text: string) => {
   const { listMark, sentenceBreak } = LANGUAGE;
   return text
@@ -110,8 +88,6 @@ export const sentencesOf = (text: string) => {
     .filter(Boolean);
 };
 
-// Whatever keeps the answer from accounting for the instructions, in words the
-// model can act on.
 export function accountingProblems(
   sentences: string[],
   found: Found,
@@ -160,7 +136,6 @@ export function accountingProblems(
   return problems;
 }
 
-// A check the answer gives no reading of, which code could then hold nothing to.
 export function labelProblems(
   found: Found,
   { record }: DefinitionSubject,
@@ -175,14 +150,12 @@ export function labelProblems(
     : [];
 }
 
-// How the model is asked: which, through what, and who records each call.
 export type Asking = {
   model?: ModelPreference | null;
   resolve?: Resolve;
   record?: RecordAttempt;
 };
 
-// The set the model's reading of the instructions makes, not yet kept.
 export async function foundDefinitions(
   owner: DefinitionProcess,
   text: string,
@@ -267,7 +240,6 @@ export async function foundDefinitions(
     readId: null,
     foundAt: new Date().toISOString(),
     model,
-    // The confirmed profile the data is read against, when it is.
     ...(subject.data.profile?.confirmedAt
       ? { profileId: subject.data.profile.id }
       : {}),
@@ -277,7 +249,6 @@ export async function foundDefinitions(
       text: d.text,
       result: d.result,
       consequence: d.result === 'check' ? (d.consequence ?? 'block') : null,
-      // Only a check has one; what the shape written for it is held to.
       ...(d.result === 'check' && d.applies_to
         ? { appliesTo: d.applies_to }
         : {}),

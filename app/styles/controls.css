@@ -1,29 +1,14 @@
-/* ── Controls ───────────────────────────────────────────────────────────────
-   The face every control and surface is painted with: registered stops, the
-   control-face and control-wash utilities, and the primary button, secondary
-   button and unavailable families that fill them. Fields, shared chips and the structural edges too.
-   A component with a face of its own keeps it beside its .tsx.
-   ────────────────────────────────────────────────────────────────────────── */
-
-/* A React Aria control under the pointer, focused by keyboard, or pressed: one
-   state, since every face answers all three alike. :is keeps data-*'s weight. */
 @custom-variant interact (&:is([data-hovered], [data-focus-visible], [data-pressed]));
 
 :root {
-  /* The primary button's own stops; no other control reads them. Its ring stays
-     outside the face in both states. Radix's vivid mid-tones are in the dark
-     scale, so the light theme reads from it too. */
   --sp-button-primary-face-top: light-dark(var(--radix-cyan-9), var(--radix-cyan-dark-8));
   --sp-button-primary-face-bottom: light-dark(var(--radix-cyan-10), var(--radix-cyan-dark-6));
   --sp-button-primary-ring-top: light-dark(var(--radix-cyan-11), var(--radix-cyan-dark-10));
   --sp-button-primary-ring-bottom: light-dark(var(--radix-cyan-11), var(--radix-cyan-dark-7));
-  /* A white label reaches about 3:1 on the dark theme's top stop. */
   --sp-button-primary-face-top-hover: light-dark(var(--radix-cyan-10), var(--radix-cyan-dark-9));
   --sp-button-primary-face-bottom-hover: light-dark(var(--radix-cyan-11), var(--radix-cyan-dark-8));
   --sp-button-primary-ring-top-hover: light-dark(var(--radix-cyan-11), var(--radix-cyan-dark-11));
   --sp-button-primary-ring-bottom-hover: light-dark(var(--radix-cyan-12), var(--radix-cyan-dark-9));
-  /* The danger button: built as the primary is, on red, for an action that
-     throws work away. Its own stops; no other control reads them. */
   --sp-button-danger-face-top: light-dark(var(--radix-red-9), var(--radix-red-dark-9));
   --sp-button-danger-face-bottom: light-dark(var(--radix-red-10), var(--radix-red-dark-8));
   --sp-button-danger-ring-top: light-dark(var(--radix-red-11), var(--radix-red-dark-11));
@@ -32,16 +17,10 @@
   --sp-button-danger-face-bottom-hover: light-dark(var(--radix-red-11), var(--radix-red-dark-9));
   --sp-button-danger-ring-top-hover: light-dark(var(--radix-red-11), var(--radix-red-dark-12));
   --sp-button-danger-ring-bottom-hover: light-dark(var(--radix-red-12), var(--radix-red-dark-10));
-  /* A key hint on a lit face: quieter than the label's white, still its own tint. */
   --sp-button-primary-key: light-dark(var(--radix-cyan-2), var(--radix-cyan-dark-12));
-  /* A flat dot that says "on" beside a control. */
   --sp-mark-on: light-dark(var(--radix-cyan-dark-10), var(--radix-cyan-dark-9));
-  /* The icon squares' ink, resting and under the pointer. */
   --sp-icon-quiet-ink: light-dark(var(--sp-neutral-825), var(--sp-neutral-150));
   --sp-icon-quiet-ink-hover: light-dark(var(--sp-neutral-925), var(--sp-neutral-100));
-  /* The line outside a popover's border: none in light, a step past the canvas
-     in dark. A fixed step, since it lies on whatever the popover opens over;
-     at 2x a fainter step beyond it is its soft row, as a ring's is. */
   --sp-popover-outline: light-dark(transparent, var(--sp-neutral-925));
   --sp-popover-outline-soft: light-dark(transparent, var(--sp-neutral-875));
 }
@@ -72,13 +51,6 @@
   --sp-divider-etch: light-dark(var(--sp-neutral-25), var(--sp-neutral-925));
 }
 /* End of generated roles. */
-
-/* ── Control face ───────────────────────────────────────────────────────────
-   The four stops, registered so they animate. `background-image` cannot be
-   transitioned, but a *registered* custom property can: the browser
-   interpolates the colour and repaints the gradient each frame. Unregistered,
-   every state change would snap.
-   ────────────────────────────────────────────────────────────────────────── */
 @property --control-face-top {
   syntax: '<color>';
   inherits: false;
@@ -106,17 +78,8 @@
 @property --control-highlight {
   syntax: '<color>';
   inherits: false;
-  /* No sheen unless a face asks for one, so removing a highlight removes it.
-     Registration requires a literal; var() is not valid here. */
   initial-value: transparent;
 }
-
-/* Two opaque layers: the face clipped to the padding box, the ring to the
-   border box. The opaque face hides the ring everywhere but the 1px border,
-   which is the lit edge -- and the border derives its own inner radius, so
-   there is no radius arithmetic to keep in sync.
-   Geometry only; a colour utility below supplies the stops. Never put a
-   transition-* utility beside this -- it replaces the list and the face snaps. */
 @utility control-face {
   @apply shadow-control-highlight;
   --control-face-border-width: var(--control-ring-width, var(--spacing-control-edge));
@@ -131,9 +94,6 @@
     --control-ring-top, --control-ring-bottom, --control-highlight;
   transition-duration: var(--duration-state);
   transition-timing-function: ease-out;
-
-  /* Safari < 26 misreads rem while an @property transitions: none of those
-     there (STYLING-SYSTEM.md → Motion). Every such list in the app does this. */
   @supports not (anchor-name: --a) {
     transition-property: color, background-color, box-shadow, opacity;
   }
@@ -142,10 +102,6 @@
 @utility mark-on {
   background-color: var(--sp-mark-on);
 }
-
-/* The flat half of the same contract, for controls that answer with a wash
-   rather than a lit face. Same step and curve, so a row and the button beside
-   it settle together. */
 @utility control-wash {
   transition-property:
     color, background-color, border-color, box-shadow, text-decoration-color, opacity;
@@ -175,8 +131,6 @@
   @supports not (anchor-name: --a) {
     transition-property: color, background-color;
   }
-
-  /* Mask out the centre so the ring can fade independently of the face. */
   &::after {
     --control-ring-top: var(
       --icon-button-open-ring-top,
@@ -272,11 +226,6 @@
     }
   }
 }
-
-/* A popover opening from its trigger: the tooltip's scale and fade, a step
-   slower because it holds controls. The origin is the anchored edge, so it
-   opens away from the trigger on any placement. Reduced motion ends it in
-   base.css. */
 @utility popover-motion {
   --popover-out: 100ms;
   transform-origin: var(--trigger-anchor-point);
@@ -304,9 +253,6 @@
   color: var(--sp-text-muted);
   cursor: not-allowed;
 }
-
-/* A text field, as the process search draws one; every field shares it. The
-   edge is its focus indicator, so focus comes last and a pointer never wins. */
 @utility field {
   @apply control-wash;
   border: var(--spacing-field-edge) solid var(--sp-field-edge);
@@ -318,15 +264,12 @@
     color: var(--sp-text-muted);
     transition: color var(--duration-state) ease-out;
   }
-  /* The data attributes are the states /workbench/controls pins. */
   &:is(:hover, [data-hovered]) {
     border-color: var(--sp-field-edge-hover);
   }
   &:is(:focus-within, [data-focus-visible]) {
     border-color: var(--sp-field-edge-active);
   }
-  /* One step short of primary even when focused: at full weight a placeholder
-     reads as something typed. */
   &:is(:hover, [data-hovered], :focus-within, [data-focus-visible])::placeholder,
   &:is(:hover, [data-hovered], :focus-within, [data-focus-visible]) ::placeholder {
     color: var(--sp-text-muted-strong);
@@ -340,24 +283,18 @@
     }
   }
   @media (forced-colors: active) {
-    /* Inset, because a field's container can clip at its edges. */
     &:focus-within {
       outline: 2px solid Highlight;
       outline-offset: -2px;
     }
   }
 }
-
-/* A width only, so it combines with any face utility rather than being a
-   variant of each. */
 @utility control-hairline {
   --control-highlight-width: var(--spacing-control-highlight-hairline);
   --control-highlight-solid: var(--highlight-hairline-solid);
   --control-highlight-soft: var(--highlight-hairline-soft);
   --control-highlight-cover: var(--highlight-hairline-cover);
 }
-
-/* The primary button, built as the secondary is. */
 @utility control-button-primary {
   --control-face-top: var(--sp-button-primary-face-top);
   --control-face-bottom: var(--sp-button-primary-face-bottom);
@@ -365,16 +302,12 @@
   --control-ring-bottom: var(--sp-button-primary-ring-bottom);
   --control-highlight: transparent;
 }
-
-/* Face and ring only: the rest state has no highlight to turn off. */
 @utility control-button-primary-hover {
   --control-face-top: var(--sp-button-primary-face-top-hover);
   --control-face-bottom: var(--sp-button-primary-face-bottom-hover);
   --control-ring-top: var(--sp-button-primary-ring-top-hover);
   --control-ring-bottom: var(--sp-button-primary-ring-bottom-hover);
 }
-
-/* The danger button, built as the primary is. */
 @utility control-button-danger {
   --control-face-top: var(--sp-button-danger-face-top);
   --control-face-bottom: var(--sp-button-danger-face-bottom);
@@ -389,8 +322,6 @@
   --control-ring-top: var(--sp-button-danger-ring-top-hover);
   --control-ring-bottom: var(--sp-button-danger-ring-bottom-hover);
 }
-
-/* The secondary button. */
 @utility control-button-secondary {
   --control-face-top: var(--sp-button-secondary-face-top);
   --control-face-bottom: var(--sp-button-secondary-face-bottom);
@@ -398,16 +329,12 @@
   --control-ring-bottom: var(--sp-button-secondary-ring-bottom);
   --control-highlight: transparent;
 }
-
-/* Face and ring only: the rest state has no highlight to turn off. */
 @utility control-button-secondary-hover {
   --control-face-top: var(--sp-button-secondary-face-top-hover);
   --control-face-bottom: var(--sp-button-secondary-face-bottom-hover);
   --control-ring-top: var(--sp-button-secondary-ring-top-hover);
   --control-ring-bottom: var(--sp-button-secondary-ring-bottom-hover);
 }
-
-/* Unavailable: flat on both layers, so it cannot be mistaken for a live one. */
 @utility control-off {
   --control-face-top: var(--sp-surface-disabled);
   --control-face-bottom: var(--sp-surface-disabled);
@@ -415,14 +342,6 @@
   --control-ring-bottom: var(--sp-off-ring);
   --control-highlight: transparent;
 }
-
-/* ── Surfaces ───────────────────────────────────────────────────────────────
-   The same two-layer construction at panel scale. The face is flat -- a
-   vertical ramp across a whole pane reads as a lighting error rather than a
-   lift -- so the edge is carried by the ring and a top sheen. Every step here
-   comes from LAYER_STEP in scripts/colours/colour-theme/config.ts, and a recess takes
-   the steps of the surface it is cut into from the ground-* it inherits.
-   ────────────────────────────────────────────────────────────────────────── */
 @utility surface-raised {
   --control-face-top: var(--sp-surface-primary);
   --control-face-bottom: var(--sp-surface-primary);
@@ -440,11 +359,6 @@
   --control-highlight: var(--sp-floating-edge);
   @apply ground-floating;
 }
-
-/* One layer above floating, for what opens from a control: the popovers. No
-   highlight: in light the face is the end of the ramp, and in dark the line
-   outside the border sets it off instead. Relative for a static sample; a
-   popover's own position is React Aria's, inline. */
 @utility surface-popover {
   --control-face-top: var(--sp-surface-popover);
   --control-face-bottom: var(--sp-surface-popover);
@@ -452,8 +366,6 @@
   --control-ring-bottom: var(--sp-popover-ring);
   position: relative;
   @apply ground-popover;
-  /* From the padding box, one edge past the border; its corner is the outer
-     radius of rounded-shell, which every popover takes. */
   &::after {
     content: '';
     position: absolute;
@@ -463,9 +375,6 @@
     pointer-events: none;
   }
 }
-
-/* Every pill's shape -- Pill (components/ui/pill.tsx) and the pills that move
-   with stylesheets of their own; each keeps its own size and face. */
 @utility pill-shape {
   display: inline-flex;
   align-items: center;
@@ -478,9 +387,6 @@
   outline: var(--pill-dash-width) dashed var(--sp-text-muted-soft);
   outline-offset: calc(-1 * var(--pill-dash-width));
 }
-
-/* The rule between two rows, drawn over a row's top (or, with --row-rule-top,
-   a table cell's bottom: a <tr> cannot hold it) from --row-rule-inset on. */
 @utility row-rule {
   position: relative;
   &::before {
@@ -500,22 +406,9 @@
     }
   }
 }
-
-/* On a row's other cells: the rule runs on from the first cell's, unbroken. */
 @utility row-rule-flush {
   --row-rule-inset: 0px;
 }
-
-/* A header's and a footer's divider, in the edge of whatever surface holds
-   them: its ring, lit on the body's side -- below a header, above a footer.
-   The rule is --section-rule-width, the lit line one whole row of sheen
-   (--highlight-pane-solid). Both meet the surface's ring rather than cross
-   it: the rule ends at the ring's solid row, which it joins, the lit line at
-   its soft row. A border or a shadow cannot stop short of its box's ends, so
-   one layer paints both, each band inset by its own amount; the border keeps
-   its place, unpainted. Forced colours keep the plain border. */
-/* Over what scrolls beneath the lit line (z-1); a lit row (z-2) and a sticky
-   band (z-3) still cover it. */
 @utility rule-below {
   position: relative;
   z-index: 1;
@@ -569,13 +462,9 @@
   --control-highlight: var(--sp-recessed-edge);
   @apply ground-recessed;
 }
-
-/* A plain bordered surface with a shallow top sheen: it encloses content
-   rather than inviting a press, so it stays flat. */
 @utility enclosure {
   border: var(--edge-rule) solid var(--sp-rule-strong);
   border-radius: var(--radius-control);
-  /* Here, not a :root role: a gradient resolves where it is declared. */
   background-image: linear-gradient(
     to bottom,
     var(--sp-enclosure-edge) 0 var(--highlight-pane-solid),
@@ -584,12 +473,6 @@
     transparent var(--highlight-pane-soft)
   );
 }
-
-/* Optical 0.75px rings on retina (2dppx+) when `data-edges="retina"` is
-   active: stacked inset box-shadows follow any border-radius automatically and
-   stay symmetric on subpixel button widths without Blink's border snapping.
-   Ring and sheen are each a solid and a soft layer (geometry.css); the sheen
-   ends at ring + sheen width, split here because the width is the face's. */
 @media (min-resolution: 2dppx) {
   :root[data-edges='retina'] .control-face:not(.slant) {
     --ring-width: var(--control-ring-width, var(--edge-ring));
@@ -631,9 +514,6 @@
     background-clip: border-box;
     box-shadow: var(--ring-sheen-shadow);
   }
-
-  /* A real border keeps the ring gradient and radii exact: the ring's whole device
-     pixels, plus half of one floored away (LINE-TESTING.md → Causes found). */
   :root[data-edges='retina']
     .control-face:is(
       .control-button-primary,
@@ -652,10 +532,6 @@
     background-clip: padding-box, border-box;
     box-shadow: --theme(--shadow-control-highlight);
   }
-
-  /* Each soft row opaque, as the pane's edge is; the outline a solid device
-     pixel and a fainter one beyond it, fixed steps since it lies over
-     whatever is behind the popover (/workbench/floating-edges). */
   :root[data-edges='retina'] .control-face.surface-popover:not(.slant) {
     box-shadow:
       inset 0 0 0 var(--edge-ring-solid) var(--control-ring-top),
@@ -698,8 +574,6 @@
   :root[data-edges='retina'] .enclosure {
     border-width: 1px;
   }
-
-  /* The ring carries the boundary, so a real border has to come back. */
   .control-face {
     border-color: currentColor;
     box-shadow: none;

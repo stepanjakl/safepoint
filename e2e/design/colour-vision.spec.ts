@@ -23,11 +23,6 @@ import type {
   Reading,
 } from '../../scripts/colours/colour-theme/perceptual/types.ts';
 
-/*
-  Tier 2 of docs/interface/COLOUR-TESTING.md: other eyes and other palettes.
-  Pixels are read back from screenshots, because only the screenshot shows what
-  an emulated deficiency or a forced palette did to a colour.
-*/
 const DEFICIENCIES: Deficiency[] = [
   'protanopia',
   'deuteranopia',

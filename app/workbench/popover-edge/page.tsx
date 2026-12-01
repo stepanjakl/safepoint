@@ -1,9 +1,5 @@
 import { PopoverEdge } from './popover-edge';
 
-/*
-  The popover and tooltip as they ship, beside each with an
-  outer line just outside the border.
-*/
 export default function PopoverEdgeWorkbenchPage() {
   return (
     <main

@@ -4,11 +4,6 @@ import { Link } from 'react-aria-components';
 
 import type { WorkbenchEntry } from './menu';
 
-/*
-  One page of the workbench as a card: its name and the line saying what it
-  shows. It takes the secondary button's face, so hover and keyboard focus
-  light it the way they light a button.
-*/
 export function MenuCard({ entry }: { entry: WorkbenchEntry }) {
   return (
     <Link

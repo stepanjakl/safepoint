@@ -10,7 +10,6 @@ type PanelPosition = { left: number; top: number };
 const BANNER_GAP = 8;
 const MIN_BANNER_TOP = 80;
 
-/** Load the imperative debug UI only in development, after hydration. */
 export function DesignControls() {
   const hostRef = useRef<HTMLDivElement>(null);
 
@@ -41,13 +40,8 @@ export function DesignControls() {
       if (window.localStorage.getItem(HIDDEN_STORAGE_KEY) === 'on') {
         host.classList.add('is-hidden');
       }
-    } catch {
-      // Private browsing or blocked site data: default to visible.
-    }
+    } catch {}
 
-    // Ctrl+` toggles the whole panel, including while it's hidden -- the
-    // listener lives on window, not the host, so it works either way.
-    // Ctrl+Shift+` is the style inspector's.
     function onKeyDown(event: KeyboardEvent) {
       if (!event.ctrlKey || event.shiftKey || event.code !== 'Backquote')
         return;
@@ -56,9 +50,7 @@ export function DesignControls() {
       host!.classList.toggle('is-hidden', next);
       try {
         window.localStorage.setItem(HIDDEN_STORAGE_KEY, next ? 'on' : 'off');
-      } catch {
-        // A shortcut that can't remember the choice still toggles for the session.
-      }
+      } catch {}
     }
     window.addEventListener('keydown', onKeyDown);
 
@@ -78,7 +70,6 @@ export function DesignControls() {
       <div
         ref={hostRef}
         className="sp-devctl"
-        // Usable over an open modal: React Aria leaves its top layer alone.
         data-react-aria-top-layer="true"
         role="region"
         aria-label="Design and motion controls"
@@ -109,7 +100,6 @@ const PANEL_CSS = `
   max-height: inherit;
 }
 .sp-devctl > .tp-rotv > .tp-rotv_b { flex-shrink: 0; }
-/* Tweakpane clips this body while folding; the expanded body must scroll. */
 .sp-devctl > .tp-rotv.tp-rotv-expanded > .tp-rotv_c {
   min-height: 0;
   overflow-y: auto;
@@ -161,7 +151,6 @@ function enablePanelMovement(host: HTMLElement) {
 
   function clampPosition(position: PanelPosition): PanelPosition {
     const maxLeft = Math.max(8, window.innerWidth - host.offsetWidth - 8);
-    // Keep the handle reachable; the open body scrolls in the space below it.
     const handleHeight = handle?.offsetHeight ?? host.offsetHeight;
     const maxTop = Math.max(8, window.innerHeight - handleHeight - 8);
     return {
@@ -188,9 +177,7 @@ function enablePanelMovement(host: HTMLElement) {
         POSITION_STORAGE_KEY,
         JSON.stringify(bounded),
       );
-    } catch {
-      // Keep the position for this session if site storage is unavailable.
-    }
+    } catch {}
   }
 
   function currentPosition(): PanelPosition {
@@ -207,9 +194,7 @@ function enablePanelMovement(host: HTMLElement) {
     host.style.removeProperty('max-height');
     try {
       window.localStorage.removeItem(POSITION_STORAGE_KEY);
-    } catch {
-      // Reset still works for this session if site storage is unavailable.
-    }
+    } catch {}
   }
 
   try {
@@ -229,9 +214,7 @@ function enablePanelMovement(host: HTMLElement) {
         savePosition({ left: value.left, top: value.top });
       }
     }
-  } catch {
-    // The default anchored position remains usable without site storage.
-  }
+  } catch {}
 
   function onPointerDown(event: PointerEvent) {
     if (event.button !== 0) return;

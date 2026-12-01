@@ -13,34 +13,19 @@ import type { KeptProcess } from '@/server/operations/kept-processes';
 
 import { Refused } from '@/server/storage/refused';
 
-/*
-  Server-only. A process's instruction versions, in `instruction_versions`,
-  each written once: the ones its declaration names (`declared`), made sure
-  of before anything reads or refers to them, and the ones a person
-  publishes (`published`), labelled by the server, v<N> on from the highest
-  label the process has. The hash is the text's (hashOf, which the table's
-  check repeats in SQL), so a run, a rulebook and a decision name a version
-  by it.
-*/
-
 export type KeptVersion = {
   hash: string;
   version: string;
   text: string;
   note: string | null;
   origin: 'declared' | 'published';
-  // Who published it; for a declared one, its author as declared.
   publishedBy: string | null;
   publishedAt: string;
-  // What only a declaration says: when, in its own words ("Written 30 Oct
-  // 2026"), what prompted it and its change log. A published version has
-  // none of these.
   updatedLabel: string | null;
   promptedBy: string | null;
   changes: string[];
 };
 
-// The number in a label: v4 is 4. Every label kept is v<N>.
 const numberOf = (version: string) => {
   const number = Number.parseInt(version.replace(/\D/g, ''), 10);
   return Number.isFinite(number) ? number : 0;
@@ -61,8 +46,6 @@ const MONTHS = [
   'Dec',
 ];
 
-// When a declared version was written, from its label ("Updated 24 Aug
-// 2026"): the day, at midnight UTC. A declaration must say its day.
 export function declaredAt(label: string): Date {
   const match = /(\d{1,2}) ([A-Z][a-z]{2})[a-z]* (\d{4})/.exec(label);
   const month = match ? MONTHS.indexOf(match[2]!) : -1;
@@ -71,19 +54,11 @@ export function declaredAt(label: string): Date {
   return new Date(Date.UTC(Number(match[3]), month, Number(match[1])));
 }
 
-// A process's declared versions, oldest first, as its declaration lists them.
 export const declaredOf = (kept: KeptProcess): InstructionsVersion[] => {
   const { instructions } = kept.summary;
   return [...instructions.previous, instructions];
 };
 
-/*
-  Makes sure every declared version is kept, before anything refers to one.
-  Safe when requests arrive together: each insert does nothing for a row
-  already there. A declared label kept for another text (a person published
-  that label before the declaration named it) is a fault to fix, said
-  rather than papered over.
-*/
 export async function ensureDeclared(db: Database, kept: KeptProcess) {
   const process = kept.summary.id;
   await ensureProcess(db, process);
@@ -145,12 +120,6 @@ function viewOf(kept: KeptProcess, row: Row): KeptVersion {
 
 const byNumber = (a: Row, b: Row) => numberOf(a.version) - numberOf(b.version);
 
-/*
-  Every version of a process's instructions, oldest first by its number;
-  the last is the current one a new run starts under. `next` is the label a
-  publish would take now, for a draft to be called by; another publish may
-  take it first.
-*/
 export async function listVersions(
   kept: KeptProcess,
 ): Promise<{ versions: KeptVersion[]; next: string }> {
@@ -187,15 +156,6 @@ export async function versionByHash(
   return row ? viewOf(kept, row) : null;
 }
 
-/*
-  Publishes text as the process's next version, as normalisedInstructions
-  leaves it, and answers it with whether it is new. Text that is already a
-  version (of either origin, under any label) answers that version and adds
-  nothing. Labels are assigned under a transaction-scoped advisory lock on
-  the process, so two publishes at once take one after the other: each reads
-  the labels the other committed and they get two labels, one after the
-  other, never the same one. The label's unique key holds it besides.
-*/
 export async function publishVersion(
   kept: KeptProcess,
   text: string,

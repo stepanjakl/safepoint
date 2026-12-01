@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { stoppedFlag } from './orders-progress';
 
-// What the pill says of a stopped draft, from what services really answered.
 describe('the flag of a stopped draft', () => {
   it.each([
     [

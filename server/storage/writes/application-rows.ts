@@ -17,20 +17,6 @@ import { applications, proposals } from '@/server/db/schema';
 
 import type { RunKey } from '@/server/storage/run-key';
 
-/*
-  Server-only. The statements applications.ts keeps a write's record with,
-  each one statement, none holding a lock across a call to the sheet
-  (docs/engineering/DATABASE.md, "One standing write, settled once"). Apart
-  so a test can stop one, as if the process stopped there.
-
-  A write or an undo in flight holds a lease on its row: `holder` is a token
-  of that one call, and `heartbeat_at` is renewed every HEARTBEAT_MS while it
-  works. Only the holder settles a row whose lease is live; anyone may settle
-  one whose lease has lapsed (its process is gone) or was given back. Each
-  update says in its own WHERE what it needs to be true, so of two callers
-  racing, one changes the row and the other matches nothing and reads again.
-*/
-
 export const HEARTBEAT_MS = 15_000;
 export const LEASE_MS = 60_000;
 
@@ -45,7 +31,6 @@ const ofKey = (key: RunKey) =>
 
 const COLUMNS = {
   id: applications.id,
-  // The proposal's own `at`, from the row it points at.
   proposedAt: proposals.proposedAt,
   resource: applications.resource,
   writtenAt: applications.writtenAt,
@@ -59,13 +44,11 @@ const COLUMNS = {
   decisions: applications.decisions,
   addsResource: applications.addsResource,
   undoStartedAt: applications.undoStartedAt,
-  // Whether a write or an undo is working on it now, by the database's clock.
   live: sql<boolean>`not ${lapsed}`,
 };
 
 export type Row = {
   id: number;
-  // The proposal's own `at`, from the row it points at.
   proposedAt: Date;
   resource: string;
   writtenAt: Date;
@@ -94,7 +77,6 @@ const selectRows = (db: Database) =>
       ),
     );
 
-// The latest record of a run key, which `applications_by_run_key` serves.
 export async function latestRow(db: Database, key: RunKey) {
   const [row] = await selectRows(db)
     .where(ofKey(key))
@@ -103,7 +85,6 @@ export async function latestRow(db: Database, key: RunKey) {
   return (row as Row | undefined) ?? null;
 }
 
-// Every record of a run key, oldest first.
 export async function rowsOfKey(db: Database, key: RunKey) {
   return (await selectRows(db)
     .where(ofKey(key))
@@ -115,7 +96,6 @@ export async function rowById(db: Database, id: number) {
   return (row as Row | undefined) ?? null;
 }
 
-// A process's latest write of any run, which `applications_by_time` serves.
 export async function latestOfProcess(db: Database, process: string) {
   const [row] = await selectRows(db)
     .where(eq(applications.process, process))
@@ -128,21 +108,14 @@ export type NewRow = {
   key: RunKey;
   readProcess: string;
   proposalId: number;
-  // The kept run it is written through, where it names one.
   runId: string | null;
   application: Application;
-  // The lease, for a write about to be made; none for a record of one made.
   holder: string | null;
 };
 
 const asDate = (iso: string | null | undefined) =>
   iso === null || iso === undefined ? null : new Date(iso);
 
-/*
-  The claim: a pending row, kept before anything is written. The partial
-  unique index refuses it while another write of the run key stands, which
-  the caller reads as "already written" or "not yet read back".
-*/
 export async function insertRow(db: Database, row: NewRow): Promise<number> {
   const { application: a } = row;
   const [inserted] = await db
@@ -173,7 +146,6 @@ export async function insertRow(db: Database, row: NewRow): Promise<number> {
   return inserted!.id;
 }
 
-// Whether the database refused a row because another stands for its run key.
 export const standsAlready = (error: unknown) => {
   const cause = (error as { cause?: { code?: unknown } } | null)?.cause;
   return (
@@ -186,11 +158,6 @@ const released = { holder: null, heartbeatAt: null };
 const changed = async (query: Promise<{ id: number }[]>): Promise<boolean> =>
   (await query).length > 0;
 
-/*
-  Settles a pending write: by its holder, or by anyone once its lease has
-  lapsed. False when it was not pending, or another holds it: someone else
-  settled it first, or is still writing.
-*/
 export const settleWrite = (
   db: Database,
   id: number,
@@ -211,8 +178,6 @@ export const settleWrite = (
       .returning({ id: applications.id }),
   );
 
-// A write not read back stays pending, with what it was told, and gives its
-// lease back so the next caller that can read the block settles it.
 export const leavePending = (
   db: Database,
   id: number,
@@ -235,7 +200,6 @@ export const leavePending = (
 
 const STANDING = ['verified', 'mismatch'];
 
-// Claims an undo: marks it on a standing row no undo is marked on.
 export const markUndo = (
   db: Database,
   id: number,
@@ -257,11 +221,6 @@ export const markUndo = (
       .returning({ id: applications.id }),
   );
 
-/*
-  Settles a marked undo: `undone` once the block is back as before, `cleared`
-  (the marker removed, the write standing as it did) once it still holds what
-  was written. By its holder, or by anyone once its lease has lapsed.
-*/
 export const settleUndo = (
   db: Database,
   id: number,
@@ -291,11 +250,6 @@ export const settleUndo = (
       .returning({ id: applications.id }),
   );
 
-/*
-  An undo that read back as before after its marker was cleared by someone
-  who found the block still as written, before this undo's write landed:
-  it is undone all the same, unless someone else has marked an undo since.
-*/
 export const undoneUnmarked = (db: Database, id: number, undoneAt: string) =>
   changed(
     db
@@ -311,8 +265,6 @@ export const undoneUnmarked = (db: Database, id: number, undoneAt: string) =>
       .returning({ id: applications.id }),
   );
 
-// Renews the lease, and says whether this call still holds it: checked
-// before each change to the sheet, so one that lost it writes nothing.
 export const renewLease = (db: Database, id: number, holder: string) =>
   changed(
     db
@@ -322,7 +274,6 @@ export const renewLease = (db: Database, id: number, holder: string) =>
       .returning({ id: applications.id }),
   );
 
-// Gives the lease back; nothing if another settled the row already.
 export const releaseLease = async (
   db: Database,
   id: number,

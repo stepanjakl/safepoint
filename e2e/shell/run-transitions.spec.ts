@@ -10,8 +10,6 @@ type Frame = {
   inert: boolean;
 };
 
-// Observe every painted frame, including the outgoing inert page that role
-// locators omit. Reduced-motion tests cannot catch a flash during the fade.
 const chooseAndObserve = (row: Locator, reverse = false) =>
   row.evaluate(
     (button, reverse) =>
@@ -76,8 +74,6 @@ test.beforeEach(async ({ page, colorScheme }) => {
     },
     colorScheme === 'dark' ? 'dark' : 'light',
   );
-  // Two runs, the second started last so it leads the list; any others the
-  // shared test database holds lie below them.
   await startKeptRun(page, 'brunch-orders', 'First run.');
   secondId = (await startKeptRun(page, 'brunch-orders', 'Second run.')).id;
   await page.goto(`/processes/brunch-orders?run=${secondId}`);
@@ -128,12 +124,8 @@ test('deselecting a live run brings the empty state in once', async ({
   );
 });
 
-// Every frame of the empty page arriving: its own parts' opacity, and the
-// screen's around them. Pages left behind hold the same words, so they are
-// marked first and passed over.
 type ArrivalFrame = { own: number; screen: number };
 
-// Runs in the page, so it closes over nothing.
 function sampleArrival(watchMs?: number) {
   const words = 'Choose a run, or start a new one.';
   const wording = () =>
@@ -164,8 +156,6 @@ function sampleArrival(watchMs?: number) {
           screen: product(main, null),
         });
       if (frames.length) seen ||= performance.now();
-      // Until it lands, or for as long as asked once it is on screen: the
-      // route may still be compiling on the dev server.
       const last = frames.at(-1);
       const done = watchMs
         ? seen > 0 && performance.now() - seen > watchMs
@@ -241,7 +231,6 @@ test('the empty page stays still across tab switches after its entrance', async 
                     moved.add(part);
                 }
               }
-              // Keep sampling after the tab fade, when the stagger can still run.
               if (
                 name === 'Runs' &&
                 shownAt !== undefined &&
@@ -292,8 +281,6 @@ test('the empty page arrives after another process has finished coming in', asyn
   expectArrivalAfterScreen(await arrival);
 });
 
-// A load is an arrival: the run column trails the list in, and the empty
-// page's parts rise into it, once.
 test('a reload brings the empty page in once', async ({ page }) => {
   await page.goto('/processes/brunch-orders');
   await page.addInitScript(
@@ -305,8 +292,6 @@ test('a reload brings the empty page in once', async ({ page }) => {
   );
   expect(frames.length).toBeGreaterThan(10);
   expect(frames[0]!.own, 'the empty page did not rise').toBeLessThan(1);
-  // Its column trails the list in, and its parts rise: each only ever comes
-  // up, so nothing shown first flashes away.
   for (let index = 1; index < frames.length; index++) {
     expect(frames[index]!.own).toBeGreaterThanOrEqual(
       frames[index - 1]!.own - 0.01,

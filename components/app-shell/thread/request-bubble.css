@@ -1,9 +1,3 @@
-/* ── Request bubble ─────────────────────────────────────────────────────────
-   Progressive text reveal for clamped run notes and standing instructions:
-   grid-template-rows and the bottom fade overlay share the --fold-* pace so
-   ThreadStep's ResizeObserver yields to the nested transition.
-   ────────────────────────────────────────────────────────────────────────── */
-
 @layer components {
   .text-reveal {
     --fold-duration: clamp(

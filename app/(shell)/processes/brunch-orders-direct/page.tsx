@@ -14,11 +14,6 @@ import { SHEET_INPUTS, SHEET_USE } from '@/lib/processes/brunch-orders/data';
 import { lastWrite } from '@/server/storage/writes/applications';
 import { latestSummary } from '@/server/storage/reads/source-reads';
 
-/*
-  Brunch orders worked out by the model on every run, with no rulebook: a run
-  reads the live sheet, the model proposes, a person reviews and confirms the
-  write.
-*/
 export default async function BrunchOrdersDirectPage({
   searchParams,
 }: PageProps<'/processes/brunch-orders-direct'>) {
@@ -31,7 +26,6 @@ export default async function BrunchOrdersDirectPage({
     <ProcessView
       process={brunchOrdersDirectProcess}
       initialRunId={typeof run === 'string' ? run : null}
-      // Keyed, as on the rulebook page: drawn as a list child there.
       liveThread={
         <DirectOrdersRun key="live" process={brunchOrdersDirectProcess} />
       }

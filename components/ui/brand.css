@@ -1,14 +1,6 @@
-/* ── Brand ──────────────────────────────────────────────────────────────────
-   The lockup's two colours.
-   ────────────────────────────────────────────────────────────────────────── */
-
 :root {
-  /* The mark is one colour in both themes, like a logo. The word is the
-     near-white end of sage on dark and the near-black end on light: sage 4 on
-     the light canvas read 1:1, invisible. */
   --sp-brand-mark: var(--radix-cyan-8);
   --sp-brand-wordmark: light-dark(var(--radix-sage-12), var(--radix-sage-4));
-  /* The words a sentence turns on: the workspace intro's and the empty run page's. */
   --sp-text-emphasis: light-dark(var(--radix-cyan-11), var(--radix-cyan-dark-11));
 }
 

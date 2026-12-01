@@ -15,11 +15,6 @@ import {
   type ModelPlan,
 } from '@/lib/models';
 
-/*
-  A new rulebook for these instructions, from the data as this run read it:
-  the rules found again, then each written, by the chosen model. Replacing a
-  kept one asks first, as its acceptances go with it.
-*/
 export function DraftControl({
   kept,
   accepted,
@@ -33,7 +28,6 @@ export function DraftControl({
   accepted: number;
   canDraft: boolean;
   busy: boolean;
-  // No model: the recommended pair, one to find and one to write.
   onDraft: (model: DraftingModel | null) => void;
   mock?: boolean;
   modelPlan?: ModelPlan | null;

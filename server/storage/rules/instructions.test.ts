@@ -16,16 +16,11 @@ import {
   versionByHash,
 } from './instructions';
 
-// Instruction versions, kept and labelled by the server, on a scratch database.
-
 const brunch = keptProcess('brunch-orders');
-// By number: the declaration lists v2 before v1.
 const declared = declaredOf(brunch).sort((a, b) =>
   a.version.localeCompare(b.version),
 );
 
-// Text the browser could hold: accents, a ligature, an emoji outside the
-// basic plane, a non-breaking space and a line's trailing spaces.
 const AWKWARD = 'Café — naïve ﬁsh, 🥑 ripe. \nKeep the spaces   \nhere.';
 
 describe('instruction versions', () => {
@@ -35,7 +30,6 @@ describe('instruction versions', () => {
     for (const kept of keptProcesses())
       for (const version of declaredOf(kept)) {
         expect(declaredAt(version.updatedAt).getUTCFullYear()).toBe(2026);
-        // A publish of the declared text changes nothing about it.
         expect(normalisedInstructions(version.text)).toBe(version.text);
       }
     expect(declaredAt('Written 30 Oct 2026').toISOString()).toBe(
@@ -55,7 +49,6 @@ describe('instruction versions', () => {
       declared.map((v) => [v.version, 'declared', hashOf(v.text)]),
     );
     expect(next).toBe('v4');
-    // What only a declaration says comes with it.
     expect(versions.at(-1)).toMatchObject({
       publishedBy: 'Project owner',
       publishedAt: '2026-10-30T00:00:00.000Z',
@@ -74,7 +67,6 @@ describe('instruction versions', () => {
     ];
     await db().insert(processes).values({ id: 'hashes' });
     for (const [index, text] of texts.entries())
-      // The table's check refuses a row whose hash is not its text's.
       await db()
         .insert(instructionVersions)
         .values({
@@ -89,7 +81,6 @@ describe('instruction versions', () => {
       db(),
       sql`select text, hash, left(encode(sha256(convert_to(text, 'UTF8')), 'hex'), 12) as sql from instruction_versions where process = 'hashes' order by version`,
     );
-    // Byte for byte back, and the same hash both ways.
     expect(rows.map((row) => row.text).sort()).toEqual([...texts].sort());
     for (const row of rows) {
       expect(row.sql).toBe(row.hash);
@@ -109,8 +100,6 @@ describe('instruction versions', () => {
       version: {
         version: 'v4',
         origin: 'published',
-        // Each paragraph trimmed, one blank line between; inside one, the
-        // text as written, its non-breaking space and line ends too.
         text: `${AWKWARD}\n\nA second paragraph.`,
         note: 'Because.',
         publishedBy: null,
@@ -119,7 +108,6 @@ describe('instruction versions', () => {
       },
     });
     expect(first.version.hash).toBe(hashOf(first.version.text));
-    // The same text after normalising, or a declared one: no new version.
     expect(
       await publishVersion(brunch, `${first.version.text}\n\n`, null, null),
     ).toMatchObject({ created: false, version: { version: 'v4' } });

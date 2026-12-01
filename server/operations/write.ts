@@ -20,13 +20,6 @@ import {
   type RulebookAt,
 } from '@/server/storage/rules/rulebooks';
 
-/*
-  Server-only. Writing a definition, kept: the engine writes it
-  (lib/engine/write.ts) on the rulebook as it is kept now, and what it
-  comes to is saved onto that rulebook, taking its turn with any other update
-  of it.
-*/
-
 const settingFor = async (
   owner: DefinitionProcess,
   at: RulebookAt,
@@ -35,7 +28,6 @@ const settingFor = async (
 ) => {
   const text = textOf(at);
   const set = await loadSet(owner, at);
-  // The read is held to the profile the set was drafted on, if it names one.
   const reading = set ? await ownerFor(owner, set) : owner;
   fitting(read, reading.subject.data);
   const definition = set?.definitions.find((d) => d.id === id);
@@ -44,7 +36,6 @@ const settingFor = async (
     : null;
 };
 
-// Keeps a write, or says why there is nothing to keep.
 const keep = (
   at: RulebookAt,
   setting: Setting,
@@ -53,7 +44,6 @@ const keep = (
   note: string | null = null,
 ) => updateSet(setting.owner, at, keeping(setting, written, agreement, note));
 
-// One write, kept as it stands.
 export async function writeDefinition(
   owner: DefinitionProcess,
   at: RulebookAt,
@@ -66,7 +56,6 @@ export async function writeDefinition(
   return keep(at, setting, await writeOnce(setting, asking), null);
 }
 
-// Writes a definition until two writes agree, and keeps what that comes to.
 export async function writeAgreed(
   owner: DefinitionProcess,
   at: RulebookAt,

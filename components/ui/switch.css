@@ -1,12 +1,6 @@
-/* ── Switch ─────────────────────────────────────────────────────────────────
-   A track painted with control-face, and a thumb that travels along it.
-   ────────────────────────────────────────────────────────────────────────── */
-
 :root {
-  /* Deliberately lighter than its accent track. */
   --sp-switch-thumb-selected: var(--radix-cyan-1);
   --sp-switch-thumb-selected-bottom: var(--radix-cyan-5);
-  /* Match the primary button's face and ring without an inner highlight. */
   --sp-switch-on-face-top: light-dark(var(--radix-cyan-9), var(--radix-cyan-dark-8));
   --sp-switch-on-face-bottom: light-dark(var(--radix-cyan-10), var(--radix-cyan-dark-6));
   --sp-switch-on-ring-top: light-dark(var(--radix-cyan-11), var(--radix-cyan-dark-10));
@@ -31,7 +25,6 @@
 /* End of generated roles. */
 
 @layer components {
-  /* The thumb height and travel follow the track dimensions and size-specific gap. */
   .switch {
     --switch-track-inline: var(--spacing-switch-md-track-inline);
     --switch-track-block: var(--spacing-switch-md-track-block);

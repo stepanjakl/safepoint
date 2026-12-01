@@ -1,27 +1,3 @@
-/*
-  Rail alignment checker.
-
-  Measures where the sidebar's marked boxes actually sit and compares each with
-  the guide axis it is meant to centre on. It exists because doing this by hand
-  -- reading rects out of DevTools and comparing them with offsets worked out on
-  paper -- is slow, and the offsets worked out on paper are themselves a source
-  of error: three real misalignments were shipped that way, each of them half a
-  pixel, each invisible until something measured it.
-
-  THE RULE THIS SCRIPT IS BUILT ON: no geometry is written down here. Every axis
-  position is read back from the computed style of the live `.rail-axis`
-  element (and `.shell-axis` for horizontal guides), so CSS defines every axis. This file
-  cannot disagree with it. Change a token and the expected values move on their
-  own. The moment a constant appears below, the tool has become the thing it
-  replaced.
-
-  Needs `pnpm dev` running, because the guides are development-only, and Chrome,
-  which it drives over the DevTools Protocol with no dependencies -- Node has a
-  WebSocket and the protocol is JSON.
-
-  Run `node scripts/checks/check-rail-alignment.ts --help`.
-*/
-
 import { spawn } from 'node:child_process';
 import {
   existsSync,
@@ -140,8 +116,6 @@ function parseArgs(argv: string[]): Options {
   ) {
     fail(`--level must be processes, search, workspace, arrange or all`);
   }
-  // Below the shell: breakpoint the sidebar becomes a strip on top and the
-  // vertical axes mean nothing, so measuring there would report noise.
   if (options.width < 901)
     fail(`--width must exceed the 900px shell breakpoint`);
   if (!(options.scale > 0)) fail(`--scale must be a positive number`);
@@ -152,8 +126,6 @@ function fail(message: string): never {
   process.stderr.write(`check-rail-alignment: ${message}\n`);
   process.exit(2);
 }
-
-/* ------------------------------------------------------------------ server */
 
 async function findDevServer(preferred: string): Promise<string> {
   const candidates = preferred
@@ -166,16 +138,12 @@ async function findDevServer(preferred: string): Promise<string> {
         signal: AbortSignal.timeout(3000),
       });
       if (response.ok || response.status < 500) return base;
-    } catch {
-      // Try the next one; the message below covers all of them failing.
-    }
+    } catch {}
   }
   return fail(
     `no dev server answered at ${candidates.join(' or ')}. Start one with \`pnpm dev\`.`,
   );
 }
-
-/* ------------------------------------------------------------------ chrome */
 
 type Browser = { port: number; stop: () => void };
 
@@ -191,21 +159,12 @@ async function startChrome(
     [
       '--headless=new',
       '--disable-gpu',
-      /*
-        The real scale factor, not only the emulated one below. Emulation
-        changes devicePixelRatio but not the scale borders snap to, so under
-        emulation alone a 1.5px edge still laid out as 1px at "2x" and every
-        axis measured from it reported half a pixel that no screen shows.
-      */
       `--force-device-scale-factor=${scale}`,
-      // Port 0 asks for a free one. A fixed port would collide with the Chrome
-      // that .vscode/launch.json opens on 9222, which may well be running.
       '--remote-debugging-port=0',
       `--user-data-dir=${profile}`,
       '--no-first-run',
       '--no-default-browser-check',
       '--disable-extensions',
-      // Not --hide-scrollbars: it changes layout, and layout is what we measure.
       'about:blank',
     ],
     { stdio: 'ignore' },
@@ -213,14 +172,10 @@ async function startChrome(
   const stop = () => {
     try {
       child.kill('SIGTERM');
-    } catch {
-      // Already gone.
-    }
+    } catch {}
     try {
       rmSync(profile, { recursive: true, force: true });
-    } catch {
-      // A temp directory we could not remove is not worth failing over.
-    }
+    } catch {}
   };
   const portFile = join(profile, 'DevToolsActivePort');
   const deadline = Date.now() + 15000;
@@ -236,12 +191,6 @@ async function startChrome(
   return fail('Chrome did not report a debugging port within 15s');
 }
 
-/* --------------------------------------------------------------------- cdp */
-
-/*
-  Protocol replies are shaped by the command that asked for them, so the client
-  hands back the envelope and each caller reads the part it knows about.
-*/
 type CdpMessage = {
   id?: number;
   method?: string;
@@ -259,8 +208,6 @@ type Cdp = {
 };
 
 async function connect(port: number): Promise<Cdp> {
-  // The page-level endpoint, so every command is already scoped to the tab and
-  // there is no session id to thread through each call.
   const created = await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, {
     method: 'PUT',
   });
@@ -326,10 +273,6 @@ async function evaluate<T>(cdp: Cdp, expression: string): Promise<T> {
   return payload?.result?.value as T;
 }
 
-/* ------------------------------------------------------------ measurement */
-
-/* -------------------------------------------------------------------- run */
-
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   const base = await findDevServer(options.url);
@@ -345,26 +288,15 @@ async function main() {
       deviceScaleFactor: options.scale,
       mobile: false,
     });
-    /*
-      Every transition and every animated width in the sidebar already answers
-      to prefers-reduced-motion, so asking for it puts the app at its resting
-      geometry by its own rules -- no sleeping, and no injected stylesheet that
-      would itself be a thing the measurement depends on.
-    */
     await cdp.send('Emulation.setEmulatedMedia', {
       features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
     });
-    // Before any of the page's own scripts: the app's pre-paint script reads
-    // this key and sets the attribute itself, so the guides are on from the
-    // first frame rather than switched on after a layout we then have to redo.
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
       source: `try { localStorage.setItem('safepoint.dev.rail-guides', 'on'); } catch {}`,
     });
 
     const reports: { route: string; level: string; report: Report }[] = [];
     const levels =
-      // In an order each opener can reach from the level before it: arranging
-      // closes the field that 'search' opened.
       options.level === 'all'
         ? ['processes', 'search', 'arrange', 'workspace']
         : [options.level];
@@ -373,8 +305,6 @@ async function main() {
       const loaded = cdp.once('Page.loadEventFired');
       await cdp.send('Page.navigate', { url: `${base}${route}` });
       await loaded;
-      // The belt to the pre-paint braces: the app only ever sets this attribute
-      // and never clears it, so setting it again cannot fight anything.
       await evaluate(cdp, `document.documentElement.dataset.railGuides = 'on'`);
       await evaluate(
         cdp,
@@ -407,10 +337,6 @@ async function main() {
         );
         reports.push({ route, level, report });
 
-        /*
-          Shot inside the loop, so the picture is of the level that was just
-          measured rather than whichever one the loop happened to end on.
-        */
         if (options.screenshot) {
           await evaluate(
             cdp,

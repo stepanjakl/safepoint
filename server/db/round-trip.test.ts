@@ -34,15 +34,6 @@ import {
   rulebookRevisions,
 } from './schema';
 
-/*
-  Whether a body kept in the database comes back as the file it was, to the
-  byte: what decides whether fixtures/ can be exported from the database.
-  PostgreSQL's documentation says jsonb "does not preserve the order of object
-  keys" (8.14, JSON Types) and json "stores an exact copy of the input text";
-  this holds both against every file the export would write. Read-only: the
-  files are read, never written.
-*/
-
 const db = inScratchDatabase();
 
 const ROOTS = [
@@ -63,12 +54,10 @@ const files = ROOTS.flatMap(function walk(dir: string): string[] {
 }).sort();
 
 const text = (file: string) => readFileSync(file, 'utf8');
-// How every kept file is written (server/storage/files.ts, writeKept).
 const asFile = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 const read = <T>(file: string, schema: z.ZodType<T>) =>
   schema.parse(JSON.parse(text(file)));
 
-// The schema each body is read through, where the engine has one.
 function schemaOf(file: string): z.ZodType | null {
   const name = path.basename(file);
   if (name === 'revisions.json') return revisionIndexSchema;
@@ -81,7 +70,6 @@ function schemaOf(file: string): z.ZodType | null {
 
 describe('a body kept as json or jsonb', () => {
   beforeEach(async () => {
-    // The scratch database is emptied between tests, not made again.
     await db().execute(sql`drop table if exists bodies`);
     await db().execute(
       sql`create table bodies (file text primary key, as_json json, as_jsonb jsonb)`,
@@ -115,17 +103,9 @@ describe('a body kept as json or jsonb', () => {
     for (const file of files)
       if (asFile((await back(file)).as_jsonb) !== text(file))
         reordered.push(file);
-    // Every one: each has an object whose keys are not in jsonb's order
-    // (shorter keys first, then by byte).
     expect(reordered).toEqual(files);
   });
 
-  /*
-    Zod rebuilds an object's keys in the order its schema declares them, which
-    is how the files were arranged, so read through its schema every rulebook,
-    profile and index kept today comes back exact. That is the data's luck,
-    not the design's: a record's keys (z.record) come back in jsonb's order.
-  */
   const viaJsonb = async (value: unknown) => {
     const rows = await rowsOf<{ as_jsonb: unknown }>(
       db(),
@@ -148,7 +128,6 @@ describe('a body kept as json or jsonb', () => {
   });
 
   it('as jsonb, loses the order of a record even through its schema', async () => {
-    // An example setting two fields, as the conformance process's do.
     const accepted = read(
       'e2e/fixtures/brunch-orders-accepted.json',
       definitionSetSchema,
@@ -170,7 +149,6 @@ describe('a body kept as json or jsonb', () => {
     expect(
       asFile(definitionSetSchema.parse(await viaJsonb(twoFields))),
     ).not.toBe(asFile(twoFields));
-    // A proposal's records come back in jsonb's order, not the read's.
     const proposal = proposalSchema.parse(
       JSON.parse(text('e2e/fixtures/brunch-orders-proposal.json')).proposal,
     );
@@ -265,11 +243,6 @@ describe('the accepted rulebook and the frozen proposal, in their tables', () =>
   });
 });
 
-/*
-  The export the plan depends on: each kept rulebook folder and the profile
-  folder, written into their tables as an import would and written back out
-  as an export would, file for file, byte for byte.
-*/
 describe('fixtures/, imported and exported', () => {
   const folder = 'fixtures/brunch-orders';
 
@@ -332,7 +305,6 @@ describe('fixtures/, imported and exported', () => {
     }
   }
 
-  // What an export writes, by the path it writes it to.
   async function exportAll(): Promise<Record<string, string>> {
     const out: Record<string, string> = {};
     const hashes = await db().select().from(instructionVersions);

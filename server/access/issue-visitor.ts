@@ -18,15 +18,8 @@ export type IssuedVisitor = {
   options: ReturnType<typeof visitorCookieOptions>;
 };
 
-// A file, not a page: no page here has an extension.
 const isAsset = (pathname: string) => /\.[A-Za-z0-9]+$/.test(pathname);
 
-/*
-  A visitor cookie to set on this request's response, or null when it needs
-  none: not a page (an API call, a static asset, a path the gate leaves open),
-  one already carried and valid, or no key to sign with. It answers nothing
-  about access; the proxy adds it to whatever response the gate gave.
-*/
 export async function visitorToIssue(
   request: Request,
 ): Promise<IssuedVisitor | null> {

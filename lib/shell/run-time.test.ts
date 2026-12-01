@@ -12,19 +12,16 @@ describe('runDay', () => {
   });
 
   it('places an instant by the London day, not the UTC one', () => {
-    // 23:30 UTC on the 16th is 00:30 BST on the 17th.
     expect(runDay('2026-06-16T23:30:00Z', now)).toBe('Today');
   });
 
   it('finds yesterday across the spring clock change', () => {
-    // 00:30 BST on Monday 30 March is still Sunday in UTC.
     const monday = new Date('2026-03-29T23:30:00Z');
     expect(runDay('2026-03-29T09:00:00Z', monday)).toBe('Yesterday');
     expect(runDay('2026-03-28T09:00:00Z', monday)).toBe('Mar 28');
   });
 
   it('finds yesterday across the autumn clock change', () => {
-    // 23:30 GMT on Sunday 25 October follows a 25-hour day.
     const sunday = new Date('2026-10-25T23:30:00Z');
     expect(runDay('2026-10-24T22:30:00Z', sunday)).toBe('Yesterday');
   });

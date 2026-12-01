@@ -24,9 +24,6 @@
     --walkthrough-in: var(--duration-state);
     --walkthrough-out: 140ms;
   }
-
-  /* React Aria positions the callout at 100000; the scrim must sit below it.
-     Portal to the document so the sidebar's clipping cannot crop the cutout. */
   .walkthrough-backdrop {
     position: fixed;
     inset: 0;
@@ -36,16 +33,11 @@
     pointer-events: none;
     fill: var(--sp-walkthrough-scrim);
   }
-
-  /* Black removes this region from the SVG mask; it is never painted. */
   .walkthrough-cutout {
     stroke: black;
     stroke-width: calc(var(--spacing) * 3);
     stroke-linejoin: round;
   }
-
-  /* Compositor-tracked cutout and callout when CSS Anchor Positioning is
-     available; unsupported browsers fall back to Floating UI + the SVG mask. */
   @supports (anchor-name: --a) and (top: anchor(bottom)) {
     .walkthrough-backdrop-anchor {
       --walkthrough-halo: calc(var(--spacing) * 1.5);
@@ -163,7 +155,6 @@
         ),
       0 0 0 1px var(--sp-tooltip-outline);
   }
-  /* Keep the page's scheme here: tooltip contents otherwise force dark. */
   .walkthrough-hint > .walkthrough-dismiss {
     color-scheme: inherit;
     position: absolute;
@@ -215,8 +206,6 @@
       opacity: 1;
     }
   }
-
-  /* Distinct names restart exits even when an entrance is still running. */
   @keyframes walkthrough-callout-out {
     from {
       opacity: 1;

@@ -1,24 +1,6 @@
-/*
-  Lightning CSS polyfills light-dark() into a space toggle, because Tailwind v4
-  hardcodes its targets at Chrome 111 and reads no browserslist. The result is
-  correct but unreadable in DevTools, which is where the themes get tuned:
-
-    --sp-canvas: var(--lightningcss-light, var(--sp-neutral-200))
-                 var(--lightningcss-dark, var(--sp-neutral-900));
-
-  This folds it back, so a value read in the browser is a value that can be
-  searched for in app/styles/. Development only -- the production build keeps
-  the polyfill and the browser support that comes with it.
-*/
-
 const LIGHT = '--lightningcss-light';
 const DARK = '--lightningcss-dark';
 
-/*
-  Read one `var(--name, <fallback>)` starting at `open` (the index of its
-  `(`). Returns the fallback and the index just past the closing paren, or
-  null if the parens do not balance.
-*/
 function readVarFallback(value, open) {
   let depth = 0;
   for (let i = open; i < value.length; i++) {
@@ -46,7 +28,6 @@ function fold(value) {
     const light = readVarFallback(value, at + 3);
     if (!light) return out + value.slice(i);
 
-    // The dark half follows immediately, separated only by whitespace.
     const rest = value.slice(light.end);
     const gap = rest.length - rest.trimStart().length;
     if (!rest.trimStart().startsWith(`var(${DARK}`))

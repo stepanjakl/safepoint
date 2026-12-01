@@ -1,14 +1,5 @@
 import 'server-only';
 
-/*
-  What every signed cookie here shares: base64url(JSON body) "."
-  base64url(HMAC-SHA-256 of that text). Web Crypto only, so it runs wherever
-  the proxy does; verification goes through crypto.subtle.verify, which
-  compares in constant time. Nothing here throws on a bad value: it is simply
-  not a cookie of ours. What the body means -- fields, version, lifetime -- is
-  for each cookie to check.
-*/
-
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
@@ -50,7 +41,6 @@ export async function signBody(
   return `${payload}.${toBase64Url(new Uint8Array(signature))}`;
 }
 
-// The body of a value whose signature holds, or null.
 export async function verifiedBody(
   value: string | null | undefined,
   secret: string,
@@ -80,7 +70,6 @@ export async function verifiedBody(
   }
 }
 
-// The value of one cookie in a Cookie header, or null.
 export function cookieValue(
   header: string | null | undefined,
   name: string,

@@ -24,27 +24,6 @@ import { sourceTermsOf, type SourceTerms } from '@/lib/sources/model';
 
 import { celTypeOf, declaredType } from './profile';
 
-/*
-  How a read becomes the records a formula reads, as the process declares it
-  (`DataShape`): the record tabs joined by their key column, each lookup a
-  record reaches through one of its columns, and the columns read as a type.
-  A weekday becomes 1 (Monday) to 7 and a time of day minutes after midnight,
-  so a formula compares plain numbers. Columns the process declares as timing
-  are added from when the read was taken, so they stay the same for that read.
-
-  Whatever does not fit the declaration is reported, never smoothed over: a
-  missing tab or column, a key listed twice, a cell that cannot be read as its
-  type, a record whose lookup finds no row. A read with problems is not
-  drafted on; the Read step shows them.
-
-  With a data profile (`DataShape.profile`), each column it types keeps that
-  type whatever this read holds: a cell that does not fit is a problem, a
-  column blank throughout is still typed, and one the read no longer has is
-  missing. A column it does not type is read as without a profile.
-*/
-
-// One resource of the source as read: its header row, then its rows. `tabs`
-// and `tabIds` are historical names, kept because kept reads use them.
 const dataTabSchema = z.object({
   name: z.string(),
   values: z.array(z.array(z.unknown())),
@@ -65,16 +44,13 @@ export type KeptRead = z.infer<typeof keptReadSchema>;
 
 export type Row = Record<string, unknown>;
 
-// Whole numbers are CEL ints, so money and counts stay exact.
 export const cel = (value: unknown) =>
   typeof value === 'number' && Number.isInteger(value) ? BigInt(value) : value;
 
 const blank = (raw: unknown) => raw === undefined || raw === null || raw === '';
 
-// What the process's source calls its parts, and how it addresses a value.
 export const sourceOf = (data: DataShape) => sourceTermsOf(data.source);
 
-// A typed cell as a formula reads it, or why it cannot be.
 function typed(
   raw: unknown,
   type: FieldType,
@@ -89,12 +65,8 @@ function typed(
   };
 }
 
-// A column's type: from the profile, where it types the column, as CEL reads
-// it; otherwise as declared, or as written.
 type TypeOf = (column: string) => { type: FieldType; cel?: string } | undefined;
 
-// A typed value as the CEL type the profile gives its column: a whole number
-// in a decimal column is a decimal, never an int.
 const asCel = (value: unknown, type: string | undefined) =>
   type === 'double'
     ? Number(value)
@@ -104,11 +76,8 @@ const asCel = (value: unknown, type: string | undefined) =>
         ? value
         : cel(value);
 
-// The dated columns that may not hold an instant after the data was read:
-// those of an observed moment that also has a weekday and time to fall back on.
 type NotAfter = { columns: Set<string>; readAt: number };
 
-// A resource's rows by its `key` column, with blank cells left out.
 function keyed(
   tab: DataTab | undefined,
   name: string,
@@ -130,8 +99,6 @@ function keyed(
     problems.push(`The ${name} ${resource.singular} has no ${key} column.`);
     return rows;
   }
-  // A row by its place, the header being 0, and by its key where that names
-  // it alone: a key listed twice does not.
   const valueAt = (column: number, row: number, id?: string) =>
     address.value({
       resource: name,
@@ -176,8 +143,6 @@ function keyed(
   return rows;
 }
 
-// A weekday column and a time column of a record as one moment in the week;
-// null when either cell is blank.
 function dayTimeOf(
   record: Row,
   { day, time }: { day: string; time: string },
@@ -192,12 +157,9 @@ function dayTimeOf(
       };
 }
 
-// Hours to two places; always a double, as a formula is checked against one.
 const hours = (from: number, to: number) =>
   Math.round(hoursBetween(from, to) * 100) / 100;
 
-// A dated column's instant, or null when its cell is blank: a date or
-// date-time column is read as the instant in milliseconds (field-types.ts).
 const instantOf = (record: Row, { at }: { at: string }) =>
   record[at] === undefined ? null : Number(record[at]);
 
@@ -206,7 +168,6 @@ function addTiming(record: Row, read: KeptRead, data: DataShape) {
   if (!timing) return;
   const { opens, timeZone } = timing;
   const readAt = Date.parse(read.readAt);
-  // A dated cell's own instant, else a weekday and time placed in the week.
   const placed = (
     columns: TimeColumns,
     place: (at: DayTime) => number | null,
@@ -231,8 +192,6 @@ function addTiming(record: Row, read: KeptRead, data: DataShape) {
     );
     if (instant !== null) record[name] = hours(readAt, instant);
   }
-  // Every moment as hours from the read, so code compares them; the period's
-  // opening is on every record where there is one, the read itself is 0.
   if (opens)
     record[momentColumn(START)] = hours(
       readAt,
@@ -252,7 +211,6 @@ function addTiming(record: Row, read: KeptRead, data: DataShape) {
   }
 }
 
-// The columns a moment or a worked-out column is read from.
 export const timeColumnsOf = (columns: TimeColumns | Moment): string[] =>
   isDated(columns)
     ? [columns.at]
@@ -260,14 +218,9 @@ export const timeColumnsOf = (columns: TimeColumns | Moment): string[] =>
       ? [columns.at, columns.day, columns.time]
       : [columns.day, columns.time];
 
-// The columns whose blanks make a moment blank: a dated column with a weekday
-// and time to fall back on is blank only where they are, so its date is not.
 export const blankColumnsOf = (columns: TimeColumns | Moment): string[] =>
   isDated(columns) ? [columns.at] : [columns.day, columns.time];
 
-// The dated columns an observed moment, or hours since one, may not hold an
-// instant after the read in: there, the weekday and time would have said it
-// was never still to come, so no formula guards it.
 const datesNotAfterRead = (data: DataShape): Set<string> => {
   const { timing } = data;
   return new Set(
@@ -282,11 +235,6 @@ const datesNotAfterRead = (data: DataShape): Set<string> => {
   );
 };
 
-/*
-  What is wrong with the timing a process declares, said once, where its
-  data is first read: what needs a weekly opening where there is none, and a
-  dated column that is not typed as a date or date-time.
-*/
 function timingProblems(data: DataShape): string[] {
   const { timing } = data;
   if (!timing) return [];
@@ -300,8 +248,6 @@ function timingProblems(data: DataShape): string[] {
         `The process declares ${what} from the ${at} column, which is not typed as a date or date-time.`,
       );
   };
-  // Where a dated column also has a weekday and time, those are placed as
-  // the entry's place says, so its `kind` must be that one.
   const placed = (name: string, columns: TimeColumns, kind: string) => {
     if (isDatedOrWeekly(columns) && columns.kind !== kind)
       problems.push(
@@ -331,12 +277,8 @@ function timingProblems(data: DataShape): string[] {
   return problems;
 }
 
-// The moments every timed process has: when its planned period opens, and
-// when the data was read.
 export const START = 'start';
 export const READ = 'read';
-// Where a moment is kept on a record: a column no sheet writes, which only
-// code-written formulas read.
 export const MOMENT_PREFIX = 'moment__';
 export const momentColumn = (name: string) => `${MOMENT_PREFIX}${name}`;
 
@@ -351,9 +293,6 @@ const celType = (value: unknown) =>
           ? 'string'
           : 'dyn';
 
-// Makes each column one CEL type across its rows, and returns the types: a
-// column of whole numbers and decimals becomes decimals throughout, since
-// CEL keeps the two apart and a formula is checked against one type.
 function unifyColumns(rows: Row[]): Record<string, string> {
   const seen = new Map<string, Set<string>>();
   for (const row of rows)
@@ -372,21 +311,16 @@ function unifyColumns(rows: Row[]): Record<string, string> {
 
 export type Records = {
   keys: string[];
-  // Each column's CEL type, the same in every row.
   types: {
     record: Record<string, string>;
     lookups: Record<string, Record<string, string>>;
   };
-  // Every lookup's keys, which a formula reaches through a record's columns.
   lookupKeys: string[];
   record: (key: string) => Row;
   lookups: (key: string) => Record<string, Row>;
-  // Where the read does not fit the declaration, in words a person can act on.
   problems: string[];
 };
 
-// How each column is typed: the profile's type for those it types, as their
-// CEL type, and the declaration for the rest. `prefix` names a lookup's.
 function typerOf(data: DataShape, prefix = ''): TypeOf {
   const profiled = new Map(
     (data.profile?.columns ?? []).flatMap(({ column, type }) =>
@@ -401,8 +335,6 @@ function typerOf(data: DataShape, prefix = ''): TypeOf {
   };
 }
 
-// The profile's types over what this read gives: a column blank throughout
-// stays typed, and a column the profile does not type keeps its own.
 function profiledTypes(
   inferred: Record<string, string>,
   data: DataShape,
@@ -412,18 +344,15 @@ function profiledTypes(
   for (const { column, type } of data.profile?.columns ?? []) {
     if (!type || !column.startsWith(prefix)) continue;
     const name = column.slice(prefix.length);
-    // A record column is any path no lookup claims.
     if (!prefix && lookupOf(data, column)) continue;
     types[name] = celTypeOf(type);
   }
   return types;
 }
 
-// The lookup a profile path names, if it names one.
 const lookupOf = (data: DataShape, column: string) =>
   data.lookups.find((lookup) => column.startsWith(`${lookup.as}.`));
 
-// Columns worked out from when the data was read: always hours, a double.
 function timedColumns(data: DataShape): string[] {
   const { timing } = data;
   if (!timing) return [];
@@ -444,9 +373,6 @@ const noColumnIn = (
     ? `The ${tabs[0]} ${resource.singular} has no ${column} column`
     : `None of the ${tabs.slice(0, -1).join(', ')} and ${tabs.at(-1)} ${resource.plural} has a ${column} column`;
 
-// Each column the process declares as another type than the confirmed
-// profile has it: a later change to the declaration is never overruled in
-// silence, nor applied without the profile being confirmed again.
 function declarationsChanged(data: DataShape): string[] {
   const kind = (type: FieldType | null) =>
     type ? type.kind.replaceAll('_', ' ') : 'not known';
@@ -465,7 +391,6 @@ function declarationsChanged(data: DataShape): string[] {
   });
 }
 
-// Each column the profile lists that the read no longer has.
 function missingColumns(read: KeptRead, data: DataShape): string[] {
   const headerOf = (name: string) =>
     (read.tabs.find((t) => t.name === name)?.values[0] ?? []).map(String);
@@ -512,7 +437,6 @@ function build(read: KeptRead, data: DataShape): Records {
   );
   const keys = [...listed.keys()];
   const records = new Map(keys.map((key) => [key, { ...listed.get(key)! }]));
-  // Which record tab each value came from, so two that disagree are named.
   const cameFrom = new Map(
     keys.map((key) => [
       key,
@@ -616,8 +540,6 @@ function build(read: KeptRead, data: DataShape): Records {
   };
 }
 
-// Built once per read and declaration: a draft runs formulas hundreds of
-// times on the same read.
 const built = new WeakMap<KeptRead, WeakMap<DataShape, Records>>();
 
 export function recordsOf(read: KeptRead, data: DataShape): Records {
@@ -628,8 +550,6 @@ export function recordsOf(read: KeptRead, data: DataShape): Records {
   return records;
 }
 
-// Each record's name, for showing a key with what it is: the declared name
-// column of the first record tab, as the sheet writes it.
 export function namesOf(
   read: KeptRead,
   data: DataShape,
@@ -643,9 +563,6 @@ export function namesOf(
   );
 }
 
-// The records of a read that fits the declaration; a read that does not is
-// refused with what is wrong, since a definition drafted on it would be
-// checked against data the process does not describe.
 export function fitting(read: KeptRead, data: DataShape): Records {
   const records = recordsOf(read, data);
   if (records.problems.length)

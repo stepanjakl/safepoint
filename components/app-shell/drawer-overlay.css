@@ -9,9 +9,6 @@
     border-bottom: var(--structural-divider-border) solid CanvasText;
     box-shadow: inset 0 calc(var(--section-rule-width) * -1) 0 var(--sp-ground-ring);
   }
-
-  /* The rule joins the ring. The highlight starts inside it so it cannot paint
-     across the ring when the panel trades its border for an inset shadow. */
   .drawer-panel-header::after {
     position: absolute;
     inset-inline: var(--drawer-header-highlight-inset);

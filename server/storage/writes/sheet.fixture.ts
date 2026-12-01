@@ -3,15 +3,8 @@ import type { KeptRead } from '@/lib/engine/records';
 
 type Operation = 'readNow' | 'readTab' | 'addTab' | 'writeRange';
 
-// A call held at the door: `reached` once it arrives, and it goes on, as
-// if the service had answered only then, when `open` is called.
 export type Gate = { reached: Promise<void>; open: () => void };
 
-// A sheet held in memory, for tests of writing to one: no network, and
-// nothing written to the repository. It records what was asked of it, and
-// each failure can be turned on and off between calls. `hold` stops the next
-// call of an operation until the test lets it go, so two callers can be
-// interleaved exactly, with no waiting on time.
 export function memorySheet(
   now: KeptRead,
   tab: unknown[][] | null = null,
@@ -27,7 +20,6 @@ export function memorySheet(
     writes: string[];
     failWrite: boolean;
     failAdd: boolean;
-    // How many reads of a tab, from now, fail.
     failReads: number;
     hold: (operation: Operation) => Gate;
   } = {

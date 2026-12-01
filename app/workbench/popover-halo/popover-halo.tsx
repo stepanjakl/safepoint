@@ -5,10 +5,6 @@ import { Dialog, DialogTrigger, Heading, Popover } from 'react-aria-components';
 
 import { Button } from '@/components/ui/button';
 
-/* As a box-shadow, in px: the feather's width (size), offset (x, y) and
-   spread; edge is the blur beside the box, falling to nothing at the feather’s
-   outer edge along the falloff curve (higher keeps it tighter to the box);
-   wash is 0–1. */
 type Halo = {
   size: number;
   edge: number;
@@ -57,9 +53,6 @@ const OPTIONS: readonly { name: string; note: string; halo?: Halo }[] = [
 
 const BANDS = 6;
 
-/* Band 0 is outermost. Each fades in over its step and holds until the next
-   is fully in, so what is seen at any point is about one band's blur. The
-   outermost also fades in from nothing, so the blur reaches zero at the edge. */
 function bandBlurs({ edge, falloff }: Halo) {
   return Array.from(
     { length: BANDS },
@@ -125,7 +118,6 @@ const LINES = [
   'Totals agree with the till export, and confirmations are drafted for 39 customers',
 ];
 
-/* Text on the left half, an empty surface on the right; the popover sits across both. */
 function Backdrop({ children }: { children: ReactNode }) {
   return (
     <div className="control-face surface-raised rounded-shell relative h-64 overflow-hidden">

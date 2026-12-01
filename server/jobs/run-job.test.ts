@@ -18,10 +18,6 @@ import {
   type JobRecord,
 } from './run-job';
 
-// A job is claimed once under a key and done by one workflow run, whose
-// status says whether a job kept as running still is. Under Vitest the run
-// is the workflow function called in this process (server/workflows/runner.ts).
-
 const db = inScratchDatabase();
 
 const schema = z.object({
@@ -34,7 +30,6 @@ type Progress = z.infer<typeof schema>;
 const PROCESS = 'test-process';
 
 let serial = 0;
-// A key of its own per test: the runs a test starts outlive it.
 const record = (): JobRecord<Progress> => {
   serial += 1;
   return {
@@ -64,13 +59,11 @@ const begin = (): Progress => ({
   running: true,
 });
 
-// The in-process runner's runs, for a test to say how one stands.
 const runs = () =>
   ((
     globalThis as { safepointRunsInTests?: Map<string, RunStatus> }
   ).safepointRunsInTests ??= new Map());
 
-// A row as another start left it, written `secondsAgo` ago.
 async function keptBy(
   job: JobRecord<Progress>,
   {
@@ -106,8 +99,6 @@ const gate = () => {
   return { open, opened };
 };
 
-// A workflow that writes its last word under the claim it was given, once
-// let go.
 const working = (job: JobRecord<Progress>, until: Promise<void>) => {
   const holders: string[] = [];
   const workflow = async ({ holder }: { holder: string }) => {
@@ -162,7 +153,6 @@ describe('starting a job', () => {
     const progress = await startJob({
       ...job,
       initial: begin(),
-      // Not a workflow at all: what the runner throws is the job's error.
       workflow: undefined as never,
       input: () => ({}),
     });
@@ -222,7 +212,6 @@ describe('whether a job kept as running is', () => {
 
   it('takes a row just written at its word, without asking its run', async () => {
     const job = record();
-    // A run nothing knows of: asked, it would read as stopped.
     await keptBy(job, { runId: 'unknown', secondsAgo: 0 });
     expect((await jobProgress(job))?.running).toBe(true);
   });
@@ -290,8 +279,6 @@ describe('writing progress', () => {
     if (!('holder' in claim)) throw new Error('Not claimed.');
     const said = { step: 'Late', error: null, running: true };
     expect(await noteJob(job, { holder: 'old-claim' }, said)).toBe(false);
-    // The run that already owned the key's token is recorded for this claim,
-    // and writes as itself.
     await recordRun(job, claim.holder, 'owning-run');
     expect(
       await noteJob(

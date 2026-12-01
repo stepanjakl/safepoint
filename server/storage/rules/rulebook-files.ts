@@ -30,31 +30,6 @@ import { keptProcesses } from '@/server/operations/kept-processes';
 import { StoredFileError, writeKept } from '@/server/storage/files';
 import { ensureDeclared } from './instructions';
 
-/*
-  Server-only. The one place rulebook and profile files are read or written:
-  fixtures/<process>/ is the copy reviewed in git, the database the one the
-  app reads (rulebooks.ts). Seeding reads it into a database that lacks it;
-  the export (`pnpm rulebooks:export`) writes the database's state back.
-
-    fixtures/<process>/rulebooks/<version>-<instructions hash>/
-      current.json        the rulebook under review
-      <rulebook id>.json  each accepted revision, as it was accepted
-      revisions.json      each revision's parent and reason, and the head
-    fixtures/<process>/profile/
-      current.json        the profile under review, or the one last confirmed
-      <profile id>.json   each confirmed profile, as it was confirmed
-
-  Every file is written as writeKept writes one, and a file read in must
-  already be that text, so what is exported is byte for byte what was seeded.
-
-  Seeding inserts what the database lacks and never overwrites: a current
-  rulebook, a head or a current profile the database holds stays, and a
-  revision or confirmed profile already kept under its id is left as it is.
-  The files the database has moved past are written over by the next export,
-  where git shows the difference.
-*/
-
-// How every kept file is written (files.ts, writeKept).
 const asFile = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
 const FOLDER = /^(.+)-([0-9a-f]{12})$/;
@@ -71,8 +46,6 @@ async function entriesOf(dir: string): Promise<string[]> {
   }
 }
 
-// A kept file, read through its schema; it must be exactly as an export
-// would write it, or the export could not give it back.
 async function readExact<T>(
   file: string,
   schema: z.ZodType<T>,
@@ -124,8 +97,6 @@ type Fixtures = {
   folders: Folder[];
 };
 
-// Reads and checks everything fixtures/ holds for a process, naming the
-// first file that is wrong.
 async function readFixtures(root: string, process: string): Promise<Fixtures> {
   const base = path.join(root, process);
   const name = (...parts: string[]) =>
@@ -240,18 +211,9 @@ async function readFixtures(root: string, process: string): Promise<Fixtures> {
 
 export type SeedReport = { inserted: number; present: number };
 
-/*
-  Seeds a database from fixtures/ for one process: everything is read and
-  checked first, then inserted in one transaction under a lock on the
-  process, so two servers seeding at once insert it once. A rulebook folder
-  must name a kept version of the instructions, with its label: the
-  process's declared versions are kept here first.
-*/
 export async function seedRulebooks(
   db: Database,
   process: string,
-  // Traced by next.config.ts (outputFileTracingIncludes), not by guessing at
-  // this path, which would take in every folder named fixtures.
   root = path.join(
     /*turbopackIgnore: true*/ globalThis.process.cwd(),
     'fixtures',
@@ -365,13 +327,6 @@ export async function seedRulebooks(
   return report;
 }
 
-/*
-  Writes every process's rulebooks and profiles the database holds into
-  `root` (the folder that plays fixtures/), each file as writeKept writes
-  one; returns the files written, relative to `root`. Files the database
-  does not hold are left as they are. A body whose id is not its content is
-  refused, as it is when read in.
-*/
 export async function exportRulebooks(
   db: Database,
   root: string,
@@ -407,7 +362,6 @@ export async function exportRulebooks(
     );
   }
 
-  // A run's own revisions are that run's, not the reviewed history.
   const revisions = await db
     .select()
     .from(rulebookRevisions)

@@ -8,19 +8,11 @@ import { KEPT_ENGINE_SOURCES } from './engine-sources.fixture';
 import { sentencesOf } from './find';
 import { ENGLISH } from './language';
 
-/*
-  The words of the language instructions are written in live in one module,
-  language.ts: its number words, day names and patterns appear in no other
-  engine source, so another language is one more implementation of its
-  interface and nothing else to find.
-*/
-
 const DIRECTORY = 'lib/engine';
 const MODULE = 'language.ts';
 
 const read = (name: string) => readFileSync(name, 'utf8');
 
-// Every string literal and every regular expression a source writes.
 function literalsIn(name: string, text: string) {
   const file = ts.createSourceFile(name, text, ts.ScriptTarget.Latest, true);
   const strings: string[] = [];
@@ -37,11 +29,9 @@ function literalsIn(name: string, text: string) {
 }
 
 const own = literalsIn(MODULE, read(path.join(DIRECTORY, MODULE)));
-// The module's words: its literals made of letters alone.
 const WORDS = own.strings
   .filter((s) => /^\p{L}{3,}$/u.test(s))
   .map((s) => s.toLowerCase());
-// Its patterns, and the percent pattern it gives as text.
 const PATTERNS = [
   ...own.patterns,
   ...own.strings.filter((s) => /[|?]/.test(s)),
@@ -57,7 +47,6 @@ const others = [
 
 describe('the language instructions are read in', () => {
   it('gathers the module’s words and patterns', () => {
-    // A guard on the guard: if these came out empty, nothing is checked.
     expect(WORDS).toEqual(
       expect.arrayContaining(['twelve', 'saturday', 'monday']),
     );

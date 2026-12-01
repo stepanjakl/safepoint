@@ -17,17 +17,6 @@ import {
 } from '@/lib/ui/motion';
 import { motionTime } from '@/lib/ui/motion-time';
 
-/*
-  One place trading what it shows: the run beside the rail, a tab's body, the
-  detail beside a list. Two steps, never an overlap -- the old content fades
-  out, and only then is the new one mounted and brought in, so mounting a
-  whole page cannot stall the fade and two texts are never readable at once.
-
-  The motion names the way the content moves: `up` rises (the new one was
-  further down its list), `left` goes left (the new one was further right).
-  Motion keeps an interrupted fade continuous. The drawer's separately owned
-  content swap still uses the matching CSS treatment in swap.css.
-*/
 export type SwapMotion = 'fade' | 'up' | 'down' | 'left' | 'right';
 
 const OFFSET: Record<SwapMotion, { x: string; y: string }> = {
@@ -45,37 +34,24 @@ const OPPOSITE: Record<SwapMotion, SwapMotion> = {
   right: 'left',
 };
 
-// How long the old content takes to go and the new one to come, in seconds.
 export type SwapPace = { leave: number; enter: number };
 const PANE_PACE: SwapPace = { leave: DURATION_STATE, enter: DURATION_PANE };
-// A tab's body is a smaller thing to trade than a page, so it goes quicker.
 export const TAB_PACE: SwapPace = {
   leave: DURATION_TAB_LEAVE,
   enter: DURATION_STATE,
 };
 
-// The fade-out normally ends in Motion's completion callback; this covers
-// a missed event. At the fade's own pace (motionTime): a slowed fade would
-// otherwise be declared gone while it is still on screen.
 const LEAVE_FALLBACK_MS = 300;
 
 export function useSwap<K extends string>(
   target: K,
   motionBetween: (from: K, to: K) => SwapMotion,
-  // False puts the target straight on screen: a change nobody asked for,
-  // such as a stored preference arriving after hydration, is not a journey.
   animate = true,
   pace: SwapPace = PANE_PACE,
-  // False holds the new content unseen once it is mounted, for a caller whose
-  // replacement is not ready to be read yet (run-view.tsx).
   canShow: boolean | ((shown: K) => boolean) = true,
-  // True where the content on screen draws nothing, so there is no fade out
-  // to wait for: the next one comes in at once.
   blank: (shown: K) => boolean = () => false,
 ) {
   const reduceMotion = useReducedMotion();
-  // The key on screen, whether it is fading out, and how it came in.
-  // Adjusted during render, reading the target as it is when the fade ends.
   const [shown, setShown] = useState(target);
   const [leaving, setLeaving] = useState<SwapMotion | 'done' | null>(null);
   const [entering, setEntering] = useState<SwapMotion | null>(null);
@@ -84,7 +60,6 @@ export function useSwap<K extends string>(
     if (leaving !== null) setLeaving(null);
     if (entering !== null) setEntering(null);
   } else if (leaving !== null && shown === target) {
-    // A quick return should reverse the current fade, not blank the same page.
     setLeaving(null);
     setEntering(null);
   } else if (leaving === 'done') {
@@ -115,11 +90,8 @@ export function useSwap<K extends string>(
 
   return {
     shown,
-    // What replaces `shown` once it has faded, for a caller that renders it
-    // ahead, hidden, so the swap only has to show it.
     incoming: out && target !== shown ? target : null,
     entering: entering !== null,
-    // Spread onto a keyed motion.div. The old page stays inert until it leaves.
     layer: {
       initial:
         entering && !reduceMotion
@@ -153,10 +125,6 @@ export function useSwap<K extends string>(
   };
 }
 
-/*
-  A tab's content, traded as useSwap trades it: the old body fades out, then
-  the chosen one fades in. The tabs answer at once; only what they show waits.
-*/
 export function TabSwap<K extends string>({
   selected,
   className,
@@ -166,14 +134,11 @@ export function TabSwap<K extends string>({
   selected: K;
   className?: string;
   motionBetween?: (from: K, to: K) => SwapMotion;
-  // Drawn for the key on screen, which trails `selected` through the fade.
   children: (shown: K) => ReactNode;
 }) {
   const { shown, layer } = useSwap(selected, motionBetween, true, TAB_PACE);
   const body = useRef<HTMLDivElement>(null);
   const [first] = useState(shown);
-  // A body scrolled past its start opens the next one at its start, rather
-  // than part-way down a text of another length.
   useLayoutEffect(() => {
     if (shown === first || !body.current) return;
     const scroller = scrollerOf(body.current);

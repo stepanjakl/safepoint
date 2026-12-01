@@ -8,8 +8,6 @@
     outline: 2px solid var(--sp-field-edge-active);
     outline-offset: 2px;
   }
-
-  /* Reserve the longest title so outgoing words never clip to shorter ones. */
   .section-motion-title-window {
     position: relative;
     display: grid;

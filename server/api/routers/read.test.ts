@@ -9,9 +9,6 @@ import { READ_GONE } from '@/server/storage/reads/run-reads';
 
 import { appRouter } from '../root';
 
-// A run's read, called in process on a scratch database. The
-// provider is a stand-in: nothing reaches the network.
-
 vi.mock('@/lib/sheets/composio', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/sheets/composio')>()),
   readWholeSheet: vi.fn(),
@@ -137,7 +134,6 @@ describe('read router', () => {
       code: 'NOT_FOUND',
       message: READ_GONE,
     });
-    // Kept, but not as a read: it is named, not called gone.
     await ensureProcess(db(), 'brunch-orders');
     await db()
       .insert(reads)

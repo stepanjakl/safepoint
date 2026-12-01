@@ -20,7 +20,6 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    // The preferences script can apply saved choices before hydration.
     <html
       lang="en-GB"
       className={fontVariables}

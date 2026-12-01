@@ -1,8 +1,3 @@
-/* ── System disc ────────────────────────────────────────────────────────────
-   The outer ring punches a gap between overlapping discs and carries source
-   state, so it is held in --disc-ring for the state rules to extend rather
-   than restated with the sheen each time.
-   ────────────────────────────────────────────────────────────────────────── */
 @layer components {
   .system-disc {
     @apply control-face control-hairline surface-floating;
@@ -16,16 +11,12 @@
     color: var(--sp-text-muted);
     font-size: var(--sp-text-body);
     cursor: default;
-    /* Declared after the utility on purpose: only the lift animates, the face
-       does not. */
     transition: transform var(--duration-state) ease-out;
   }
   .system-disc svg {
     width: 0.875rem;
     height: 0.875rem;
   }
-  /* Raising the hovered disc above its neighbours is the whole reason the list
-     needs a stacking context. */
   .system-disc:hover,
   .system-disc:focus-visible {
     position: relative;

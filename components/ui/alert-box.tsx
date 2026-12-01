@@ -7,13 +7,6 @@ import { SEVERITY, type Tone } from './pill';
 export type AlertBoxTone =
   Exclude<Tone, 'ready' | 'neutral'> | 'accent' | 'neutral';
 
-/*
-  A bordered, tinted callout card used across the app: errors and warnings
-  (severity tones `blocked` / `decision`, announced as `role="alert"`),
-  accented suggestions (`accent`, cyan), and quiet neutral notes (`neutral`,
-  such as model thinking). A title and optional `trailing` controls share the
-  top row; the body spans full width underneath; `action` sits below.
-*/
 export function AlertBox({
   tone = 'blocked',
   size = 'default',

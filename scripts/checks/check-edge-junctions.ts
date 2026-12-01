@@ -1,16 +1,3 @@
-/*
-  Edge junctions in every browser.
-
-  Holds the app's pane to the rules e2e/support/edge-pixels.ts writes down --
-  every line meets the edge it reaches, crosses another as one line, and a lit
-  row's fill meets the solid row round it -- in Chromium, WebKit and Safari
-  itself, at any window width. The Playwright specs (surface-edges.spec.ts)
-  hold the same rules in Chromium at one width; this is where Safari, and the
-  narrower layouts, are held to them.
-
-  Run `pnpm check:junctions -- --help`.
-*/
-
 import { chromium, webkit } from '@playwright/test';
 
 import {
@@ -55,7 +42,6 @@ type Driver = {
 const settle = (ms: number) =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
-// Hidden without moving anything; the pointer kept off every row.
 const PREPARE = `.sp-devctl, agentation-toolbar, [data-agentation-portal], nextjs-portal,
 [data-style-inspector] { visibility: hidden !important; }
 html { pointer-events: none !important; cursor: none !important; }
@@ -67,7 +53,6 @@ async function playwrightDriver(
   height: number,
 ): Promise<Driver> {
   const browser = await (engine === 'chromium' ? chromium : webkit).launch({
-    // Emulating the ratio alone leaves Chromium's border snapping at 1x.
     args: engine === 'chromium' ? ['--force-device-scale-factor=2'] : [],
   });
   const page = await browser.newPage({
@@ -84,7 +69,6 @@ async function playwrightDriver(
         [source, args] as const,
       ) as never,
     shot: () => page.screenshot(),
-    // A navigation the dev server interrupts with a reload is tried again.
     goto: async (url) => {
       for (let attempt = 0; ; attempt++) {
         try {
@@ -110,7 +94,6 @@ async function safariDriver(
   const call = (method: string, path: string, body?: unknown) =>
     webdriver(session.base, method, `/session/${session.id}${path}`, body);
   const exec = async <T>(source: string, ...args: unknown[]) => {
-    // Safari answers "no such window" while a page replaces itself.
     for (let attempt = 0; ; attempt++) {
       try {
         return (await call('POST', '/execute/async', {
@@ -132,7 +115,6 @@ async function safariDriver(
   };
   await call('POST', '/window', { handle: opened.handle });
   await call('POST', '/url', { url: `${base}/workbench` });
-  // The window's frame is not the viewport: size it, read, correct.
   let size = { width, height };
   for (let i = 0; i < 3; i++) {
     await call('POST', '/window/rect', size);
@@ -145,7 +127,6 @@ async function safariDriver(
       height: size.height + height - view.h,
     };
   }
-  // Safari hands back an old frame until the page has settled.
   const shoot = async () =>
     Buffer.from((await call('GET', '/screenshot')) as string, 'base64');
   return {
@@ -187,7 +168,6 @@ const DIVIDED: Record<string, string> = {
   '^Instructions:': '.process-panels[data-tab="instructions"]',
 };
 
-// The header's own tab, left open if it already is: a second press closes it.
 const OPEN_TAB = `(source) => {
   const re = new RegExp(source);
   const name = (b) => (b.getAttribute('aria-label') || b.textContent || '').trim();
@@ -197,9 +177,6 @@ const OPEN_TAB = `(source) => {
   return true;
 }`;
 
-// What the checks read, in CSS px: the pane, the header's rule and the
-// notch's turn, the column divider where one is drawn and every head that
-// ends or starts at it, and the lit first row under the list's head.
 const GEOMETRY = `(grid) => {
   const paneElement = document.querySelector('.shell-pane');
   const pane = paneElement.getBoundingClientRect();
@@ -281,8 +258,6 @@ function faultsIn(image: Pixels, g: Geometry) {
   const clear = Math.ceil(g.radius * s) + 6;
   const down = px(g.pane.h);
   const across = px(g.pane.w);
-  // As surface-edges.spec.ts reads them: the left side from the header's
-  // rule, the right from the notch's turn, the foot as content scrolls under.
   const pane = {
     left: edgeFaults(sides.left, y(g.header) - 2, down - clear),
     right: edgeFaults(sides.right, y(g.turn), down - clear),

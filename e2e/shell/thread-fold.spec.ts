@@ -27,8 +27,6 @@ test('long thread folds and open-body resizes have bounded motion', async ({
   page,
 }) => {
   await page.goto('/workbench/run');
-  // The run workbench's stages, held still: the player and the draft above
-  // them can run slowed.
   const step = page
     .locator('section[aria-labelledby="every-stage"] .thread-step')
     .filter({ has: page.locator('button.thread-step-toggle') })
@@ -41,7 +39,6 @@ test('long thread folds and open-body resizes have bounded motion', async ({
   if ((await toggle.getAttribute('aria-expanded')) === 'true')
     await toggle.click();
 
-  // Exercise the real ResizeObserver with content taller than the viewport.
   await body.evaluate((element) => {
     const content = document.createElement('div');
     content.style.height = '2000px';
@@ -69,7 +66,6 @@ test('long thread folds and open-body resizes have bounded motion', async ({
     .toBe(0);
   await expect(body).toHaveCSS('opacity', '1');
 
-  // An open-body resize keeps the cap and reads the fold's current curve.
   await fold.evaluate((element) =>
     element.style.setProperty(
       '--ease-fold',

@@ -20,10 +20,6 @@ import {
   outdated,
 } from '../run.fixture';
 
-// Propose, called in process on a scratch directory. The read is the
-// captured one; the job that asks the model is a stand-in, so nothing reaches
-// the network and no quota is spent.
-
 const { start } = vi.hoisted(() => ({ start: vi.fn() }));
 vi.mock('@/server/jobs/proposal', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/server/jobs/proposal')>()),
@@ -131,7 +127,6 @@ describe('propose router', () => {
 
   it('asks for no rulebook when the model proposes alone', async () => {
     const direct = { ...run, evaluation: 'model' as const };
-    // Nothing is kept for the rulebook: none is looked for.
     const got = await caller().propose.get({
       ...direct,
       text: `${TEXT} Alone.`,

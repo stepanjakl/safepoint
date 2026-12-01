@@ -27,12 +27,6 @@ import { dropPart, keepPart, keptPart } from './answer-parts';
 import type { RunKey } from '@/server/storage/run-key';
 import { parseStored } from '@/server/storage/stored';
 
-/*
-  Kept in the `proposals` table by read and rulebook, each written whole and
-  never changed: a proposal made again is a new row and the latest is the one
-  kept. One still being answered is kept as a part, batch by batch, so a
-  proposal that stops part way asks only for the rest.
-*/
 export const runKeyOf = (
   owner: DefinitionProcess,
   readId: string,
@@ -43,11 +37,6 @@ export const runKeyOf = (
   fingerprint,
 });
 
-/*
-  The proposal in use for a run key, with the row it is: the latest by when
-  it was proposed, which `proposals_by_run_key` serves. One that cannot be
-  read is reported, never taken for none kept. A decision points at the row.
-*/
 export async function currentProposalOf(
   key: RunKey,
   db?: Database,
@@ -77,7 +66,6 @@ export async function currentProposalOf(
     : null;
 }
 
-// The latest proposal for the run key, as above, without its row.
 export async function keptProposal(
   owner: DefinitionProcess,
   readId: string,
@@ -89,9 +77,6 @@ export async function keptProposal(
   );
 }
 
-// Keeps a whole proposal and removes the part that led to it in one
-// transaction, so a crash leaves both or neither. Written once: the same
-// proposal again (same instant) leaves the first as it was.
 export async function keepProposal(
   owner: DefinitionProcess,
   proposal: Proposal,
@@ -118,10 +103,8 @@ export async function keepProposal(
   return body;
 }
 
-// Records a call proposes for: few enough that its answer fits.
 const BATCH = 25;
 
-// How the model is asked, and who watches and records it as it answers.
 type Asking = {
   model?: ModelPreference | null;
   resolve?: Resolve;
@@ -129,8 +112,6 @@ type Asking = {
   record?: RecordAttempt;
 };
 
-// What a proposal is made on: the process its rules were drafted on, every
-// rule accepted, and a read that fits.
 function opening(owner: DefinitionProcess, set: DefinitionSet, read: KeptRead) {
   owner = profiledFor(owner, set);
   fitting(read, owner.subject.data);
@@ -145,14 +126,6 @@ function opening(owner: DefinitionProcess, set: DefinitionSet, read: KeptRead) {
   return { owner, calculation, keys };
 }
 
-/*
-  A proposal in three parts, each of which may be done again (a job's step
-  run twice, server/workflows/proposal-steps.ts): the records still to
-  answer, in batches; one batch answered and kept in the part; the whole kept
-  from the part. `propose` below is the three in turn.
-*/
-
-// The records the part does not answer yet, in batches of `batch`.
 export async function proposalBatches(
   owner: DefinitionProcess,
   set: DefinitionSet,
@@ -162,7 +135,6 @@ export async function proposalBatches(
 ): Promise<string[][]> {
   const { keys } = opening(owner, set, read);
   const key = runKeyOf(owner, readId, fingerprintOf(set));
-  // Only a head start: a part that cannot be read is asked for again.
   const sofar = await keptPart('proposal', key, proposalPartSchema);
   const left = keys.filter((key) => !sofar?.records[key]);
   const batches: string[][] = [];
@@ -171,8 +143,6 @@ export async function proposalBatches(
   return batches;
 }
 
-// Answers the records of a batch the part does not answer yet, and keeps
-// them in it: a record it already answers is not asked for again.
 export async function answerBatch(
   owner: DefinitionProcess,
   set: DefinitionSet,
@@ -205,11 +175,6 @@ export async function answerBatch(
   });
 }
 
-/*
-  Keeps the whole proposal the part makes, proposed `at`, in the records'
-  own order however the batches came back. Done again for the same `at`, it
-  finds the one it kept (whose part is gone) and keeps nothing more.
-*/
 export async function finishProposal(
   owner: DefinitionProcess,
   set: DefinitionSet,
@@ -249,7 +214,6 @@ export async function propose(
     ...asking
   }: Asking & {
     batch?: number;
-    // Told as each batch starts: which, of how many.
     onBatch?: (at: number, of: number) => void;
   } = {},
 ): Promise<Proposal> {

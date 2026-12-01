@@ -169,8 +169,6 @@ export function mountDesignPane(host: HTMLElement) {
     input.setAttribute('aria-label', 'Slanted corner balance');
   }
 
-  // How hard the saturation ceilings in app/styles/geometry.css hold the
-  // workspace menu's tile hues back.
   const tiles = pane.addFolder({ title: 'Menu tiles' });
   const chromaBinding = tiles
     .addBinding(model, 'tileChromaScale', {
@@ -220,7 +218,6 @@ export function mountDesignPane(host: HTMLElement) {
     .addButton({ title: 'Inspect styles', label: 'Hold ⌥' })
     .on('click', () => window.dispatchEvent(new Event(INSPECT_EVENT)));
 
-  // Bindings use native selects. Name them explicitly for screen readers.
   for (const binding of [...bindings, speedBinding]) {
     binding.element
       .querySelector('select')
@@ -266,8 +263,6 @@ export function mountDesignPane(host: HTMLElement) {
       folder.element
         .querySelector('button')
         ?.setAttribute('aria-expanded', String(folder.expanded));
-      // Remove folded controls from navigation immediately, even while the
-      // library is still animating its height.
       for (const child of folder.children)
         child.element.inert = !folder.expanded;
     }

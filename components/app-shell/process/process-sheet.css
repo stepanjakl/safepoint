@@ -1,14 +1,8 @@
 @layer components {
-  /* The header's lit line, painted under the sheet so a head's band covers it.
-     Not an inset shadow: that would follow the frame's corner round the notch. */
-  /* The corners clip-past-pane-highlight clips round in Safari: each frame's
-     rounded-* utilities, grown by the pixel the clip reaches past them. */
   .process-runs,
   .process-sheet-frame {
     --clip-past-radius: calc(var(--radius-shell-inner) + 1px);
     --clip-past-round: 0 0 var(--clip-past-radius) var(--clip-past-radius);
-    /* What shows of the pane's sheen under the header's rule, which paints its
-       first --edge-hairline-depth, as a side's ring does (geometry.css). */
     --lit-soft: calc(var(--ring-pane-soft) - var(--edge-hairline-depth));
     --lit-line:
       linear-gradient(var(--sp-raised-edge), var(--sp-raised-edge)) top / 100%
@@ -29,20 +23,15 @@
     position: relative;
     @media (width >= 56.25rem) {
       background: var(--lit-line);
-      /* The highlight under the header rule's soft row, above this box. */
       box-shadow: 0 calc(var(--edge-hairline-solid) - var(--edge-hairline-depth)) 0 0
         var(--sp-raised-edge);
     }
   }
-  /* The section heads cover the highlight along the top, including the arc. */
   @supports (clip-path: shape(from 0 0, line to 1px 1px)) {
     @media (forced-colors: none) and (width >= 56.25rem) {
       .process-sheet-frame::before {
         @apply notch-highlight-arc;
         content: '';
-        /* From the ring's whole depth in, so the box stays on device pixels
-           (WebKit shifts the clip of a box it snaps) and the band never lies on
-           the ring's soft row, which lies in the pane's face (resizable-shell.css). */
         --notch-edge-width: var(--edge-ring-depth);
         --notch-arc-width: calc(
           var(--spacing-control-edge) + var(--spacing-control-highlight) - var(--edge-ring-depth)
@@ -64,10 +53,6 @@
       display: grid;
     }
   }
-
-  /* The header's lit line again, over the thread scrolling beneath it: the
-     thread has no head to cover it as a band. On the grid, not sticky in the
-     scroller: there it re-snaps with the scroll offset at fractional zoom. */
   @container sheet (width >= 52rem) {
     .process-runs {
       position: relative;
@@ -76,7 +61,6 @@
       content: '';
       position: absolute;
       z-index: 3;
-      /* Both lines: an absolute item's auto end is the grid's padding edge. */
       grid-row: 1 / 2;
       grid-column: 2 / 3;
       inset-inline: 0;
@@ -86,9 +70,6 @@
       pointer-events: none;
     }
   }
-
-  /* Narrow, the runs strip sits under the header as one more row: a lit
-     line under the strip too, over the thread, as the header has under it. */
   @container sheet (width < 52rem) {
     .process-runs,
     .process-panels[data-tab='instructions'] {
@@ -103,7 +84,6 @@
       content: '';
       position: absolute;
       z-index: 3;
-      /* Both lines: an absolute item's auto end is the grid's padding edge. */
       grid-row: 2 / 3;
       grid-column: 1 / -1;
       inset-inline: 0;
@@ -122,10 +102,6 @@
       pointer-events: none;
     }
   }
-
-  /* A list column's edge beside the detail it opens, down over the pane's
-     highlight to the ring. On the grid: the column scrolls content that must
-     stay off that highlight, so the column itself cannot bleed down to it. */
   .sheet-column-edge {
     position: relative;
   }
@@ -133,7 +109,6 @@
     .sheet-column-edge::after {
       content: '';
       position: absolute;
-      /* Both lines: an absolute item's auto end is the grid's padding edge. */
       grid-row: 1 / 2;
       grid-column: 1 / 2;
       inset-block: 0 calc(var(--spacing-control-highlight) * -1);
@@ -144,16 +119,12 @@
     .process-panels {
       position: relative;
     }
-
-    /* Lit highlight beside the list/detail divider, starting below the detail's
-       .sheet-head so the header band stays unlit. */
     .process-panels[data-tab='instructions']::after {
       content: '';
       position: absolute;
       z-index: 2;
       grid-row: 1 / 2;
       grid-column: 1 / 2;
-      /* Down to the ring's soft row, not over it (geometry.css, soft rows). */
       inset-block: var(--spacing-sheet-head)
         calc(var(--edge-ring-depth) - var(--spacing-pane-inset));
       inset-inline-end: 0;
@@ -168,24 +139,15 @@
   .sheet-column-edge::after,
   .process-runs::before,
   .process-panels[data-tab='instructions']::before {
-    /* With its lit line, one line drawn as the pane's edge is: the solid
-       column outside (left), the soft column mixed with the sheen, then the
-       sheen beside it (the ring and sheen split, geometry.css). */
     --column-divider:
       inset var(--edge-hairline-solid) 0 0 var(--sp-raised-ring),
       inset calc(var(--edge-hairline-solid) - var(--edge-hairline-depth)) 0 0
         color-mix(in srgb, var(--sp-raised-ring) var(--edge-hairline-cover), var(--sp-raised-edge));
     --column-lit: calc(var(--ring-pane-solid) - var(--edge-hairline-depth));
     --column-lit-soft: calc(var(--ring-pane-soft) - var(--edge-hairline-depth));
-    /* Up through the header rule's soft row to its solid one (process-header.css). */
     --divider-from-rule: calc(var(--edge-hairline-solid) - var(--edge-hairline-depth));
-    /* Down through the ring's soft row to its solid one, on whole pixels. */
     --divider-to-ring: calc(var(--edge-ring-solid) - var(--spacing-pane-inset));
-    /* The lit line and the soft column beside it, drawn by the same box. A
-       clip ends both above the ring's soft row; the solid column runs on. */
     --divider-lit-pull: calc(var(--edge-ring-depth) - var(--edge-ring-solid));
-    /* Its soft column starts below the rule's soft row, which lies over it:
-       two soft rows on one pixel double (LINE-TESTING.md). */
     --divider-soft-from: calc(var(--edge-hairline-depth) - var(--edge-hairline-solid));
     --column-divider-lit:
       var(--column-lit) 0 0 var(--sp-raised-edge),
@@ -226,12 +188,9 @@
   }
 
   @container sheet (width < 52rem) {
-    /* The rule's whole depth, so the strip ends on a device pixel. */
     .sheet-strip {
       padding-block-end: max(0px, var(--edge-hairline-depth) - var(--structural-divider-border));
       border-bottom: var(--structural-divider-border) solid CanvasText;
-      /* Bands, not an inset shadow: the soft row stops short of the side's
-         soft column (sheet-band), or the two double where the rule meets it. */
       background:
         linear-gradient(var(--sp-raised-ring), var(--sp-raised-ring)) 0 100% / 100%
           var(--edge-hairline-solid) no-repeat,
@@ -256,8 +215,6 @@
       position: absolute;
       grid-row: 1 / 2;
       grid-column: 1 / 2;
-      /* The heads on both sides make one rule: its solid row runs through
-         the soft column, so the clip opens there onto the head beneath. */
       --divider-rule-row: calc(
         var(--spacing-sheet-head) - var(--edge-hairline-depth) - var(--divider-from-rule)
       );
@@ -280,19 +237,13 @@
       pointer-events: none;
     }
   }
-
-  /* Pause the entrance and its stagger until every surrounding fade ends. */
   [data-section-forming][data-entrance-held]
     :is(.process-panel-list, .process-runs-list)
     :is(li, p:not(.sr-only)) {
     animation-play-state: paused;
   }
-
-  /* A section forms: each row rises into place after the one above it. The
-     detail beside it is simply there: it is a page, not a row. */
   [data-section-forming] {
     & :is(.process-panel-list, .process-runs-list) :is(li, p:not(.sr-only)) {
-      /* Past the seventh row the rest arrive together, as the eighth. */
       animation: section-form-in var(--duration-pane) var(--ease-out-quad)
         calc(var(--form-index, 8) * var(--form-step)) both;
     }
@@ -329,8 +280,6 @@
   }
 
   @container sheet (width >= 52rem) {
-    /* Published to the list child (runs-list.css) so scroll masks track scroll
-       on the compositor without covering the scrollbar or pane highlights. */
     .process-runs-list {
       scroll-timeline-name: --runs-scroll;
       scroll-timeline-axis: y;

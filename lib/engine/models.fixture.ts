@@ -3,9 +3,6 @@ import { MockLanguageModelV4 } from 'ai/test';
 
 import { sentencesOf } from './find';
 
-// Stand-in models for the engine's tests: each answers its steps in turn,
-// so no quota is spent and every answer is known.
-
 type Step = Awaited<ReturnType<MockLanguageModelV4['doGenerate']>>;
 
 const usage = {
@@ -18,7 +15,6 @@ const usage = {
   outputTokens: { total: 1, text: 1, reasoning: undefined },
 };
 
-// An answer in text: a structured answer's JSON, or a plain reply.
 export const answer = (value: unknown): Step => ({
   content: [
     {
@@ -31,7 +27,6 @@ export const answer = (value: unknown): Step => ({
   warnings: [],
 });
 
-// An answer through the write's check_definition tool.
 export const check = (draft: unknown): Step => ({
   content: [
     {
@@ -46,7 +41,6 @@ export const check = (draft: unknown): Step => ({
   warnings: [],
 });
 
-// A call to any tool, with its input.
 export const call = (toolName: string, input: unknown): Step => ({
   content: [
     {
@@ -61,8 +55,6 @@ export const call = (toolName: string, input: unknown): Step => ({
   warnings: [],
 });
 
-// The same answer streamed, for a call that streams: each part as it would
-// arrive, then the finish.
 type Streamed = Awaited<ReturnType<MockLanguageModelV4['doStream']>>;
 type Chunk = Streamed['stream'] extends ReadableStream<infer C> ? C : never;
 const streamOf = (step: Step): Streamed => ({
@@ -98,23 +90,17 @@ export const standIn = (...steps: Step[]) => {
   });
 };
 
-// A model that gives the same answer however often it is asked.
 export const always = (step: Step) =>
   new MockLanguageModelV4({
     doGenerate: async () => step,
     doStream: async () => streamOf(step),
   });
 
-// What the model was sent on one of its calls, streamed or not, as text to
-// search.
 export const told = (model: MockLanguageModelV4, call = 0) =>
   JSON.stringify(
     (model.doGenerateCalls[call] ?? model.doStreamCalls[call])?.prompt,
   );
 
-// A find's answer, with every sentence of the text accounted for: one definition
-// each while they last, and the last sentence takes any left over. A check read
-// no other way is for every record.
 export function accountedFor<
   D extends { id: string; result: string; applies_to?: string | null },
   F extends { definitions: D[] },

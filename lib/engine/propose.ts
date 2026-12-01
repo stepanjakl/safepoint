@@ -28,19 +28,6 @@ import {
 } from './types';
 import { applies, stepsFor } from './working';
 
-/*
-  Propose: for every record, the values the model would set, why,
-  the cells it relied on and what it is unsure of, found by trying values
-  against the accepted checks before it answers. Every answer is checked again
-  by code, and the verdicts kept are code's. A record that no value lets
-  through is still answered, with the conflict said, never left out.
-*/
-
-/*
-  Accepted calculations' values for one record, as a check reads them. One that
-  cannot be worked out (a blank cell it reads) is left out and said, never
-  thrown: only what reads it is lost.
-*/
 function numbersOf(
   owner: DefinitionProcess,
   set: DefinitionSet,
@@ -66,8 +53,6 @@ function numbersOf(
   return { values, failed };
 }
 
-// What a proposal sets for a record it leaves: each field at the value the
-// process says proposes nothing; a field with none declared is left unset.
 export const noneOf = (subject: DefinitionProcess['subject']) =>
   Object.fromEntries(
     subject.proposal.flatMap((field) =>
@@ -75,8 +60,6 @@ export const noneOf = (subject: DefinitionProcess['subject']) =>
     ),
   );
 
-// Any check a person must decide on makes it decide; any that blocks, blocked.
-// With no accepted check there is nothing to say it is ready.
 const verdictOf = (checks: CheckVerdict[], checked: boolean): Verdict =>
   checks.some((c) => !c.holds && c.consequence === 'block')
     ? 'blocked'
@@ -86,7 +69,6 @@ const verdictOf = (checks: CheckVerdict[], checked: boolean): Verdict =>
         ? 'ready'
         : 'unchecked';
 
-// Every accepted check on one record's proposed values, with its working.
 export function checkProposal(
   owner: DefinitionProcess,
   set: DefinitionSet,
@@ -98,7 +80,6 @@ export function checkProposal(
   const { subject } = owner;
   const { values: numbers, failed } = numbersOf(owner, set, read, key);
   const fields = subject.proposal.map((field) => field.id);
-  // The number a check reads, directly or through another, that was left out.
   const unreadable = (d: DefinitionSet['definitions'][number]) => {
     for (const [id, why] of failed)
       if (dependentsOf(set, id).has(d.id)) return why;
@@ -107,8 +88,6 @@ export function checkProposal(
   const accepted = set.definitions.filter(
     (d) => d.result === 'check' && d.approvedAt && d.formula,
   );
-  // A field nothing sets -- a record left, where the field declares no none
-  // -- is not read as 0: a check reading it has nothing to judge.
   const unset = subject.proposal.filter((f) => values[f.id] === undefined);
   const checks = accepted.map((d): CheckVerdict => {
     const base = {
@@ -137,8 +116,6 @@ export function checkProposal(
         error: null,
       };
     } catch (error) {
-      // A check that cannot run cannot pass; a guard may settle it before
-      // it reads the missing number, so only a failed run says so.
       return {
         ...base,
         holds: false,
@@ -148,7 +125,6 @@ export function checkProposal(
       };
     }
   });
-  // A value below what the process allows blocks, whatever the rules say.
   for (const field of subject.proposal) {
     const value = values[field.id];
     if (field.min === undefined || value === undefined || value >= field.min)
@@ -168,13 +144,6 @@ export function checkProposal(
   return { verdict: verdictOf(checks, accepted.length > 0), checks };
 }
 
-/*
-  A record the rulebook was not accepted on, where an accepted definition
-  groups records by the instructions' words: a formula reading "in the group,
-  or not" would put it with the rest in silence. One check a person decides,
-  made from the process's own words. None for a rulebook that groups nothing,
-  or that kept no record of the keys it was accepted on.
-*/
 function newRecordCheck(
   set: DefinitionSet,
   key: string,
@@ -204,15 +173,12 @@ function newRecordCheck(
   };
 }
 
-// A cell the model cites, as a person finds it: the source's address for
-// it (a sheet's <resource>!B3). Or why it is none.
 type Cite = { resource: string; row: number; column: string };
 type CiteProblem = DistributiveOmit<
   Extract<AnswerProblem, { kind: 'no-tab' | 'no-column' | 'no-row' | 'blank' }>,
   'key'
 >;
 const blank = (raw: unknown) => raw === undefined || raw === null || raw === '';
-// The column a resource's rows are known by, where the process says one.
 const keyColumnOf = (data: DataShape, resource: string) =>
   data.records.tabs.includes(resource)
     ? data.records.key
@@ -228,7 +194,6 @@ function cellCited(
   const column = header.indexOf(cite.column);
   if (column < 0)
     return { kind: 'no-column', tab: cite.resource, column: cite.column };
-  // Rows as the data shows them: the header is row 1.
   const values = tab.values[cite.row - 1];
   if (cite.row < 2 || !values)
     return { kind: 'no-row', tab: cite.resource, row: cite.row };
@@ -245,10 +210,6 @@ function cellCited(
   return blank(values[column]) ? { kind: 'blank', cell } : cell;
 }
 
-/*
-  The problems as the model is told them, one sentence each, the records
-  left out last and together. A page words the same facts its own way.
-*/
 function problemSentences(
   problems: AnswerProblem[],
   { resource }: SourceTerms,
@@ -281,7 +242,6 @@ function problemSentences(
   ];
 }
 
-// The data with its rows numbered, so a cell can be cited by row and column.
 const numberedDataOf = (read: KeptRead) =>
   read.tabs
     .map(
@@ -290,14 +250,12 @@ const numberedDataOf = (read: KeptRead) =>
     )
     .join('\n\n');
 
-// A batch's conversation: try values, then submit every record at once.
 const STEPS = 24;
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
   ? Omit<T, K>
   : never;
 
-// What a proposal's model is doing, kept as it happens, and told each change.
 export type Watch = { activity: ProposalActivity; changed: () => void };
 
 export const newActivity = (): ProposalActivity => ({
@@ -309,7 +267,6 @@ export const newActivity = (): ProposalActivity => ({
   stream: [],
 });
 
-// Enough for a long conversation's parts; a runaway one stops being kept.
 const STREAM_PARTS = 400;
 const PIECES = {
   'text-delta': ['text-start', 'text'],
@@ -317,11 +274,6 @@ const PIECES = {
   'tool-input-delta': ['tool-input-start', 'input'],
 } as const;
 
-/*
-  One streamed part, kept as it came. A piece of a text, a thought or a tool's
-  input joins the part it belongs to, so the record shows each whole. What was
-  sent (a step's request) is not what came back, and is left out.
-*/
 function keepPart(stream: StreamedPart[], raw: { type: string }) {
   if (stream.length >= STREAM_PARTS) return;
   const at = new Date().toISOString();
@@ -349,12 +301,10 @@ function keepPart(stream: StreamedPart[], raw: { type: string }) {
       part.type === 'tool-result' || part.type === 'tool-error'
         ? 'app'
         : 'model',
-    // Plain data: dates as their strings, nothing that cannot be sent.
     part: JSON.parse(JSON.stringify(part)) as StreamedPart['part'],
   });
 }
 
-// The thought being written: its last section, as a person can follow it.
 const THOUGHT_CHARS = 600;
 const latestThought = (text: string) => {
   const sections = text.split(/\n(?=\*\*)/);
@@ -377,7 +327,6 @@ export async function proposeBatch(
   record?: RecordAttempt,
 ): Promise<{ records: Proposal['records']; model: string }> {
   const { subject } = owner;
-  // A fact for whoever watches, worded by them in the process's nouns.
   const event = (happened: DistributiveOmit<ProposalEvent, 'at'>) => {
     watch?.activity.events.push({
       at: new Date().toISOString(),
@@ -387,7 +336,6 @@ export async function proposeBatch(
   };
   const { singular, plural } = subject.record;
   const source = sourceOf(subject.data);
-  // The resource a citation names, under the source's own word for it.
   const citeAs = source.resource.singular;
   const fieldsShape = Object.fromEntries(
     subject.proposal.map((field) => [
@@ -439,8 +387,6 @@ export async function proposeBatch(
     (d) => d.result === 'check' && d.approvedAt,
   );
   const tools = {
-    // Several records a call: each round trip to the model costs far more
-    // than the checks, so the model tries a whole batch at once.
     try_proposals: tool({
       description: `Run every accepted check on proposed values for as many ${plural} as you like at once: for each, every check's verdict and working. Try values here before you submit.`,
       inputSchema: z.object({
@@ -468,7 +414,6 @@ export async function proposeBatch(
                 failing:
                   c.consequence === 'block' ? 'blocks' : 'a person decides',
                 holds: c.holds,
-                // A check its guard settles says nothing about the values.
                 applies: c.applies,
                 working: c.error ?? c.steps.join(' → '),
               })),
@@ -504,7 +449,6 @@ export async function proposeBatch(
             else found.push({ ...cell, key });
           }
           const values = answer.action === 'set' ? answer.values : null;
-          // Leaving changes nothing, but the data may still fail a check.
           const checked = checkProposal(
             owner,
             set,
@@ -558,8 +502,6 @@ export async function proposeBatch(
         `- ${d.name}: ${d.text} (failing it ${d.consequence === 'block' ? 'blocks the proposal' : 'needs a person to decide'})`,
     )
     .join('\n');
-  // With no rulebook, the model works every value out itself, and a person
-  // reviewing it is the only check.
   const checked = checks.length > 0;
   const worked = calculation.calculations.length > 0;
   const fields = subject.proposal
@@ -602,7 +544,6 @@ export async function proposeBatch(
             `The data, by ${citeAs}, each row numbered (row 1 is the header):\n${numberedDataOf(onlyRecords(read, subject, keys))}`,
             timingOf(onlyRecords(read, subject, keys), subject.data),
           ].join('\n\n'),
-          // Nothing to try values against without checks.
           tools: checked ? { ...tools, ...submit } : submit,
           stopWhen: [
             isStepCount(STEPS),
@@ -612,7 +553,6 @@ export async function proposeBatch(
           prepareStep: () => ({ toolChoice: 'required' as const }),
           timeout: { stepMs: 180_000, totalMs: 900_000 },
           ...options,
-          // Its thought summaries, for a person watching it work.
           providerOptions: isTrialModel(id)
             ? options.providerOptions
             : {
@@ -625,8 +565,6 @@ export async function proposeBatch(
                   },
                 },
               },
-          // An error is a part of the stream, rethrown below so the next
-          // model is tried as with any failed call.
           onError: () => undefined,
         });
         let thinking = '';
@@ -639,7 +577,6 @@ export async function proposeBatch(
           watch.changed();
           if (part.type === 'start-step') {
             thinking = '';
-            // Said only when there is something to say.
             if (part.warnings.length)
               event({
                 kind: 'warned',
@@ -658,8 +595,6 @@ export async function proposeBatch(
             activity.writing = 0;
             activity.stepMs =
               (activity.stepMs ?? 0) + part.performance.stepTimeMs;
-            // Answering through a tool, or simply stopping, is the ordinary
-            // end; anything else -- cut short, filtered -- is said.
             if (!['tool-calls', 'stop'].includes(part.finishReason))
               event({ kind: 'ended', reason: part.finishReason });
             activity.tokens.input += part.usage.inputTokens ?? 0;
@@ -670,8 +605,6 @@ export async function proposeBatch(
           }
         }
       } catch (error) {
-        // An answer in text rather than through the tools ends the
-        // conversation; what was submitted so far stands.
         if (!ToolChoiceViolationError.isInstance(error)) throw error;
       }
     },
@@ -687,7 +620,6 @@ export async function proposeBatch(
       record,
       purpose: 'propose',
       asked: { records: keys, checks: checks.length },
-      // Refused when no proposal came through the tool.
       judged: () => ({
         refused: submitted === null,
         answer: {

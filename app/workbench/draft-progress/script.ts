@@ -6,23 +6,14 @@ import { plural } from '@/components/engine/trial-parts';
 import type { Definition, DefinitionSet } from '@/lib/engine/types';
 import { motionTime } from '@/lib/ui/motion-time';
 
-/*
-  The one scripted draft both /workbench/draft-progress and /workbench/run walk
-  through. Everything here is simulated: no model, no route, no file.
-*/
-
-// The words of the engine's own refusal (lib/engine/calls.ts).
 const QUOTA =
   'Out of quota: gemini-3.5-flash-lite until 14:20, gemini-3.1-flash-lite until 14:20. Choose a model of another family, or try again later.';
 
 export type Scene = {
   name: string;
-  // Whether the model has said what the rules are yet.
   found: boolean;
-  // How many rules have their formula: the first ones, as a draft goes in order.
   written: number;
   running: boolean;
-  // What the model is doing on the rule it is writing.
   activity: string | null;
   error: string | null;
 };
@@ -88,7 +79,6 @@ export const SCENES: readonly Scene[] = [
 
 export type Stage = 'written' | 'writing' | 'queued' | 'unreached';
 
-// A rule as the model found it, before it was written (lib/engine/find.ts).
 const asFound = (item: Definition): Definition => ({
   ...item,
   constants: [],
@@ -113,7 +103,6 @@ export function stagesOf(set: DefinitionSet, scene: Scene) {
   });
 }
 
-// What the server says today, in its own words (server/jobs/draft.ts).
 export function serverSays(set: DefinitionSet, scene: Scene) {
   const count = set.definitions.length;
   if (!scene.found) return 'Finding the definitions in the instructions…';
@@ -149,11 +138,8 @@ export function summaryOf(set: DefinitionSet, scene: Scene) {
 }
 
 const PLAY_MS = 3500;
-// Where a page opens: mid-draft, where the options differ most.
 const FIRST_SHOWN = 2;
 
-// Which scene is showing, moved by hand or played. Play stops at the end
-// rather than looping, so it does not announce for ever.
 export function useScript() {
   const [at, setAt] = useState(FIRST_SHOWN);
   const [playing, setPlaying] = useState(false);

@@ -15,24 +15,14 @@ import {
 import { rulesReply, type RulesKept } from '../support/rules';
 import { mockProcedure } from '../support/trpc';
 
-// Brunch orders, phase 3 (docs/processes/brunch-orders/PLAN.md): with every
-// rule accepted, Calculate works each value out for every record, and the
-// model can cross-check them; the Rules and Inputs tabs show the rulebook and
-// the sheet's tabs. Replies are frozen copies (e2e/fixtures/): the accepted
-// rulebook, and the engine's calculation on the captured read. The
-// cross-check is served in memory, so no model is called.
-
 const accepted = definitionSetSchema.parse(
   JSON.parse(readFileSync('e2e/fixtures/brunch-orders-accepted.json', 'utf8')),
 );
 const frozen = JSON.parse(
   readFileSync('e2e/fixtures/brunch-orders-calculation.json', 'utf8'),
 ) as Calculation;
-// The screen pins the rulebook a calculation is on, and the server keeps a
-// pin only for a revision kept for the run's instructions.
 const calculation = asKeptRulebook(frozen, frozen.fingerprint);
 
-// The model agrees everywhere but one value: it did not round up.
 const check: CrossCheck = {
   fingerprint: calculation.fingerprint,
   readId: 'test',
@@ -61,8 +51,6 @@ const check: CrossCheck = {
   total: calculation.rows.length * calculation.calculations.length,
 };
 
-// Two revisions: the first accepted, then migrated when a column's type
-// changed.
 const history: RulesKept['history'] = {
   head: calculation.fingerprint,
   revisions: [
@@ -89,9 +77,7 @@ const history: RulesKept['history'] = {
 
 type Pinned = { rulebook?: string };
 
-// Set by a test: the rulebook a run pinned no longer fits its read.
 let stale = false;
-// Set by a test: the accepted rulebook has moved on from the run's.
 let current = calculation.fingerprint;
 
 test.beforeEach(async ({ page }) => {
@@ -104,7 +90,6 @@ test.beforeEach(async ({ page }) => {
   await mockProcedure(page, 'rules.get', {
     data: rulesReply(accepted, { history }),
   });
-  // Propose is its own spec's: here it has simply not been asked for.
   await mockProcedure(page, 'propose.get', {
     data: {
       kind: 'proposal',
@@ -224,7 +209,6 @@ test('every value worked out for every record, cross-checked by the model', asyn
 }) => {
   await readTheSheet(page);
   await expect(page.getByText('All rules accepted').first()).toBeVisible();
-  // Once the values are worked out the run moves on to Propose; reopen them.
   await expect(page.getByText('Not proposed').first()).toBeVisible();
   await page
     .locator('button.thread-step-toggle', { hasText: /^Calculate/ })
@@ -232,7 +216,6 @@ test('every value worked out for every record, cross-checked by the model', asyn
   const table = page.getByRole('table', {
     name: 'Values worked out for every record',
   });
-  // A header row, then a row per record, each with its folded working.
   await expect(table.locator('tbody > tr')).toHaveCount(
     calculation.rows.length * 2,
   );
@@ -244,15 +227,12 @@ test('every value worked out for every record, cross-checked by the model', asyn
     table.getByRole('columnheader', { name: 'Expected sales' }),
   ).toBeVisible();
 
-  // A record opens, from the keyboard, to how each of its values was worked out.
   const record = table.getByRole('button', { name: /^AV-RR/ });
   await record.focus();
   await page.keyboard.press('Enter');
   await expect(record).toHaveAttribute('aria-expanded', 'true');
   await expect(table.getByText('ceil(64.2)')).toBeVisible();
 
-  // The model's cross-check: one value differs, said in the status and
-  // marked where it is.
   await page
     .getByRole('button', { name: 'Cross-check with the model' })
     .click();
@@ -261,7 +241,6 @@ test('every value worked out for every record, cross-checked by the model', asyn
   ).toContainText(`1 of ${check.total} don’t match the model`);
   await expect(table.getByText(', the model gives 64.2')).toBeAttached();
   await expect(table.getByText(', matches the model').first()).toBeAttached();
-  // The step's heading says it too, where it shows with the step folded.
   await expect(
     page.locator('ol.thread').getByText('1 don’t match the model').first(),
   ).toBeVisible();
@@ -270,7 +249,6 @@ test('every value worked out for every record, cross-checked by the model', asyn
   ).toBeVisible();
   await expect(table.getByText('Not rounded up.')).toBeVisible();
 
-  // Only the records that differ, on asking.
   await page
     .getByRole('radiogroup', { name: 'Records to show' })
     .getByRole('radio', { name: /^Records that don’t match the model/ })
@@ -298,7 +276,6 @@ test('the Rules tab shows the accepted rulebook, read-only', async ({
     rules.getByRole('group', { name: 'Formula of Expected sales' }),
   ).toBeVisible();
   await expect(rules.getByRole('button', { name: /^Accept/ })).toHaveCount(0);
-  // The revisions are in a drawer, newest first, the current one marked.
   await page.getByRole('button', { name: 'History', exact: true }).click();
   const revisions = page.getByRole('list', {
     name: 'Rulebook revisions, newest first',
@@ -387,7 +364,6 @@ test('a run whose rules no longer fit its read can move to the current ones', as
 }) => {
   await readTheSheet(page);
   await expect(page.getByText('Not proposed').first()).toBeVisible();
-  // The run has pinned the rulebook it calculated on; that one now fails.
   stale = true;
   await page.reload();
   await page
@@ -408,7 +384,6 @@ test('a run calculated on earlier rules says so, and can move to the current one
 }) => {
   await readTheSheet(page);
   await expect(page.getByText('Not proposed').first()).toBeVisible();
-  // The accepted rules are no longer the ones the values come from.
   current = 'ffffffffffff';
   await page.reload();
   await page

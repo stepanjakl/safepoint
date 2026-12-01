@@ -6,16 +6,11 @@ import { Button } from '@/components/ui/button';
 
 import { SCENES, type useScript } from './script';
 
-/*
-  What moves the scripted draft, and the one status region on the page. Back
-  and Next lead on at both ends, so neither is ever disabled under focus.
-*/
 export function ScriptControls({
   script: { at, playing, move, toggle },
   children,
 }: {
   script: ReturnType<typeof useScript>;
-  // Further switches for the page.
   children?: ReactNode;
 }) {
   const last = SCENES.length - 1;

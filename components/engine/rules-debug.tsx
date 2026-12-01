@@ -28,14 +28,6 @@ import type {
 import { DRAFTING_MODELS, type DraftingModel } from '@/lib/models';
 import { TabSwap } from '@/components/ui/swap';
 
-/*
-  What code finds of a draft and of each rule in it, for a person working out
-  why a draft came out as it did. Everything shown is worked out when asked, on
-  the run's read, and asks no model. What the model did on each attempt is not
-  recorded yet, so it is not here. It knows no process: the words for what is
-  worked out and tried come with the answer.
-*/
-
 export type Debugging = { kind: 'draft' } | { kind: 'rule'; id: string };
 
 const RULE_TABS = ['Summary', 'Source', 'Checks', 'Values'] as const;
@@ -67,11 +59,9 @@ export function RulesDebug({
   debugging: Debugging | null;
   text: string;
   readId: string | null;
-  // The run whose own rules these are, if any.
   runId?: string;
   onClose: () => void;
 }) {
-  // What was last open stays while the drawer animates out.
   const [shown, setShown] = useState(debugging);
   if (debugging && debugging !== shown) setShown(debugging);
   return (
@@ -96,12 +86,10 @@ export function RulesDebug({
   );
 }
 
-// What the model read a sentence as, the same wherever it is shown.
 function KindPill({ kind }: { kind: AccountedSentence['kind'] }) {
   return <Pill tone="neutral">{KIND[kind]}</Pill>;
 }
 
-// A tab's body takes the drawer's height below the tabs, as each view expects.
 const TAB_BODY = 'flex min-h-0 min-w-0 flex-1 flex-col';
 
 function Scroller({ label, children }: { label: string; children: ReactNode }) {
@@ -148,9 +136,6 @@ function RuleDrawer({
   const trpc = useTRPC();
   const [tab, setTab] = useState<string>('Summary');
   const [inputs, setInputs] = useState<Record<string, number>>({});
-  // Asked again each time the drawer opens, and for every value typed: the
-  // answer to the last question shows, and the one before it stays until it
-  // lands, so what is being typed into is not replaced under it.
   const asked = useQuery(
     trpc.rules.debug.queryOptions(
       { text, readId, runId, id, inputs },
@@ -690,8 +675,6 @@ function SentencesView({ debug }: { debug: DraftDebug }) {
 
 const columnList = (columns: string[]) => columns.join(', ');
 
-// Each rule's columns side by side, since a mistake in one shows against the
-// others: two rules about stock that count it differently.
 function ColumnsView({ debug }: { debug: DraftDebug }) {
   if (!debug.columns)
     return (

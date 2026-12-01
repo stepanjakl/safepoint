@@ -6,34 +6,21 @@ import type { RunReads } from '../types';
 import { CAPTURED_READ, DATA_TABS, SHEET_USE, SUBJECT } from './data';
 import { DIRECT_ORDER_STEPS, ORDER_STEPS } from './steps';
 
-/*
-  Brunch orders: the order proposal, built one step at a time from its purpose
-  (docs/processes/brunch-orders/PLAN.md). The sheet holds data only; everything else --
-  the intent, the promotion, how demand is worked out, the rules -- is in the
-  instructions, versioned like every process's.
-*/
-
 export const BRUNCH_ORDERS_ID = 'brunch-orders';
 export const BRUNCH_ORDERS_HREF = '/processes/brunch-orders';
-// The same orders worked out by the model on every run, with no rulebook: the
-// quicker demo, as nothing has to be drafted and approved first.
 const BRUNCH_ORDERS_DIRECT_ID = 'brunch-orders-direct';
 export const BRUNCH_ORDERS_DIRECT_HREF = '/processes/brunch-orders-direct';
 
-// What the definitions engine (lib/engine) works for.
 export const BRUNCH_ORDERS_DEFINITIONS: DefinitionProcess = {
   id: BRUNCH_ORDERS_ID,
   subject: SUBJECT,
 };
 
-// The same subject with no rulebook: its proposals and writes are kept apart.
 export const BRUNCH_ORDERS_DIRECT_DEFINITIONS: DefinitionProcess = {
   id: BRUNCH_ORDERS_DIRECT_ID,
   subject: SUBJECT,
 };
 
-// Where its runs' data is read from. Both processes read the same sheet, and
-// every read is kept under the rulebook process's id.
 export const BRUNCH_ORDERS_READS: RunReads = {
   process: BRUNCH_ORDERS_ID,
   source: SHEET_USE.source,
@@ -41,7 +28,6 @@ export const BRUNCH_ORDERS_READS: RunReads = {
   captured: CAPTURED_READ,
 };
 
-// The first version, kept so a run started under it can still show it.
 const INSTRUCTIONS_V1 = `Intent. Propose how many units of each product to order for the coming Brunch weekend, so the store has enough for expected demand without waste. Every proposal is checked against the rules below and approved by a person before anything is ordered.
 
 The promotion. The Brunch weekend runs every weekend from Saturday 07:00 to Sunday 22:00, UK time; each run plans the coming weekend. Its idea is to make it easy to have avocado toast at home. Prefer availability without waste: ripe avocados don't last.
@@ -90,8 +76,6 @@ Rules
 6. If a product's stock count is older than its category allows, flag it for a person to decide, even when nothing is ordered.
 7. Stock available plus the order must not exceed the ripe avocados we expect to sell.`;
 
-// The direct process's own instructions, from its first version: the same
-// words as the rulebook one's v3 when it began, kept apart so each can change.
 const DIRECT_INSTRUCTIONS = `What this is for
 Each week, suggest how many of each product to order for the coming Brunch weekend, so we have enough for what we expect to sell without overstocking. A person checks and approves every order before it is placed.
 
@@ -196,8 +180,6 @@ export const brunchOrdersDirectProcess: ProcessSummary = {
   steps: DIRECT_ORDER_STEPS,
 };
 
-// The release menu is not fed by proposals yet, so it says the plan is incomplete
-// rather than empty.
 export const brunchOrdersPlan: ReleasePlan = {
   id: BRUNCH_ORDERS_ID,
   revision: 'phase-1',

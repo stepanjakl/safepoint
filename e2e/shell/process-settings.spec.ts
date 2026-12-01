@@ -95,8 +95,6 @@ test('settings help, choice selection and heading rhythm', async ({
         choiceEdges: choices.map(
           (choice) => getComputedStyle(choice).borderTopWidth,
         ),
-        // The plain border every choice takes: 1px, or 0.5px at 2x in retina
-        // edges (--edge-rule, geometry.css).
         plainEdge: (() => {
           const probe = document.createElement('div');
           probe.style.borderTop = 'var(--default-border-width) solid';
@@ -137,7 +135,6 @@ test('schedule changes animate height without sliding content', async ({
   }
   await schedule.getByRole('button', { name: 'Weekly', exact: true }).click();
   await expect(schedule.getByRole('group', { name: 'Day' })).toBeVisible();
-  // Let the setup change finish before sampling either direction of the fold.
   await schedule.evaluate(async (root) => {
     await Promise.all(
       root

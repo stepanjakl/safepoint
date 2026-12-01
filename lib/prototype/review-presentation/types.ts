@@ -4,9 +4,6 @@ import {
   type Sku,
 } from '../promotion-release';
 
-/* The shapes the presenter produces: serialisable strings and numbers for
-   the interface, and nothing it has to compute again. */
-
 export type ReviewPresentation = {
   batch: BatchPresentation;
   categories: CategoryGroup[];

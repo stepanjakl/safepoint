@@ -11,17 +11,6 @@ import { Glyph } from '@/components/ui/glyph';
 import { MorphingText } from '@/components/ui/morphing-text';
 import { WorkingMark } from '@/components/ui/working-mark';
 
-/*
-  A process row's tag: how many of its runs wait on a person, from the same
-  list its run rail reads (so opening the process asks nothing again). A dot
-  and the count when any does; the working mark when none does but a job is
-  working on one; nothing when the process is idle, so a tag always means
-  something to do or something happening.
-
-  Asked again every 20 seconds while the page is in view, as runs move on
-  without this screen. A process the server keeps no runs for answers an
-  error, and shows no tag.
-*/
 const REFRESH_MS = 20_000;
 
 export function ProcessRunsBadge({

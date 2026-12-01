@@ -4,23 +4,6 @@ import { cx } from '@/lib/ui/cx';
 
 import { MorphingLabel, plainLabel } from './morphing-text';
 
-/*
-  A short state or label on its tone's rungs (severity.css), or neutral on its
-  own ramp steps without participating in severity. Filled for a state; ringed
-  for context, such as what failing a check would do, so it does not read as a
-  verdict on this run; dashed for a queued placeholder. An icon goes first in
-  its children, with `me-1`.
-
-  Pills drawn with motion of their own -- a thread step's facts, a release
-  row's count, a cross-checked value -- keep their stylesheets and take their
-  colours from the same rungs.
-
-  Like those, a pill eases into a new tone (control-wash: the state duration,
-  ease-out) and morphs words that change, so a verdict or a count never jumps.
-  Its face, ring and ink follow the ground it sits on (severity.css), so it
-  keeps its distance on a pane, a card, a recess or a band.
-*/
-
 export type Tone = 'blocked' | 'decision' | 'neutral' | 'ready';
 export type PillTone = Tone | 'advisory';
 export const SEVERITY: Record<Tone, number> = {
@@ -73,7 +56,6 @@ export function Pill({
   tone: PillTone;
   variant?: keyof typeof SEVERITY_FACE;
   size?: keyof typeof SIZE;
-  // A pill that opens a tooltip answers the pointer and focus.
   interactive?: boolean;
 }) {
   const isNeutral = tone === 'neutral';

@@ -7,7 +7,6 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-// Deep import, as in thread-step.tsx: the barrel is the whole library.
 import ArrowDown from 'blode-icons-react/icons/arrow-down';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { ProcessStep } from '@/lib/shell/model';
@@ -23,32 +22,14 @@ import {
   type ThreadLook,
 } from './thread-step';
 
-/*
-  How a run's thread moves, whatever process drew it: steps arrive one at a
-  time, the reader is followed or offered the newest step, and each stage is
-  announced as its steps are drawn. A process supplies its stage, its steps
-  and the box under each; the timing is all here, so every process's run
-  moves the same way.
-*/
-
 export type ThreadArrivals<S extends string> = {
-  // The stage has moved on while the thread was on screen: arrivals ease in.
   watched: boolean;
-  // The steps drawn so far, by id.
   drawn: string[];
   hurried: boolean;
   onBusy: (id: string, busy: boolean) => void;
-  // The stage whose steps are all drawn: what to announce.
   announced: S;
 };
 
-/*
-  One thing moves at a time. The steps a stage adds are drawn only once every
-  step already drawn has finished changing -- a mark leaving for the finished
-  one, a fold shutting. Steps report that from their effects, which run before
-  this hook's, so a change that moved nothing draws its new steps on the next
-  frame. The shipped look does not wait. Step ids must not depend on counts.
-*/
 export function useThreadArrivals<S extends string>(
   stage: S,
   stepIds: string[],
@@ -66,14 +47,7 @@ export function useThreadArrivals<S extends string>(
       setSettledAt((count) => count + 1);
   };
   const ids = stepIds.join(' ');
-  // The stage is announced as its steps are drawn, not before them.
   const [announced, setAnnounced] = useState(stage);
-  /*
-    Catching up: a stage that moves on while the last change is still held
-    means the run is outpacing the motion. The thread then stops waiting and
-    draws the newest state at once, without arrivals, rather than falling
-    further behind; the next ordinary change plays in full again.
-  */
   const pending = useRef(false);
   const lastStage = useRef(stage);
   const [hurried, setHurried] = useState(false);
@@ -96,7 +70,6 @@ export function useThreadArrivals<S extends string>(
     setDrawn((now) => (now.join(' ') === ids ? now : ids.split(' ')));
     setAnnounced(stage);
   }, [ids, settledAt, stage, look]);
-  // In case a step never reports: one that leaves the page mid-change.
   useEffect(() => {
     const timer = setTimeout(() => {
       busy.current.clear();
@@ -108,7 +81,6 @@ export function useThreadArrivals<S extends string>(
   return { watched, drawn, hurried, onBusy, announced };
 }
 
-// The thread a run draws at one stage, held back by its arrivals.
 export function Thread<S extends string>({
   arrivals,
   steps,
@@ -124,7 +96,6 @@ export function Thread<S extends string>({
   restoring = false,
   resetKey = 0,
 }: {
-  // Every step stays open as it finishes (ThreadStep's keepOpen).
   keepOpen?: boolean;
   arrivals?: ThreadArrivals<S>;
   latestId?: string;
@@ -133,9 +104,7 @@ export function Thread<S extends string>({
   steps: ProcessStep[];
   boxes: Record<string, ReactNode>;
   look: ThreadLook;
-  // One polite line for the announced stage: a milestone, never a count.
   announcement: string;
-  // The run's end, once its last step has settled.
   end?: string | null;
   flagActions?: Record<string, FlagAction | undefined>;
   references?: Record<string, StepReference | undefined>;
@@ -177,8 +146,6 @@ export function Thread<S extends string>({
           <ThreadStep
             key={step.id}
             step={step}
-            // Of the stage, not of what is drawn: a finished step folds as it
-            // finishes, though the next has yet to arrive.
             latest={step.id === latestId}
             current={step.id === newest?.id}
             enter={watched && !hurried}
@@ -193,8 +160,6 @@ export function Thread<S extends string>({
           </ThreadStep>
         ))}
       </ol>
-      {/* The run's end, once its last step has settled: a quiet line under
-          the thread, easing in only where the reader watched it finish. */}
       {end ? (
         <p className="thread-end" data-arrived={watched || undefined}>
           {end}
@@ -239,8 +204,6 @@ export function Thread<S extends string>({
           ) : null}
         </AnimatePresence>
       </div>
-      {/* Mounted with the thread so it is in place before the first change
-          it announces. A milestone per stage, never a running count. */}
       <p className="sr-only" role="status">
         {restoring ? '' : announcement}
       </p>
@@ -248,10 +211,6 @@ export function Thread<S extends string>({
   );
 }
 
-/*
-  Whether the thread is out of sight -- scrolled away or in a hidden tab --
-  when its looping marks and shimmer can rest rather than repaint unseen.
-*/
 function useRestWhenUnseen(
   list: RefObject<HTMLOListElement | null>,
   active: boolean,

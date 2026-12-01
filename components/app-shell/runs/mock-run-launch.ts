@@ -1,8 +1,3 @@
-/*
-  Asking a process page for a fresh mock run. From elsewhere the request rides
-  in the address (?run=new-mock), so nothing is queued that could fire on a
-  later visit; on the page itself an event reaches the sheet already mounted.
-*/
 export const NEW_MOCK_RUN = 'new-mock';
 const LAUNCH_EVENT = 'safepoint:mock-run-launch';
 

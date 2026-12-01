@@ -1,14 +1,11 @@
 import type { Definition, DefinitionSet } from './types';
 
-// What one accepted rulebook changed from the one it came from, by name.
 export type RevisionChanges = {
   added: string[];
   removed: string[];
   changed: string[];
 };
 
-// What a definition says, without when or by whom it was settled: a rewrite
-// that lands on the same rule is not a change.
 const meaningOf = (d: Definition) =>
   JSON.stringify([
     d.name,
@@ -27,10 +24,6 @@ const accepted = (set: DefinitionSet | null) =>
       .map((d) => [d.id, d] as const),
   );
 
-/*
-  Compares the accepted definitions of two rulebooks by id. With no parent,
-  everything the revision holds was added.
-*/
 export function revisionChanges(
   parent: DefinitionSet | null,
   revision: DefinitionSet,

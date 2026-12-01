@@ -8,15 +8,6 @@ import {
 } from '@/components/ui/working-mark';
 import { useRunShown } from './run-readiness';
 
-/*
-  While a run is working, the tab's icon lights its petals in turn
-  (WORKING_FRAMES), so a run left playing in another tab still shows it is
-  alive. Browsers do not animate an SVG favicon, so each frame is drawn and
-  swapped in; a hidden
-  tab's timers slow this to about a frame a second, which still reads. The
-  original icon is put back when the run stops, and nothing moves under
-  reduced motion.
-*/
 export function useWorkingFavicon(working: boolean) {
   const active = useRunShown() && working;
   useEffect(() => {

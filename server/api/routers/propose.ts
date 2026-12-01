@@ -17,25 +17,13 @@ import { runIdSchema } from '@/server/storage/ids';
 import { modelForRun } from '@/server/storage/runs/runs';
 import { limited, router } from '../trpc';
 
-/*
-  Server-only. Propose, through lib/engine/propose. `get` returns the
-  kept proposal for the run's read and rulebook, with any job's progress;
-  `start` starts the job and returns the same; `check` runs the accepted
-  checks on values a person is changing, for one record. With evaluation
-  `model` there is no rulebook: the model proposes from the instructions
-  alone, and nothing checks it.
-*/
-
 const run = { ...runFields, evaluation: evaluationSchema };
 
 type Run = { owner: DefinitionProcess; set: DefinitionSet; read: KeptRead };
 
-// What the table shows: the records' names and the values Calculate worked
-// out, which the proposal relied on, beside the kept proposal and its job.
 async function proposalOf({ owner, set, read }: Run, readId: string) {
   const fingerprint = fingerprintOf(set);
   const calculation = calculate(owner, set, read);
-  // Progress first: a proposal read after it is at least as new as it says.
   const progress = await proposalProgress(owner, readId, fingerprint);
   return {
     kind: 'proposal' as const,

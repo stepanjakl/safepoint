@@ -1,18 +1,5 @@
 import { WEEKDAYS, zonedInstant, type Weekday } from './cycle';
 
-/*
-  How one raw spreadsheet value becomes a typed value. Every conversion says, in
-  words, what it did, so the reader can see the manipulation and not only its
-  result. Domain-neutral: a process's data shape says which type a column has
-  (DataShape.types), and the currency and time zone money and dates are read in.
-
-  Raw values are what Google returns with UNFORMATTED_VALUE and SERIAL_NUMBER:
-  numbers stay numbers (money in the main currency unit, a percentage cell as a
-  fraction, times as a fraction of a day, dates as days since 30 Dec 1899) and
-  text stays text. Dates typed as ISO text are read too. Nothing here reads the
-  wall clock.
-*/
-
 export { WEEKDAYS, type Weekday };
 
 export type Currency = { code: string; minor_units: number };
@@ -31,16 +18,12 @@ export type FieldType =
   | { kind: 'yes_no' }
   | { kind: 'one_of'; values: readonly string[] };
 
-// Dates and date-times are held as the instant, in milliseconds.
 export type CellValue = string | number | boolean | null;
 
 export type Interpreted = {
   value: CellValue;
-  // How a person would write the value.
   display: string;
-  // What the conversion did, in words.
   how: string;
-  // Set when the value cannot be used as this type.
   issue?: string;
 };
 
@@ -48,7 +31,6 @@ const isBlank = (raw: unknown) =>
   raw === undefined || raw === null || raw === '';
 
 const DAY = 86_400_000;
-// Day 0 of the spreadsheet serial calendar, 30 December 1899.
 const SERIAL_EPOCH = Date.UTC(1899, 11, 30);
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -69,7 +51,6 @@ function formatMoney(minor: number, currency: Currency) {
   }
 }
 
-// A wall-clock date (and minutes after midnight) from a serial or ISO text.
 function wallTime(
   raw: unknown,
   withTime: boolean,
@@ -166,8 +147,6 @@ export function interpretCell(
         return invalid(raw, `Expected an amount in ${type.currency.code}.`);
       const scale = 10 ** type.currency.minor_units;
       const minor = Math.round(raw * scale);
-      // The sheet stores 2.8 as a binary fraction; anything further than this
-      // from a whole minor unit was typed with too many decimals.
       if (Math.abs(raw * scale - minor) > 0.001)
         return invalid(
           raw,
@@ -225,7 +204,6 @@ export function interpretCell(
       };
     }
     case 'yes_no': {
-      // A ticked or cleared checkbox arrives as a boolean; typed, as words.
       if (typeof raw === 'boolean')
         return {
           value: raw,

@@ -2,17 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { WORKBENCH_GROUPS } from '@/app/workbench/menu';
 
-/*
-  Every page the workbench lists, and its menu, open and draw with nothing
-  written to the console. The list is the menu's own (app/workbench/menu.ts),
-  so a page added there is covered without being named here. The History pages
-  are the prototypes brought back from the archive; this holds that they still
-  render, not that they are right.
-*/
 test.describe('workbench pages render', () => {
-  // Not the suite's reduced motion: with it, useReducedMotion() differs
-  // between the server's render and the client's on three pages (the loaders
-  // and the section transitions), and React reports a hydration mismatch.
   test.use({ reducedMotion: 'no-preference' });
 
   test.beforeEach(({}, testInfo) => {
@@ -31,7 +21,6 @@ test.describe('workbench pages render', () => {
     page.on('pageerror', (error) => problems.push(error.message));
     const response = await page.goto(href);
     expect(response?.status()).toBe(200);
-    // Waits for the page to have drawn, then lets what it starts settle.
     await expect(page.locator('main').first()).toBeVisible();
     if (heading) {
       await expect(
@@ -60,8 +49,6 @@ test.describe('workbench pages render', () => {
   for (const group of WORKBENCH_GROUPS) {
     for (const entry of group.entries) {
       test(`${group.title}: ${entry.title}`, async ({ page }) => {
-        // The shell's own page has no heading of its own to name: its run
-        // thread is a main landmark whose title is for a screen reader.
         await opens(page, entry.href, entry.framed ? /^Run,/ : undefined);
       });
     }

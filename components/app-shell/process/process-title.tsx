@@ -3,37 +3,17 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import { PROCESS_NAME_MAX, useProcessName } from './process-names-store';
 
-/*
-  The process's name, renamed in place. At rest it is the heading and nothing
-  more; it is an input the whole time, only dressed as text, so there is no
-  swap between a heading and a field for the name to jump across.
-
-  Pointing at it gives it the look of a field, styled as the sidebar's search
-  field is (`.title-field` in process-title.css). Clicking puts the caret at the end of
-  the name wherever the click lands, since a rename usually adds to a name or
-  replaces it. Keyboard focus selects it whole, as a browser does for a field.
-
-  Enter or leaving the field keeps the change; Escape puts the name back. A
-  name emptied of everything but spaces is not a name, so the old one stays.
-
-  The field sizes to its name. An input has no width of its own content, so an
-  invisible copy of the text sits in the same grid cell and sets the column;
-  the input fills that column and ends in an ellipsis when the row is short.
-*/
 export function ProcessTitle({
   processId,
   fallback,
 }: {
   processId: string;
-  // The scenario's name, for a process nobody has renamed.
   fallback: string;
 }) {
   const { name, rename } = useProcessName(processId, fallback);
-  // What is being typed, while the field has focus.
   const [draft, setDraft] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const field = useRef<HTMLInputElement>(null);
-  // Escape leaves the field through the same blur a keep does.
   const discard = useRef(false);
   const value = draft ?? name;
 
@@ -50,8 +30,6 @@ export function ProcessTitle({
     }
   };
 
-  // Focus by pointer lands the caret at the end rather than where the click
-  // fell. Once the field has focus, clicks place the caret as usual.
   const onMouseDown = (event: MouseEvent) => {
     const input = field.current;
     if (!input || event.button !== 0 || document.activeElement === input) {

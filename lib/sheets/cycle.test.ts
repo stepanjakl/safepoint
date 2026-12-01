@@ -14,7 +14,6 @@ const TZ = 'Europe/London';
 
 describe('calendar primitives', () => {
   it('keeps wall-clock times across the October change and measures real hours', () => {
-    // Clocks go back at 02:00 BST on Sunday 25 October 2026.
     const saturday = zonedInstant(
       { year: 2026, month: 10, day: 24 },
       7 * 60,
@@ -27,7 +26,6 @@ describe('calendar primitives', () => {
   });
 
   it('keeps wall-clock times across the March change', () => {
-    // Clocks go forward at 01:00 GMT on Sunday 28 March 2027.
     const saturday = zonedInstant(
       { year: 2027, month: 3, day: 27 },
       7 * 60,
@@ -39,13 +37,11 @@ describe('calendar primitives', () => {
   });
 
   it('pins what happens inside the missing and repeated hours', () => {
-    // 01:30 does not exist on 28 March: it lands an hour later, 02:30 BST.
     expect(
       new Date(
         zonedInstant({ year: 2027, month: 3, day: 28 }, 90, TZ),
       ).toISOString(),
     ).toBe('2027-03-28T01:30:00.000Z');
-    // 01:30 happens twice on 25 October: it lands on the second, 01:30 GMT.
     expect(
       new Date(
         zonedInstant({ year: 2026, month: 10, day: 25 }, 90, TZ),

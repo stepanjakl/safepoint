@@ -12,19 +12,11 @@ export type GlyphName =
   | 'cross'
   | 'minus';
 
-/*
-  Small state glyphs drawn in currentColor. Shape carries meaning so that
-  colour is never the only signal.
-*/
 export function Glyph({
   name,
   size = 12,
   ...props
 }: { name: GlyphName; size?: number } & Omit<SVGProps<SVGSVGElement>, 'name'>) {
-  // `size` stays a pixel intent at the default root size, but is emitted in rem
-  // so a glyph grows with the text beside it when the reader enlarges type.
-  // Set as a style rather than a class: the value is dynamic, and Tailwind
-  // cannot see a class name that is built at runtime.
   const edge = `${size / 16}rem`;
   return (
     <svg

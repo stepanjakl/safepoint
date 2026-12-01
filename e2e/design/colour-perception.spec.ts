@@ -17,11 +17,6 @@ import type {
   Reading,
 } from '../../scripts/colours/colour-theme/perceptual/types.ts';
 
-/*
-  Perceptual colour contracts (docs/interface/COLOUR-TESTING.md). The theme is a
-  stored preference, so both themes run in one project; the dark project
-  would only repeat the light one.
-*/
 const FAMILIES = ['graphite', 'steel', 'clay', 'moss', 'ash'] as const;
 const THEMES = ['light', 'dark'] as const;
 

@@ -1,18 +1,3 @@
-/*
-  The rail measurement, shared by the command-line checker
-  (scripts/checks/check-rail-alignment.ts) and the Playwright test (e2e/shell/rail.spec.ts).
-  It reads the axes from the live `.rail-axis` element, so the stylesheet stays
-  the only place an axis is defined.
-*/
-
-/*
-  Boxes that are deliberately off-axis, and why.
-
-  `observed` is what the offset measured when the entry was written. An entry
-  that merely silenced an element would rot into a blanket mute; recording the
-  number instead means the element is still watched -- it is reported again the
-  moment it moves further than `drift` from the offset that was signed off.
-*/
 export type Allowance = {
   selector: string;
   reason: string;
@@ -25,15 +10,12 @@ export const ALLOWLIST: Allowance[] = [
     selector: 'button[aria-label="Search processes"]',
     reason:
       'The inner button of a side-by-side pair. Only the trailing button of a group can sit on an axis; this one is a gap and a button width inside it.',
-    // Carried over from Add process, which held this slot until it moved to
-    // the Processes title; the pair's geometry is unchanged.
     observed: -24,
   },
 ];
 
 export const DRIFT_DEFAULT = 0.5;
 
-/* How each level of the sidebar is reached from the one before it. */
 export const LEVEL_OPENERS = {
   processes: null,
   search: 'button[aria-label="Search processes"]',
@@ -65,12 +47,6 @@ export type Report = {
   skippedSheets: number;
 };
 
-/*
-  Runs inside the page. Serialised with toString(), so it may not close over
-  anything here -- everything it needs arrives as its one argument. It is a real
-  typed function rather than a string so that `pnpm typecheck` reads it; the DOM
-  lib is already in tsconfig.
-*/
 export function measureInPage(args: {
   tolerance: number;
   allowlist: Allowance[];
@@ -93,7 +69,6 @@ export function measureInPage(args: {
 
   const area = axisEl.getBoundingClientRect();
 
-  /* Split a comma-separated computed value without splitting inside calc(). */
   const layers = (value: string): string[] => {
     const out: string[] = [];
     let depth = 0;
@@ -161,12 +136,6 @@ export function measureInPage(args: {
         error: `layer ${i} has a background-size of "${sizes[i]}" — a guide line must have an explicit width for its centre to mean anything`,
       };
     }
-    /*
-      Where the painted line's LEFT EDGE sits, relative to the positioning area.
-      The centre follows below. Reading the position value as if it were the
-      centre is the very bug this tool was built to catch: a 1px line placed at
-      31 paints across 31..32, so its centre is 31.5.
-    */
     const leftEdge = paintedEdge(
       (positions[i] ?? '').trim(),
       area.width,
@@ -181,7 +150,6 @@ export function measureInPage(args: {
     axes.push({ name: `layer-${i}`, centre: area.left + leftEdge + width / 2 });
   }
 
-  // Name them by where they ended up, not by the order they were declared.
   axes.sort((a, b) => a.centre - b.centre);
   const names =
     axes.length === 4
@@ -193,11 +161,6 @@ export function measureInPage(args: {
     axis.name = names[i] ?? `axis-${i}`;
   });
 
-  /*
-    A second derivation that shares no code with the first: let the browser
-    resolve the same custom property into a real width. If the two agree the
-    parser above is honest.
-  */
   if (args.selfTest) {
     for (const [property, matchName] of [
       ['--rail-axis-rail', 'rail-left'],
@@ -219,18 +182,9 @@ export function measureInPage(args: {
     }
   }
 
-  /* ------------------------------------------------------------- the marks */
-
   const marks: Mark[] = [];
   const all = Array.from(document.querySelectorAll('.rail-mark'));
   for (const el of all) {
-    /*
-      Both panes of the menu are in the DOM at once; the one that is off screen
-      is translated and inert, and measuring it would report nonsense. Keyed on
-      `inert` alone, not on aria-hidden: plenty of marked boxes are decorative
-      and hidden from the accessibility tree -- the brand mark is one -- and
-      excluding those would quietly drop the elements most worth checking.
-    */
     if (el.closest('[inert]')) continue;
     const rect = el.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) continue;
@@ -245,12 +199,6 @@ export function measureInPage(args: {
     }
     const delta = centre - nearest.centre;
 
-    /*
-      Most marked boxes are wrappers with nothing to say for themselves, so walk
-      out until something names them -- their own label, a labelled ancestor, or
-      the screen-reader text a control carries instead of one. A column of
-      `span.inline-grid` would not tell the reader which icon had moved.
-    */
     let describe = '';
     let node: Element | null = el;
     for (let hop = 0; hop < 4 && node && !describe; hop += 1) {
@@ -301,8 +249,6 @@ export function measureInPage(args: {
         verdict: 'ok',
       });
     } else if (odd && Math.abs(delta) <= 0.5) {
-      // Not a mistake so much as arithmetic: a box of odd width centres on a
-      // half pixel wherever it is put, so it can never sit on an integer axis.
       marks.push({
         label: describe,
         size: rect.width,
@@ -326,7 +272,6 @@ export function measureInPage(args: {
     }
   }
 
-  /* Horizontal guides share the shell's header frame, mirrored at the foot. */
   const shellAxis = document.querySelector('.shell-axis');
   if (!shellAxis)
     return { ...empty, error: 'no .shell-axis element on the page' };
@@ -408,8 +353,6 @@ export function measureInPage(args: {
     }
   }
 
-  /* --------------------------------------------------- fractional borders */
-
   const borders: BorderFinding[] = [];
   let skippedSheets = 0;
   const fractional = /(?:^|[\s(])(\d*\.\d+)(px|rem)/;
@@ -431,32 +374,16 @@ export function measureInPage(args: {
       const style = (rule as CSSStyleRule).style;
       const selector = (rule as CSSStyleRule).selectorText;
       if (!style || !selector) continue;
-      /*
-        One declaration, reported once. A bracketed border width compiles to
-        the shorthand and all four longhands, and five lines saying the same
-        thing about one rule is the noise that gets a check switched off.
-      */
       for (const property of ['border', ...widthProperties]) {
         const value = style.getPropertyValue(property);
         const found = value ? value.match(fractional) : null;
         if (!found) continue;
-        /*
-          Chrome snaps a border to whole device pixels, so a width that is
-          already a whole number of them at this scale lays out as declared --
-          1.5px at 2x is three device pixels and nothing is lost.
-        */
         const rootSize = parseFloat(
           getComputedStyle(document.documentElement).fontSize,
         );
         const declared =
           parseFloat(found[1] ?? '0') * (found[2] === 'rem' ? rootSize : 1);
         if (Number.isInteger(declared * args.scale)) continue;
-        /*
-          Only if the rule is actually on the page. Tailwind scans every source
-          file, so naming an arbitrary utility anywhere -- a comment, a design
-          doc -- is enough to conjure the rule; this very file did that and the
-          checker reported its own prose. A rule nothing matches is not a bug.
-        */
         let live = false;
         try {
           live = document.querySelector(selector) !== null;
@@ -474,8 +401,6 @@ export function measureInPage(args: {
   };
   for (const sheet of Array.from(document.styleSheets)) {
     try {
-      // Turbopack's chunk names arrive percent-encoded and are noise beside the
-      // selector, which is the part anyone actually acts on.
       const name = decodeURIComponent(sheet.href ?? '')
         .split('/')
         .pop();

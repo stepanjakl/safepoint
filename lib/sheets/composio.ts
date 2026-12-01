@@ -1,15 +1,6 @@
 import { Composio } from '@composio/core';
 import { z } from 'zod';
 
-/*
-  Server-only. Reads a Google Sheet through Composio and records exactly what
-  was asked and what came back, so the page can show it; writes to one tab of
-  it only when an approved proposal asks to (writeRange). The API key never
-  leaves this module; the request record carries everything else.
-
-  The toolkit version is pinned: a Composio release cannot change the shape of
-  a response underneath us. Bump it deliberately after checking the new shape.
-*/
 const GOOGLESHEETS_TOOLKIT_VERSION = '20261001_00';
 
 const SHEET_ENV = [
@@ -70,7 +61,6 @@ export const sheetReadSchema = z.object({
     locale: z.string().nullable(),
     tabIds: z.record(z.string(), z.number()),
   }),
-  // Every tab, in the sheet's own order, as discovered at read time.
   tabs: z.array(z.string()),
   requests: z.array(sheetRequestSchema),
   valueRanges: z.array(valueRangeSchema),
@@ -85,22 +75,18 @@ function columnLetters(count: number) {
   return letters;
 }
 
-// The tab's whole grid, as large as the sheet says it is, so nothing past a
-// fixed edge is dropped. Quoted so a tab named like a cell ("Kit") is a tab.
 const wholeTabRange = (
   tab: string,
   grid: { rowCount?: number; columnCount?: number } | undefined,
 ) =>
   `'${tab.replaceAll("'", "''")}'!A1:${columnLetters(Math.max(1, grid?.columnCount ?? 26))}${Math.max(1, grid?.rowCount ?? 1000)}`;
 
-// The tab a returned range belongs to, unquoted: `'Kit''s'!A1:Z9` is Kit's.
 const rangeTab = (range: string) =>
   range
     .slice(0, range.lastIndexOf('!'))
     .replace(/^'(.*)'$/, '$1')
     .replaceAll("''", "'");
 
-// One tab's cells as a read returned them; empty for a tab it did not return.
 export function tabValues(read: SheetRead, tab: string): unknown[][] {
   return (
     read.valueRanges.find((range) => rangeTab(range.range) === tab)?.values ??
@@ -112,7 +98,6 @@ export function missingSheetEnv(): string[] {
   return SHEET_ENV.filter((name) => !process.env[name]);
 }
 
-// A connection to the configured sheet: calls a tool, recording what happened.
 function connect() {
   const missing = missingSheetEnv();
   if (missing.length)
@@ -168,10 +153,6 @@ function connect() {
 const INFO_FIELDS =
   'properties.title,properties.timeZone,properties.locale,sheets.properties.sheetId,sheets.properties.title,sheets.properties.gridProperties';
 
-/*
-  Reads every tab: first asks the sheet which tabs it has, then fetches them
-  all in one request. Nothing about the process is assumed here.
-*/
 export async function readWholeSheet(): Promise<SheetRead> {
   const { env, call } = connect();
   const readAt = new Date().toISOString();
@@ -241,10 +222,6 @@ export async function readWholeSheet(): Promise<SheetRead> {
   };
 }
 
-/*
-  Composio passes the service's error on as its JSON body, printed over many
-  lines; a person is told its message, never a line of JSON.
-*/
 export const READS_SPENT =
   'Google Sheets allows only so many reads a minute, and they are used up for now. Try again in a minute.';
 
@@ -261,22 +238,16 @@ export function errorText(raw: unknown): string {
       return READS_SPENT;
     const said = error ? error.message : body.message;
     if (typeof said === 'string' && said.trim()) message = said.trim();
-  } catch {
-    // Not JSON: said as it came.
-  }
-  // Its per-minute limit, said in Google's words: said in a person's.
+  } catch {}
   return /quota exceeded .*per minute/i.test(message) ? READS_SPENT : message;
 }
 
-// What a call that had to succeed came back with, or why it did not.
 function succeeded(result: { record: SheetRequestRecord; data: unknown }) {
   if (!result.record.successful)
     throw new Error(result.record.error ?? `${result.record.tool} failed.`);
   return result.data;
 }
 
-// A tab's cells, unformatted as a read's are; null when the sheet has no such
-// tab. Whole grid, so nothing past a fixed edge is missed.
 export async function readTab(tab: string): Promise<unknown[][] | null> {
   const { env, call } = connect();
   const info = infoSchema.parse(
@@ -302,7 +273,6 @@ export async function readTab(tab: string): Promise<unknown[][] | null> {
   return values.valueRanges[0]?.values ?? [];
 }
 
-// Adds a tab of exactly this name; it fails rather than take another name.
 export async function addTab(tab: string): Promise<void> {
   const { env, call } = connect();
   succeeded(
@@ -314,7 +284,6 @@ export async function addTab(tab: string): Promise<void> {
   );
 }
 
-// One range in one request, values as they are: an empty string clears a cell.
 export async function writeRange(
   tab: string,
   range: string,

@@ -2,10 +2,6 @@ import type { ReactNode } from 'react';
 
 import { cx } from '@/lib/ui/cx';
 
-/*
-  The one repeated structural device: a compact inset band with a readout
-  title on the left and metadata or a count on the right.
-*/
 export function SectionBand({
   title,
   meta,

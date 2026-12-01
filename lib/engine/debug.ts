@@ -33,25 +33,15 @@ import {
 } from './types';
 import { applies, stepsFor } from './working';
 
-/*
-  What a person debugging a draft can see without asking any model: each thing
-  code holds a definition to, run again now, and what its formula gives on every
-  record. Nothing here is saved or spent.
-*/
-
 export type RecordWorking = {
   key: string;
   name: string;
-  // What the formula gives; null when it could not be worked out.
   result: number | boolean | null;
-  // False when a guard settles a check for this record whatever is proposed.
   applies: boolean;
   steps: string[];
   error: string | null;
 };
 
-// The data's columns a formula reads: itself, and through the definitions it
-// reads. A column of a lookup is written with the lookup's name.
 export type ColumnsRead = { own: string[]; through: string[] };
 
 export type DefinitionDebug = {
@@ -75,9 +65,6 @@ export type DefinitionDebug = {
   };
   source: {
     text: string;
-    // The sentences it came from, each with what it was read as, and whether
-    // it states the rule or only gives it a number or group. Null on a set
-    // found before they were kept.
     sentences:
       | (Pick<AccountedSentence, 'sentence' | 'kind'> & {
           how: 'states' | 'quotes';
@@ -90,9 +77,6 @@ export type DefinitionDebug = {
   };
   checks: ReviewPart[];
   read: { id: string; readAt: string; source: string };
-  // The process's own words for what is worked out and tried, so nothing shown
-  // assumes a process: one thing a record is, the column naming it, and the
-  // proposal's fields this formula reads, with the values they were tried at.
   about: { record: string; key: string };
   fields: { id: string; label: string }[];
   inputs: Record<string, number>;
@@ -129,9 +113,6 @@ function columnsRead(
   return { own, through: [...through].filter((c) => !own.includes(c)) };
 }
 
-// Every column of a read a rule could read, but does not. A column worked out
-// from others counts them as read, and so does a lookup its way in; the columns
-// that only name a record are not there to be read.
 function columnsUnread(
   set: DefinitionSet,
   subject: DefinitionSubject,
@@ -145,7 +126,6 @@ function columnsUnread(
   const timed = [
     ...Object.entries(data.timing?.since ?? {}),
     ...Object.entries(data.timing?.until ?? {}),
-    // A moment is kept under its own column, which a shape's formula reads.
     ...Object.entries(data.timing?.moments ?? {}).map(
       ([name, moment]) => [momentColumn(name), moment] as const,
     ),
@@ -295,12 +275,8 @@ export type DraftDebug = {
   model: string;
   foundAt: string;
   readId: string | null;
-  // The sentences, each with what it was read as and the definitions that take
-  // a number or a group from it; null before they were kept.
   accounting: (AccountedSentence & { quotedBy: string[] })[] | null;
-  // Whether the account still holds, run again now.
   accountProblems: string[];
-  // What was wrong with the first answer, when finding took a second.
   refused: string[];
   definitions: {
     id: string;
@@ -313,10 +289,7 @@ export type DraftDebug = {
     worksOutItself: boolean;
     problem: string | null;
   }[];
-  // The models that wrote any of it, for how their quota stands.
   models: string[];
-  // Each rule's columns side by side, and those none reads; null with no read
-  // to take the data's columns from.
   columns: {
     rules: ({ id: string; name: string; written: boolean } & ColumnsRead)[];
     unread: string[];

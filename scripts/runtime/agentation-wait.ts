@@ -1,10 +1,3 @@
-/*
-  `pnpm agentation:wait`: blocks until someone presses Send Annotations in the
-  development toolbar, prints the batch's pending annotations, and exits 0.
-  An agent runs it in the background and is woken when it exits; it then
-  acknowledges and resolves each annotation through the agentation MCP tools.
-  Exit 2 when the Agentation server (started by `pnpm dev`) cannot be reached.
-*/
 export {};
 
 const SERVER = 'http://localhost:4747';

@@ -9,8 +9,6 @@ import {
   type DraftingModel,
 } from '@/lib/models';
 
-// Which model to ask; a busy or spent one hands over to the next older one
-// of its family on the server.
 export function ModelSelect<M extends DraftingModel | null = DraftingModel>({
   model,
   busy,
@@ -19,7 +17,6 @@ export function ModelSelect<M extends DraftingModel | null = DraftingModel>({
 }: {
   model: M;
   busy: boolean;
-  // Offers no model in particular, in these words.
   recommended?: string;
   onChange: (model: M) => void;
 }) {

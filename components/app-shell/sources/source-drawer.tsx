@@ -20,11 +20,6 @@ type Loaded =
   | { kind: 'ready'; values: SourceValues }
   | { kind: 'failed'; message: string };
 
-/*
-  One read of a source, a resource at a time, as a table of exactly what was
-  read, with data rows numbered below the header. The `view` callback opens
-  the requested resource or returns to the one last viewed.
-*/
 export function SourceDrawer({
   source,
   readId,

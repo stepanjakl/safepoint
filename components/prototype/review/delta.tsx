@@ -8,31 +8,11 @@ export function formatScalar(value: number, display?: DisplayHint): string {
   return `${display?.prefix ?? ''}${scaled.toFixed(display?.precision ?? 0)}${display?.suffix ?? ''}`;
 }
 
-/*
-  One grammar for every change shape: a term, an arrow, a term. The six delta
-  kinds used to render in five visual languages -- bare values, bordered chips,
-  a green plus, a strikethrough, plain prose -- so the same mark meant something
-  different depending on which kind you were looking at. Here the marks mean one
-  thing each, and the kind is carried by which terms are present rather than by
-  a treatment of its own.
-
-  Only two things still take colour: a term that was never observed, and the
-  derived annotation, whose direction is the one piece of judgement the adapter
-  actually supplies. Severity is the row's job, not the delta's.
-*/
-
-/*
-  One grammar, three marks. `set` and `opaque` are statements rather than pairs
-  -- membership, or a shape the adapter could not describe -- so their term is
-  recessive: there is no change to read across.
-*/
 const DELTA = 'group inline-flex min-w-0 flex-wrap items-baseline gap-1.5';
 const TERM = 'min-w-0 [overflow-wrap:anywhere]';
 const RECESSIVE =
   'group-data-[kind=set]:text-muted group-data-[kind=opaque]:text-muted';
 
-// A side of the change. `numeric` gets the tabular face, because that role is
-// for figures; a categorical value is a word and reads as one.
 function Term({
   children,
   numeric = false,
@@ -51,13 +31,8 @@ function Term({
   );
 }
 
-// A side that does not exist -- the before of a creation, the after of a
-// removal, a value the snapshot never captured. Drawn rather than left blank:
-// an empty cell reads as a rendering fault, and a zero would be a lie.
 function Absent({ reason }: { reason: string }) {
   return (
-    // Muted and mono so the dash sits on the same rhythm as the figures it
-    // stands in for.
     <span className={`${TERM} value text-muted`}>
       <span aria-hidden="true">—</span>
       <span className="sr-only">{reason}</span>
@@ -65,9 +40,6 @@ function Absent({ reason }: { reason: string }) {
   );
 }
 
-// The arrow carries the relationship between the two terms, so it has to be
-// readable rather than decorative: without it the pair announces as two bare
-// values with nothing joining them.
 function Arrow() {
   return (
     <>
@@ -121,9 +93,6 @@ export function DeltaValue({
         </span>
       );
 
-    // A creation and a removal are the same sentence with one side missing,
-    // which is what the arrow direction already says. Neither needs a marker
-    // or a colour of its own to be told apart.
     case 'create':
       return (
         <span className={DELTA} data-kind="create">
@@ -142,8 +111,6 @@ export function DeltaValue({
         </span>
       );
 
-    // No before and no after: membership changed, and the change itself is the
-    // whole statement. One term, no arrow.
     case 'set': {
       const parts = [
         delta.added.length > 0 ? `${delta.added.length} added` : null,
@@ -169,7 +136,6 @@ export function DeltaValue({
       );
     }
 
-    // Also the default: a row must never render as a gap.
     case 'opaque':
     default:
       return (

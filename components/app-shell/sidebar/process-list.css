@@ -1,9 +1,3 @@
-/* ── Process list ───────────────────────────────────────────────────────────
-   The rows: their states and the reorder machinery (a two-speed transition over
-   absolutely positioned rows), the drop slot, the status badge the row
-   publishes stops for, and the fades at the list's two ends.
-   ────────────────────────────────────────────────────────────────────────── */
-
 :root {
   --sp-menu-current-ring-top: transparent;
   --sp-process-mock-face: light-dark(var(--radix-cyan-3), var(--radix-cyan-dark-3));
@@ -26,11 +20,6 @@
   --sp-menu-current-ring-bottom: light-dark(var(--sp-neutral-200), var(--sp-neutral-925));
 }
 /* End of generated roles. */
-
-/* A row's status badge. Its stops are read from the row: `.process-menu-row`
-   below publishes them per state, so the badge follows the row
-   with no variant of its own. The fallbacks are the keycap, so a badge
-   outside a row still paints. */
 @utility surface-menu-badge {
   --control-face-top: var(--menu-badge-face, var(--sp-keycap-face));
   --control-face-bottom: var(--menu-badge-face, var(--sp-keycap-face));
@@ -45,7 +34,6 @@
 
 @utility surface-process-mock {
   --control-ring-width: var(--spacing-control-edge);
-  /* The middle line is retina's only: at default edges the outer line alone. */
   --control-highlight-width: 0px;
 
   @media (min-resolution: 2dppx) {
@@ -72,9 +60,6 @@
     100%
   );
 }
-
-/* Inset shadows share the outer arc's antialiasing and leak the cyan stroke
-   into the dark rim. Paint it on its own inset arc over an opaque rim. */
 @media screen and (min-resolution: 2dppx) and (forced-colors: none) {
   :root[data-edges='retina'] .control-face.surface-process-mock {
     --process-mock-arc-middle: var(--control-highlight);
@@ -87,7 +72,6 @@
     &::after {
       content: '';
       position: absolute;
-      /* A pseudo-element takes no part in control-face's transition. */
       transition: background-color var(--duration-state) ease-out;
     }
 
@@ -148,13 +132,8 @@
     display: flex;
     align-items: center;
     gap: 0.25rem;
-    /* The list publishes the reorder pitch; subtract the gap for the face,
-       then add the outward border without changing that pitch. */
     height: calc(var(--row-pitch) - var(--process-row-gap) + var(--spacing-menu-current-edge) * 2);
-    /* No end padding: the badge at the row's end is one rail cell wide and has
-       to reach the pane's content edge to centre on the mirrored axis. */
     padding: 0;
-    /* Grow the border box outward so the face keeps the full row footprint. */
     border: var(--spacing-menu-edge) solid transparent;
     border-block-width: var(--spacing-menu-current-edge);
     border-radius: var(--radius-control);
@@ -163,16 +142,10 @@
       --control-face-bottom, --control-ring-top, --control-ring-bottom, --control-highlight;
     transition-duration: var(--duration-state);
     transition-timing-function: ease-out;
-    /* Safari < 26 misreads rem while an @property transitions
-       (STYLING-SYSTEM.md → Motion). */
     @supports not (anchor-name: --a) {
       transition-property: color, background-color, border-color, box-shadow, opacity;
     }
   }
-
-  /* Reordering moves the row and tints it at different speeds: the travel is
-     eased over --duration-row so a swap is followable, while the tint keeps
-     --duration-state, the step every other control in the menu answers on. */
   .process-menu-row[data-editing] {
     transition:
       transform var(--duration-row) --theme(--ease-out-emphasized),
@@ -196,25 +169,16 @@
         opacity var(--duration-state) ease-out;
     }
   }
-
-  /* Face stops keep the wash inside the same bounds as selection; a background
-     colour paints under the border. Exclude selection and dragging. */
   .process-menu-row:not([data-current], [data-dragging]):hover,
   .process-menu-row:not([data-current], [data-dragging]):focus-within {
     --control-face-top: var(--sp-menu-row-hover);
     --control-face-bottom: var(--sp-menu-row-hover);
   }
-
-  /* Arranging makes the selected row a drag target too; tint its face stops
-     because a background colour would sit underneath its opaque face. */
   .process-menu-row[data-editing][data-current]:not([data-dragging]):hover,
   .process-menu-row[data-editing][data-current]:not([data-dragging]):focus-within {
     --control-face-top: var(--sp-menu-row-hover);
     --control-face-bottom: var(--sp-menu-row-hover);
   }
-
-  /* Every row has the same face layers; the current row supplies their stops
-     so both selection directions can interpolate instead of swapping layers. */
   .process-menu-row[data-current] {
     --control-face-top: var(--sp-menu-row-selected);
     --control-face-bottom: var(--sp-menu-row-selected);
@@ -226,9 +190,6 @@
   .navigation-drawer-panel .process-menu-row[data-current] {
     --control-ring-bottom: var(--sp-drawer-menu-current-ring-bottom);
   }
-
-  /* Durations follow the row's property order: only the two face stops slow
-     down on selection; the edge and label retain their faster response. */
   .process-menu-row[data-current]:not([data-editing], [data-dragging]) {
     transition-duration:
       var(--duration-process-activation), var(--duration-process-activation),
@@ -241,28 +202,18 @@
   .process-menu-row[data-current]:not([data-editing], [data-dragging]) .process-menu-link {
     --duration-state: var(--duration-process-activation);
   }
-
-  /* Lifted over its neighbours, with eased transitions off so the row tracks
-     the pointer exactly. Carried by the face and the reserved edge -- no
-     shadow, which the experience spec does not allow. */
   .process-menu-row[data-dragging] {
     z-index: 2;
     background: var(--sp-surface-floating);
     border-color: var(--sp-commit-drag-edge);
     transition: none;
   }
-
-  /* The drag edge grows outward too, preserving the face while arranging.
-     Shared with the drop slot, so the two stay one object. */
   .process-menu-row[data-dragging],
   .process-drop-slot {
     inset: calc(var(--spacing-menu-drag-edge) * -1) calc(var(--spacing-menu-drag-edge) * -1) auto;
     height: calc(var(--row-pitch) - var(--process-row-gap) + var(--spacing-menu-drag-edge) * 2);
     border-width: var(--spacing-menu-drag-edge);
   }
-
-  /* The badge reads these row stops so hover, focus and selection can make it
-     bare together without separate state variants on the badge. */
   .process-menu-row {
     --menu-badge-face: var(--sp-keycap-face);
     --menu-badge-ring: var(--sp-keycap-ring);
@@ -276,16 +227,9 @@
     --menu-badge-ring: transparent;
     --menu-badge-highlight: transparent;
   }
-
-  /* Keep the badge on its existing axis as the row's border box grows outward. */
   .process-menu-row-end {
     margin-inline-end: calc(var(--spacing-menu-end) + var(--spacing-menu-edge));
   }
-
-  /* Where the dragged row will land. Dashed on every side and in the same teal
-     as the dragged row's edge, so the pair reads as one object leaving a
-     space rather than as two differently-lit boxes. Its box and edge width
-     come from the drag-edge rule it shares with the dragged row. */
   .process-drop-slot {
     position: absolute;
     border-style: dashed;
@@ -293,20 +237,12 @@
     border-radius: var(--radius-control);
     background: var(--sp-surface-inset);
   }
-
-  /* The link fills the row behind the badge; the badge remains an independent
-     focus/hover target above it. No nested interactive elements. */
   .process-menu-link::after {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: var(--radius-control);
   }
-
-  /* The list's two ends, softened the way its sides are. Overlaid rather than
-     masked: a mask on the scroll container takes the scrollbar with it. Behind
-     the side gradients so the corners stay theirs, and above the breakpoint
-     only, since below it the list does not scroll. */
   @media (width >= 56.25rem) {
     .process-list-fade::before,
     .process-list-fade::after {
@@ -354,9 +290,6 @@
     }
   }
 }
-
-/* Unlayered so it overrides @utility surface-menu-badge's hairline width:
-   inside a 0.75px inset ring, 0.5px gets eaten by the ring's inner edge. */
 @media (min-resolution: 2dppx) {
   :root[data-edges='retina'] .surface-menu-badge {
     --control-highlight-width: var(--highlight-pane);

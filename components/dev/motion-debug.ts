@@ -1,4 +1,3 @@
-/** Scale browser animations without rewriting the application's timing rules. */
 export function startMotionDebug(speed: number) {
   if (speed === 1) return () => {};
 
@@ -10,8 +9,6 @@ export function startMotionDebug(speed: number) {
     for (const animation of document.getAnimations()) {
       const original = originalRates.get(animation);
       if (original !== undefined) {
-        // Restore synchronously so a new speed effect cannot read a stale
-        // playbackRate while an asynchronous update is still pending.
         animation.playbackRate = original;
         originalRates.delete(animation);
       }
@@ -19,8 +16,6 @@ export function startMotionDebug(speed: number) {
   }
 
   function scan() {
-    // New hover transitions and portalled overlays appear after mount. Scan
-    // only in slow mode; normal mode has no animation-frame loop.
     for (const animation of document.getAnimations()) {
       const target =
         animation.effect instanceof KeyframeEffect

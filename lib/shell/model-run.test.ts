@@ -11,7 +11,6 @@ const brunch: Facts = {
   sources: 1,
   records: 11,
 };
-// A process with nothing in common but the engine.
 const rota: Facts = {
   subject: { one: 'person', other: 'people', field: 'shift' },
   sources: 2,
@@ -105,7 +104,6 @@ describe('the proposing timeline, in any process’s words', () => {
     expect(sent?.details?.[0]).toBe(
       "SD-01 cites Deliveries › hours_until_cutoff, a column that isn't there",
     );
-    // Different kinds, each said once; blank cells together whatever cell.
     const mixed: AnswerProblem[] = [
       { kind: 'blank', key: 'AV-RR', cell: 'Deliveries!G3' },
       { kind: 'blank', key: 'LM-04', cell: 'Stock!B7' },

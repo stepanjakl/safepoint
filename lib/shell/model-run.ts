@@ -5,13 +5,6 @@ import {
 } from '@/lib/shell/model';
 import type { AnswerProblem, ProposalEvent } from '@/lib/engine/types';
 
-/*
-  A run the model works out alone, from the instructions and its inputs, with
-  no rulebook: in stages of its own, so it moves as every run does. There is no
-  policy check: nothing but
-  the person reviewing checks what the model proposes. The live page works its
-  stage out from the run's state; the workbench pins each one.
-*/
 export type ModelRunStage =
   | 'starting'
   | 'reading'
@@ -35,32 +28,19 @@ export const MODEL_RUN_MAIN_LINE: ModelRunStage[] = [
   'committed',
 ];
 
-// What the steps say, worked out once from the run so a label and the box
-// beneath it cannot disagree.
 export type ModelRunFacts = {
   requestLabel: string;
   trigger: RunTrigger;
-  // What the process works on and what it sets, in its own words, so the
-  // steps name them without knowing the process: product, orders.
-  // The record, singular and plural, and the field a proposal sets: the
-  // process's own nouns, for the facts the steps state, never their names.
   subject: { one: string; other: string; field: string };
-  // The sources a run reads, and their tabs.
   sources: number;
   tabs: number;
-  // Where the read does not fit what the process reads.
   unfit: string[];
-  // The proposal: how many records, how many the model is unsure of, and how
-  // many a person has decided.
   records: number;
   needYou: number;
   decided: number;
-  // Values the decisions write, across every output.
   writes: number;
   output: string;
-  // Why a stopped run stopped, and at which step.
   stopped: { at: 'sources' | 'evaluation'; reason: string } | null;
-  // Read back differently from what was written.
   mismatch: string | null;
 };
 
@@ -71,11 +51,6 @@ const reached = (stage: ModelRunStage, from: ModelRunStage) =>
 const plural = (count: number, one: string, other = `${one}s`) =>
   `${count} ${count === 1 ? one : other}`;
 
-/*
-  Derives singular and plural record nouns from a source's primary tab/table
-  name (e.g. "Products" -> product / products, "Categories" -> category /
-  categories) so threads stay agnostic of process-specific naming.
-*/
 export function subjectFromTab(
   tabName: string | undefined,
   fallback: { one: string; other: string } = {
@@ -180,7 +155,6 @@ export function modelRunStepsAt(
   });
   if (!decided) return steps;
 
-  // Values, across every output: what the approval button counts too.
   const rows = plural(facts.writes, 'value');
   steps.push(
     stage === 'ready_to_commit'
@@ -217,7 +191,6 @@ export function modelRunStepsAt(
   return steps;
 }
 
-// One polite line per stage: a milestone, never a running count.
 export function modelRunAnnouncement(stage: ModelRunStage): string {
   return {
     starting: 'Run requested. Starting.',
@@ -246,13 +219,11 @@ export const MODEL_RUN_STAGE_LABELS: Record<ModelRunStage, string> = {
   stopped: 'Stopped',
 };
 
-// A line of the proposing step's timeline: what was done, and by whom.
 export type EventLine = {
   at: string;
   by: 'model' | 'app';
   text: string;
   problem: boolean;
-  // Each thing behind a grouped line, one per record, for whoever opens it.
   details?: string[];
 };
 
@@ -268,11 +239,6 @@ const FINISHED: Record<string, string> = {
   error: 'The answer ended in an error.',
 };
 
-/*
-  An engine event (ProposalEvent) as the timeline says it, in the process's
-  own nouns: nothing here names a process. An answer is two lines -- what the
-  model gave, and what the app's checks made of it.
-*/
 export function describeEvent(
   event: ProposalEvent,
   facts: Pick<ModelRunFacts, 'subject' | 'sources' | 'records'>,
@@ -324,8 +290,6 @@ export function describeEvent(
         event.unsure ? `${event.unsure} unsure` : null,
       ].filter(Boolean);
       const all = event.records === facts.records ? 'all ' : '';
-      // A record kept early on holds each problem as a sentence, which this
-      // has always read as a problem of no known kind: grouped, never named.
       const sentBack = sentBackFor(event.problems as AnswerProblem[], facts);
       return [
         line(
@@ -355,11 +319,6 @@ export function describeEvent(
   }
 }
 
-/*
-  What the app's check sent back, grouped: one clause for each kind of
-  problem and what it names, said once for however many records share it;
-  and each problem on its own, for the list beneath.
-*/
 function sentBackFor(
   problems: AnswerProblem[],
   facts: Pick<ModelRunFacts, 'subject' | 'records'>,
@@ -367,8 +326,6 @@ function sentBackFor(
   const { one, other } = facts.subject;
   const groups = new Map<string, AnswerProblem[]>();
   for (const problem of problems) {
-    // What it names, not which record: blank cells differ cell by cell, so
-    // they group by kind alone.
     const id =
       problem.kind === 'blank'
         ? problem.kind

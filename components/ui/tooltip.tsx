@@ -16,19 +16,8 @@ import {
   type TooltipProps,
 } from 'react-aria-components';
 
-/**
- * The arrow tip's radius, in px: lower is sharper. The flanks never move -- the
- * tip narrows along their tangents -- so 1.43, where it meets them at their own
- * ends, is the roundest it goes.
- */
 const ARROW_TIP_RADIUS = 1.43;
 
-/*
-  The arrow, drawn for a 16px span. A flank curves in from the edge, then runs
-  straight on along its tangent (slope 1.4, and 1.444 for the highlight just
-  inside it) into a quadratic tip. That tip's radius is its half-width over the
-  slope, which is how ARROW_TIP_RADIUS becomes coordinates.
-*/
 function arrowPaths(tipRadius: number) {
   const round = (value: number) => Number(value.toFixed(3));
   const edgeHalf = Math.min(tipRadius * 1.4, 2);
@@ -45,12 +34,6 @@ function arrowPaths(tipRadius: number) {
 
 const ARROW = arrowPaths(ARROW_TIP_RADIUS);
 
-/**
- * The arrow alone, for /workbench to draw beside a static box. At 2x it draws
- * its edge as the box does (tooltip.css): every layer a stroke on the box's
- * outer edge line, clipped to the arrow's inside, so ring, soft row,
- * highlight and outline run on from the box's own at the same widths.
- */
 export function TooltipArrowShape() {
   const inside = `tooltip-arrow-${useId().replace(/[^\w-]/g, '')}`;
   return (
@@ -75,7 +58,6 @@ export function TooltipArrowShape() {
   );
 }
 
-/** Native elements and ref-forwarding links share the same hover/focus behavior. */
 export function Tooltip({
   children,
   label,
@@ -96,19 +78,8 @@ export function Tooltip({
   content?: ReactNode;
   placement?: TooltipProps['placement'];
   offset?: TooltipProps['offset'];
-  /** Closest the box may come to the viewport's edge; react-aria's is 12px. */
   containerPadding?: TooltipProps['containerPadding'];
-  /**
-   * What the box is measured to, when not the trigger's own edge. `notch`
-   * lands it on the pane's edges round a notch's control -- the floor, and
-   * the pane's side at its end: pass `offset={0}` with it, and see
-   * `.app-tooltip[data-anchor]` in tooltip.css beside this file.
-   */
   anchor?: 'notch';
-  /**
-   * The element the tooltip is placed against, when that is not the trigger
-   * itself -- a badge inside a row that should keep its gap from the row.
-   */
   triggerRef?: TooltipProps['triggerRef'];
   isDisabled?: boolean;
   isOpen?: boolean;
@@ -123,8 +94,6 @@ export function Tooltip({
       onOpenChange={onOpenChange}
     >
       <Focusable>{children}</Focusable>
-      {/* Controlled closure must also end the overlay's animation lifetime:
-          later trigger hovers can otherwise remount an unpositioned exit. */}
       {isOpen === false ? null : (
         <AriaTooltip
           className="app-tooltip ground-tooltip group"
@@ -153,7 +122,6 @@ export function Tooltip({
   );
 }
 
-/** Observe the rendered width, including font changes and sidebar resizing. */
 export function OverflowTooltip({
   label,
   children,
@@ -161,7 +129,6 @@ export function OverflowTooltip({
 }: {
   label: string;
   children: ComponentProps<typeof Focusable>['children'];
-  /** A composite row can reveal its label on the row's hover or focus. */
   isOpen?: boolean;
 }) {
   const ref = useRef<HTMLSpanElement>(null);

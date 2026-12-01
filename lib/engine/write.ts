@@ -56,40 +56,11 @@ import type {
   WrittenVersion,
 } from './types';
 
-/*
-  Writing gives one definition a formula, the constants and groups it reads
-  (each with the instructions' words it comes from), and two or three
-  examples on real records. It is one conversation that checks itself: the
-  model answers only through check_definition, which reviews the whole
-  answer (checks.ts) and returns each problem, and may try_formula on a real
-  record. It ends on a clean check, on a draft that reads a definition that
-  does not work yet, when the same problems come back three times, or at the
-  step limit. What the person said when they denied the last version is part
-  of what the model is told.
-
-  A draft writes each definition more than once (writeAgreed), with no write
-  seeing another, and code compares how the versions behave. A model's examples
-  come from the same reading as its formula, so they agree with a misreading;
-  another write misreads differently, or not at all.
-*/
-
-// A write's tool calls: room to check, try and fix several times over.
 const STEPS = 12;
-// The writes a definition gets to find two that pass every check.
 const WRITES_AT_MOST = 3;
-// Refusals after which a draft with no model chosen writes once on the
-// drafting model, compared with a shape written before if there is one; its
-// refusal stands. In three drafts Flash-Lite refused a rule it had shaped in
-// another, and two Flash writes for each of three rules spent most of its 20
-// a day.
 const REFUSALS_BEFORE_STRONGER = 2;
 const STRONGER_WRITES = 1;
 
-/*
-  The only reasons a rule may fit no shape. A refusal is cheap for a model,
-  one request where a shape takes several, so it must name what the shapes
-  lack, and it stands only when no write finds a shape (writeAgreed).
-*/
 const REFUSALS = [
   'needs_or',
   'needs_other_arithmetic',
@@ -102,7 +73,6 @@ const REFUSAL_WORDS: Record<Refusal, string> = {
   needs_missing_data: 'it needs something the data does not have',
 };
 
-// What shapes can do, said back to a refusal according to its reason.
 const REMINDERS: Record<Refusal, string> = {
   needs_or:
     'Before refusing: is the "or" only the exception for proposing nothing? Code adds that, so the rest is one shape. Is it an "or" between records? Then scope may limit the rule to a group or to conditions. If the rule still needs "or", refuse again.',
@@ -112,8 +82,6 @@ const REMINDERS: Record<Refusal, string> = {
     "Before refusing, what shapes can read: every column listed, each lookup column as <lookup>.<column>, every earlier value as value:<id>, constants with the instructions' words, and the moments listed, with start and read. If what the rule reads is among these, give the shape; otherwise refuse again.",
 };
 
-// What one answer holds: built per definition, so a check's examples say
-// whether it holds and a number's say the number, from one schema.
 const writeSchema = (definition: Definition, subject: DefinitionSubject) =>
   z.object({
     constants: z
@@ -185,13 +153,10 @@ const writeSchema = (definition: Definition, subject: DefinitionSubject) =>
           why: z.string().describe('Why, in plain words, with the numbers'),
         }),
       )
-      // A refusal has nothing to show; a shape's review asks for examples
-      // where it holds and where it fails.
       .min(definition.result === 'check' ? 0 : 2)
       .max(5),
   });
 
-// A number's answer has a formula; a check's a shape, or why none fits.
 type Answer = Omit<
   z.infer<ReturnType<typeof writeSchema>>,
   'formula' | 'shape' | 'none_fits'
@@ -201,8 +166,6 @@ type Answer = Omit<
   none_fits?: { reason: Refusal; explain: string } | null;
 };
 
-// An answer as the review reads it: inputs the model left null are unset.
-// A check's formula is the one code wrote from its shape.
 const draftOf = (answer: Answer, formula = answer.formula ?? ''): Draft => ({
   formula,
   shape: answer.shape ?? null,
@@ -220,7 +183,6 @@ const draftOf = (answer: Answer, formula = answer.formula ?? ''): Draft => ({
   })),
 });
 
-// The kinds a shape tells apart, in words.
 const TYPE_WORDS: Record<string, string> = {
   int: 'number',
   double: 'number',
@@ -234,12 +196,6 @@ const MOMENT_KINDS: Record<WeeklyMoment['kind'], string> = {
   next: 'the first time it comes round after the data was read',
 };
 
-/*
-  What a shape may name, from the process's declaration and the read: the
-  columns with their kinds, the moments, the proposal's fields. A model
-  choosing from these cannot invent a column, and never sees how a moment is
-  kept, so it cannot get a sign the wrong way round.
-*/
 function shapeMaterials(setting: Setting) {
   const { owner, records, earlier } = setting;
   const { subject } = owner;
@@ -339,12 +295,6 @@ function instructionsFor(setting: Setting) {
   ].join('\n');
 }
 
-/*
-  What the definitions already written come to, record by record. Told only what
-  they mean, a model works them out again by hand for its examples, gets them
-  wrong, and argues with a right formula. Those that depend on what is proposed
-  are left out: they have no one value.
-*/
 function workedOutFor(setting: Setting) {
   const { set, read, records, definition, working, owner } = setting;
   const { subject } = owner;
@@ -397,14 +347,11 @@ function promptFor(setting: Setting) {
     .join('\n\n');
 }
 
-// The latest answer whose formula ran on its examples: what is kept when no
-// answer comes out clean, so what is shown and what is said about it match.
 type Kept = {
   written: Pick<
     Definition,
     'formula' | 'constants' | 'groups' | 'uses' | 'shape' | 'unfit'
   >;
-  // Why no shape fits, where the model said none does.
   refusal?: Refusal;
   examples: Example[];
   problem: string | null;
@@ -412,16 +359,12 @@ type Kept = {
 
 export type Written = {
   kept: Kept | null;
-  // Whether the last answer passed every check.
   clean: boolean;
-  // Why the last answer was not kept, when it was not.
   unkept: string;
-  // What stopped a later answer, if anything.
   blocked: string | null;
   model: DraftingModel;
 };
 
-// What a shape is read against: the setting, with one write's own names.
 const shapeContextFor = (
   setting: Setting,
   written: Pick<Definition, 'constants' | 'groups'>,
@@ -432,12 +375,9 @@ const shapeContextFor = (
   consequence: setting.definition.consequence,
   constants: written.constants,
   groups: written.groups,
-  // Every definition before it, working or not, so a shape that reads one
-  // still broken is told to wait for it rather than that it does not exist.
   earlier: setting.earlier,
 });
 
-// One write: asks the model, and saves nothing.
 export async function writeOnce(
   setting: Setting,
   { model: chosen = null, resolve, record }: Asking,
@@ -446,15 +386,12 @@ export async function writeOnce(
   const { id } = definition;
   const schema = writeSchema(definition, owner.subject);
 
-  // Set by the tools while the conversation runs.
   let kept = null as Kept | null;
   let last = null as string[] | null;
   let same = 0;
   let blocked = null as string | null;
-  // Whether this write's first refusal has been answered with a reminder.
   let reminded = false;
 
-  // Notes an answer's problems: the same ones three times over ends it.
   const noted = (problems: string[]) => {
     same =
       last && JSON.stringify(last) === JSON.stringify(problems) ? same + 1 : 1;
@@ -462,7 +399,6 @@ export async function writeOnce(
   };
   const shapeContextOf = (written: Pick<Answer, 'constants' | 'groups'>) =>
     shapeContextFor(setting, written);
-  // A value worked out on one real record, or the exact error.
   const tryOn = (
     formula: string,
     written: Pick<Answer, 'constants' | 'groups'>,
@@ -540,19 +476,14 @@ export async function writeOnce(
         let answer = given;
         let formula = answer.formula ?? '';
         let sentence: string | null = null;
-        // What a shape never reads is not kept, and the model is told.
         const dropped: string[] = [];
         if (definition.result === 'check') {
-          // A first refusal is answered with what shapes can do for its
-          // reason: in two drafts, every wrong refusal claimed a shape lacked
-          // something it has. A second refusal stands.
           if (!answer.shape && answer.none_fits && !reminded) {
             reminded = true;
             const reminder = [REMINDERS[answer.none_fits.reason]];
             noted(reminder);
             return { ok: false, problems: reminder };
           }
-          // No shape fits: the answer, kept with its reason and no formula.
           if (!answer.shape && answer.none_fits) {
             kept = {
               written: {
@@ -578,8 +509,6 @@ export async function writeOnce(
             noted(wrong);
             return { ok: false, problems: wrong };
           }
-          // Read, then kept in its canonical spelling with only the constants
-          // and group it names: the rest could only fail checks about them.
           const shape = canonicalShape(given.shape!, asked);
           const reads = referencesOf(shape, asked)!;
           answer = {
@@ -618,7 +547,6 @@ export async function writeOnce(
             examples: ran.examples,
             problem: ran.problem,
           };
-        // The one way round a flag's examples are read, said where they disagree.
         if (
           answer.shape?.kind === 'flag' &&
           ran?.examples.some((e) => !e.agrees)
@@ -667,8 +595,6 @@ export async function writeOnce(
           ...options,
         });
       } catch (error) {
-        // An answer in text rather than through the check ends the
-        // conversation; what was checked so far stands.
         if (!ToolChoiceViolationError.isInstance(error)) throw error;
       }
     },
@@ -682,7 +608,6 @@ export async function writeOnce(
         promptChars: prompt.length,
         earlier: setting.earlier.length,
       },
-      // Refused unless the checks passed its last answer.
       judged: () => ({
         refused: !(last !== null && last.length === 0),
         answer: {
@@ -706,7 +631,6 @@ export async function writeOnce(
   };
 }
 
-// What keeping a write does to the set, or says why there is nothing to keep.
 export function keeping(
   { read, definition }: Setting,
   written: Written,
@@ -730,7 +654,6 @@ export function keeping(
       ),
     });
   return (s) => {
-    // A rewritten definition may change any that reads it.
     const dependents = dependentsOf(s, id);
     return {
       ...s,
@@ -741,7 +664,6 @@ export function keeping(
               ...d,
               ...kept.written,
               examples: kept.examples,
-              // Its own problem, and what stopped a later answer, if any.
               problem:
                 [
                   kept.refusal
@@ -777,7 +699,6 @@ const draftOfKept = (kept: Kept): Draft => ({
 const versionOf = ({ kept, model }: Written): WrittenVersion => ({
   shape: kept!.written.shape ?? null,
   unfit: kept!.written.unfit ?? null,
-  // A rule no shape fits has no formula; its version says why instead.
   formula: kept!.written.formula ?? '',
   constants: kept!.written.constants,
   groups: kept!.written.groups,
@@ -788,35 +709,23 @@ const versionOf = ({ kept, model }: Written): WrittenVersion => ({
 
 export type WriteRuns = { onRun?: (run: number) => void | Promise<void> };
 
-// What a definition's writes come to: the one to keep, how the passing ones
-// compare, and what stopped a comparison, if anything.
 export type Agreed = {
   written: Written;
   agreement: Agreement | null;
   note?: string | null;
 };
 
-/*
-  Writes a definition until two writes have passed every check, each from the same
-  input, and compares how those two behave. If they agree, the first is kept. If
-  not, a person chooses, because a vote does not settle it: over three drafts, the
-  two-of-three answer was wrong on 2 of 6 such rules, the same misreading coming up
-  twice, and there was no wrong rule where the first two agreed.
-*/
 export async function writeUntilAgreed(
   setting: Setting,
   { onRun, ...asking }: Asking & WriteRuns = {},
 ): Promise<Agreed> {
   const writes: Written[] = [];
-  // A refusal is not a reading of the rule, only a failure to find a shape, so
-  // it is never compared: another write is asked for, and any shape wins.
   const refused = (w: Written) => Boolean(w.kept?.written.unfit);
   const passed = () => writes.filter((w) => w.clean && w.kept && !refused(w));
   const refusedSoFar = () => writes.filter((w) => w.clean && refused(w)).length;
   let stopped: string | null = null;
   let stronger = 0;
   for (let run = 1; passed().length < 2; run += 1) {
-    // A model a person chose is kept; otherwise repeated refusals move on.
     const escalated =
       (!asking.model ||
         (typeof asking.model !== 'string' && asking.model.plan === 'gemini')) &&
@@ -831,7 +740,6 @@ export async function writeUntilAgreed(
         ),
       );
     } catch (error) {
-      // Nothing to show for it, so there is nothing to keep: say so as before.
       if (!passed().length && !refusedSoFar()) throw error;
       stopped = (error as Error).message.split('\n')[0]!;
       break;
@@ -843,7 +751,6 @@ export async function writeUntilAgreed(
   }
   const clean = passed();
   const runs = writes.length;
-  // Every write refused: the rule fits no shape, and a person rephrases it.
   const refusals = writes.filter((w) => w.clean && refused(w));
   if (!clean.length && refusals.length)
     return {
@@ -860,7 +767,6 @@ export async function writeUntilAgreed(
     const [a, b] = [clean[0]!.kept!, clean[1]!.kept!];
     const status = (differences: unknown[]) =>
       differences.length ? ('split' as const) : ('agreed' as const);
-    // The same shape behaves the same; otherwise behaviour decides.
     const differences =
       a.written.shape &&
       b.written.shape &&
@@ -886,6 +792,5 @@ export async function writeUntilAgreed(
       agreement: { status: 'unconfirmed', runs, versions, differences: [] },
       note: stopped ? `Could not be compared: ${stopped}` : null,
     };
-  // None passed: the last answer kept, with what was wrong with it.
   return { written: writes.at(-1)!, agreement: null };
 }

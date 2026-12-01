@@ -1,8 +1,5 @@
-/* The lit trail and its dots: the accent's cyan, a solid step in each theme. */
 :root {
   --sp-timeline-trail: light-dark(var(--radix-cyan-9), var(--radix-cyan-dark-10));
-  /* A changed rule, beside the instructions diff's added and removed tints
-     (text-diff.css), which the change rows read too. */
   --sp-timeline-changed: light-dark(
     var(--sp-state-advisory-3),
     color-mix(in oklab, var(--sp-state-advisory-3) 25%, var(--sp-state-advisory-4))
@@ -23,18 +20,11 @@
 
 @layer components {
   .rulebook-timeline {
-    /* The light crosses one segment, dot to dot, in this; the next starts as
-       it ends, so a longer reach takes longer, as travel does. */
     --rulebook-timeline-step: 70ms;
     position: relative;
-    /* Its wash moves one layer lift, half the shared one, so its pills do too
-       (--color-severity-pill-hover, severity.css). */
     --pill-hover-lift-light: var(--sp-layer-lift-light);
     --pill-hover-lift-dark: var(--sp-layer-lift-dark);
   }
-
-  /* Over the rows' washes, under their dots and chevrons; sized and drawn from
-     the dots' measured centres (rulebook-history.tsx). */
   .rulebook-timeline-ink {
     position: absolute;
     inset: 0;
@@ -43,8 +33,6 @@
     pointer-events: none;
     color: var(--sp-rule-strong);
   }
-  /* Pieces between dots rather than one line under rings: each piece's round
-     ends show, and a dot sits on whatever is behind it. */
   .rulebook-timeline-line,
   .rulebook-timeline-tail,
   .rulebook-timeline-trail {
@@ -55,11 +43,6 @@
   .rulebook-timeline-line {
     stroke: currentColor;
   }
-  /* No stroke here: the tail's own attribute paints its fade. */
-
-  /* Each piece of the light is one dash the length of its piece (pathLength
-     is 1), drawn in by its offset. Hidden as well as drawn out: a round cap
-     still shows at the end of a dash pushed off its path. */
   .rulebook-timeline-trail {
     stroke: var(--sp-timeline-trail);
     stroke-width: var(--section-rule-width);
@@ -84,7 +67,6 @@
     min-height: --spacing(8);
     padding-inline: --spacing(3);
   }
-  /* A revision: one lane in from its day, and a control. */
   .rulebook-timeline-entry {
     width: 100%;
     padding-inline-start: --spacing(6);
@@ -102,9 +84,6 @@
       background-color: var(--sp-timeline-hover);
     }
   }
-
-  /* Hangs in the row's inset, over the day's lane, as a stage's chevron does:
-     shown under the pointer or focus and while open, pointing down when open. */
   .rulebook-timeline-chevron {
     position: absolute;
     inset-inline-start: --spacing(0.5);
@@ -120,7 +99,6 @@
       rotate var(--duration-state) ease-out,
       opacity var(--duration-state) ease-out;
   }
-  /* Kept while open, so an open row says how it shuts. */
   .rulebook-timeline-entry[aria-expanded='true'] .rulebook-timeline-chevron {
     rotate: 0deg;
     opacity: 1;
@@ -133,8 +111,6 @@
       opacity: 1;
     }
   }
-
-  /* No ring: the line's pieces stop short of it (rulebook-history.tsx). */
   .rulebook-timeline-dot {
     z-index: 2;
     flex: none;
@@ -142,13 +118,9 @@
     height: --spacing(1.5);
     border-radius: 9999px;
     background-color: var(--sp-rule-strong);
-    /* Waits for the light to arrive, where the light is crossing it. */
     transition: background-color var(--duration-state) ease-out
       calc(var(--rulebook-timeline-at, 0) * var(--rulebook-timeline-step));
   }
-
-  /* A row's secondary words, which come forward with its dot when the row is
-     hovered or focused. */
   .rulebook-timeline-quiet {
     color: var(--sp-text-muted);
     @apply control-wash;
@@ -174,8 +146,6 @@
   [data-lit] > .rulebook-timeline-dot {
     background-color: var(--sp-timeline-trail);
   }
-
-  /* Under the row's text, past its dot: 6 inset, the dot, and the gap. */
   .rulebook-timeline-detail {
     display: grid;
     gap: --spacing(2.5);
@@ -190,9 +160,6 @@
     gap: --spacing(2);
     margin-block-start: --spacing(1);
   }
-  /* How many rules a revision added, changed or removed, on its row: a fact
-     chip as a thread step's (thread-step.css), in the change's tint and hue. */
-  /* The chips step aside while the row is open: its detail lists each rule. */
   .rulebook-timeline-counts {
     display: flex;
     flex: none;
@@ -211,9 +178,6 @@
     letter-spacing: var(--sp-text-micro--ls);
     font-weight: var(--font-weight-label);
     font-variant-numeric: tabular-nums;
-    /* A pill's own faces (--color-severity-pill and its hover, severity.css),
-       read from the kind's rungs rather than a [data-severity], and moved, ink
-       too, by how far its ground sits from the pane, as every pill is. */
     --count-lift-light: calc(var(--sp-ground-lift-light) - var(--sp-layer-lift-light));
     --count-lift-dark: calc(var(--sp-ground-lift-dark) - var(--sp-layer-lift-dark));
     background-color: light-dark(
@@ -222,8 +186,6 @@
     );
     @apply control-wash;
   }
-  /* Under the pointer the ink takes the hue's rung 12, as a pill's does
-     (--color-severity-strong): rung 11 reads 4.3:1 on the lifted dark face. */
   .rulebook-timeline-entry:focus-visible .rulebook-timeline-count {
     color: light-dark(
       oklch(from var(--rulebook-timeline-tone-12) calc(l + var(--count-lift-light)) c h),
@@ -258,9 +220,6 @@
       );
     }
   }
-
-  /* A rule the revision touched, as the instructions diff draws a paragraph:
-     its tint, its words in the hue, and a quieter sign that also says it. */
   .rulebook-timeline-change {
     display: grid;
     grid-template-columns: --spacing(4) minmax(0, 1fr);
@@ -294,7 +253,6 @@
     );
     --rulebook-timeline-sign: var(--sp-diff-removed-sign);
   }
-  /* The two rungs a count chip reads, by kind. */
   .rulebook-timeline-count[data-kind='added'] {
     --rulebook-timeline-ink: var(--sp-state-verified);
     --rulebook-timeline-tone-4: var(--sp-state-verified-4);
@@ -313,7 +271,6 @@
     --rulebook-timeline-tone-5: var(--sp-state-blocked-5);
     --rulebook-timeline-tone-12: var(--sp-state-blocked-12);
   }
-  /* A count's own ink, moved with its face. */
   .rulebook-timeline-count[data-kind] {
     color: light-dark(
       oklch(from var(--rulebook-timeline-ink) calc(l + var(--count-lift-light)) c h),

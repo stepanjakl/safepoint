@@ -1,9 +1,4 @@
-/* ── Disclosure ─────────────────────────────────────────────────────────────
-   The +/− marker on a <details> summary, for every disclosure.
-   ────────────────────────────────────────────────────────────────────────── */
-
 @layer components {
-  /* A generated marker and the native one it replaces: both pseudo elements. */
   .disclosure > summary {
     list-style: none;
   }

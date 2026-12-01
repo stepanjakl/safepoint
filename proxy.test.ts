@@ -297,7 +297,6 @@ describe('the request proxy on a public deployment', () => {
           .some((line) => line.startsWith(`${VISITOR_COOKIE}=`)),
       ).toBe(true);
     }
-    // The API answers for itself: tRPC asks for the visitor cookie.
     expect((await proxy(at('/api/trpc/x'))).status).toBe(200);
   });
 

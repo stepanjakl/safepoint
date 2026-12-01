@@ -3,14 +3,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { migrationsInto } from './postgres.fixture';
 
-/*
-  What the PostgreSQL tests rest on, proved here on every run, on PGlite
-  (PostgreSQL, one connection): the migrations, rewritten into a schema of
-  their own, make every table, function, key and trigger there and nothing
-  in public, and their guards still hold. postgres.test.ts proves the same
-  against a real server when one is given.
-*/
-
 const SCHEMA = 'safepoint_test_proof';
 
 describe('the migrations applied into a schema of their own', () => {
@@ -22,7 +14,6 @@ describe('the migrations applied into a schema of their own', () => {
 
   beforeAll(async () => {
     client = await PGlite.create();
-    // Something already in public, as a shared database has.
     await client.exec(
       `create table public.kept (id int); insert into public.kept values (1), (2);`,
     );
@@ -70,7 +61,6 @@ describe('the migrations applied into a schema of their own', () => {
       'safepoint_run_keeps_its_start',
       'safepoint_written_once',
     ]);
-    // Every trigger runs a function of the schema, on a table of the schema.
     const triggers = await names(
       `select t.tgname as name from pg_trigger t
          join pg_class c on c.oid = t.tgrelid

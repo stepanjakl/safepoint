@@ -13,11 +13,6 @@ import {
   type RulebookAt,
 } from '@/server/storage/rules/rulebooks';
 
-/*
-  What a run of a process works under. Evaluated by `rules`: the accepted
-  rulebook the run calculated on, or the current one, and whether it still
-  fits the read. By `model`: no rulebook, so nothing can go stale.
-*/
 export async function rulebookFor(
   { summary, runs }: RunProcess,
   at: RulebookAt,
@@ -26,14 +21,9 @@ export async function rulebookFor(
 ): Promise<{
   owner: DefinitionProcess;
   set: DefinitionSet;
-  // The rulebook current for these instructions, which `set` is unless the
-  // run pinned another; and whether `set` is the pinned revision, kept as it
-  // was accepted. With `model` there are no rules: current is the set it
-  // works under, and nothing is pinned.
   current: DefinitionSet;
   pinned: boolean;
   stale: Stale | null;
-  // The instructions a run must answer to for its write to reach the sheet.
   published: string;
 }> {
   const { definitions, evaluation } = runs;
@@ -55,14 +45,12 @@ export async function rulebookFor(
     ? await loadRevision(definitions, text, rulebook)
     : null;
   const set = revision ?? current;
-  // The read is held to the data profile the rules were drafted on, if any.
   const owner = await ownerFor(definitions, set);
   return {
     owner,
     set,
     current,
     pinned: revision !== null,
-    // A rulebook kept as it was accepted may no longer fit the data.
     stale: staleness(owner, text, set, current, read),
     published: summary.instructions.text,
   };

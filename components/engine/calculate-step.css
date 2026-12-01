@@ -1,24 +1,15 @@
 @layer components {
-  /* Rules end each record's folded cell, from where the keys start. */
   .calc-table {
     --row-rule-inset: 1.5rem;
   }
-
-  /* A record's toggle: the triangle points at the record shut, down at its
-     working open, as a step's chevron turns. */
-  /* The chevron hangs in the row's inset, so the name starts where every
-     row's does (data-table.tsx). */
   .calc-row-toggle {
     display: inline-flex;
     vertical-align: top;
     align-items: center;
     gap: 0.25rem;
   }
-  /* The toggle's ::after covers its row, so the whole row opens it; any other
-     control in the row sits above that cover and keeps its own click. */
   .calc-row {
     position: relative;
-    /* Lit, it covers the card head's lit line (z-1) above the first record. */
     z-index: 2;
     transition: background-color var(--duration-state) ease-out;
   }
@@ -28,9 +19,6 @@
     inset: 0;
     cursor: pointer;
   }
-  /* Lit as the list rows are (list-rows.css): by the keyboard, or
-     by the pointer where it is real. The rules touching it step back, so the
-     fill is one band. Only the resting rule hides under its own highlight. */
   .calc-row:has(.calc-row-toggle:focus-visible) {
     background-color: var(--sp-row-hover);
   }
@@ -40,7 +28,6 @@
   .calc-row:has(.calc-row-toggle:focus-visible) + tr > td {
     --fold-resting-divider-hover-opacity: 0;
   }
-  /* The whole row, its decision buttons too: they sit above the toggle's cover. */
   @media (hover: hover) {
     .calc-row:hover {
       background-color: var(--sp-row-hover);
@@ -73,22 +60,14 @@
       transition: none;
     }
   }
-
-  /* A value in the Calculate table. Padded as a pill whether or not it is
-     one, so a cross-check lands without moving the column. */
   .calc-value {
     @apply pill-shape;
-    /* Top, not the baseline: no descender gap under the pill in its cell. */
     vertical-align: top;
     padding: 0.125rem 0.5rem;
     --calc-reveal: 900ms;
     --calc-reveal-step: 50ms;
     --calc-reveal-total: 1s;
   }
-  /* The mark, and the model's own number where it differs: room first, then
-     the mark, as a decision's icon goes (decision-button.css). */
-  /* minmax(0, …): a closed slot takes no room, padding and all, so the
-     number does not move as its pill arrives. */
   .calc-value-tail {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -101,9 +80,6 @@
     overflow: hidden;
     padding-inline-start: 0.25rem;
   }
-
-  /* Once per cross-check, value by value in reading order (--calc-index of
-     --calc-count): the whole table in about a second, however long. */
   .calc-value[data-reveal] {
     --calc-delay: calc(
       var(--calc-index, 0) *

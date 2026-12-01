@@ -1,14 +1,3 @@
-/* ── Roles ──────────────────────────────────────────────────────────────────
-   The ground the interface is built on: surfaces, text, rules, action.
-   Shared control faces are in controls.css, a component's own beside its
-   .tsx; state colour in state.css.
-
-   Every role reads a step of the one neutral ramp (generated/ramp.css) and
-   is declared once. The surfaces and the roles drawn on them are offsets in
-   scripts/colours/colour-theme/config.ts, written to generated/surfaces.css and the
-   generated block below. See docs/interface/STYLING-SYSTEM.md → Surface layers.
-   ────────────────────────────────────────────────────────────────────────── */
-
 :root {
   color-scheme: light dark;
 }
@@ -22,19 +11,11 @@
 }
 
 :root {
-  /* Text */
   --sp-text-primary: light-dark(var(--sp-neutral-925), var(--sp-neutral-100));
-  /* Most of the small text in the app: as quiet as it can be while clearing
-     the 4.75:1 target on --sp-surface-inset, the darkest ground it sits on --
-     contract muted-on-inset-surface. It moved a step darker with the panes. */
   --sp-text-muted: light-dark(var(--sp-neutral-600), var(--sp-neutral-325));
-  /* Muted, one step toward primary. Moves with muted rather than staying put. */
   --sp-text-muted-strong: light-dark(var(--sp-neutral-675), var(--sp-neutral-225));
-  /* A third step, so a row has rest, hover and current rather than two. */
   --sp-text-muted-soft: light-dark(var(--sp-neutral-475), var(--sp-neutral-425));
   --sp-text-inverse: light-dark(var(--sp-neutral-0), var(--sp-neutral-900));
-
-  /* Neutral interaction */
   --sp-action: light-dark(var(--sp-neutral-925), var(--sp-neutral-100));
   --sp-action-hover: light-dark(var(--sp-neutral-725), var(--sp-neutral-50));
 }

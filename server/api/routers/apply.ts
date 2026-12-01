@@ -33,21 +33,7 @@ import type { KeptRun } from '@/server/storage/runs/runs';
 import { keptRunFields, keptRunProcedure, staleReply } from '../run-procedure';
 import { limited, router } from '../trpc';
 
-/*
-  Server-only. Apply, through lib/engine/apply. `preview` says what the
-  decisions would write, from the sheet as it is now; `write` writes them and
-  reads them back; `undo` puts the cells back while they still hold what was
-  written. Every one is a mutation: each reaches the sheet, and a preview may
-  settle a write that was cut short. The client never retries one.
-
-  Each takes the run kept on the server (`process`, `runId`): the server
-  reads the run's text, read and rulebook, and the decisions are the run's
-  current ones on its current proposal, read from the database; a write
-  records the run (docs/engineering/RUNS-ON-THE-SERVER.md).
-*/
-
 const acknowledged = {
-  // The checks that newly fail, by id, which a person has seen.
   acknowledged: z.array(z.string().max(200)).max(1000),
 };
 
@@ -69,8 +55,6 @@ type Shared = {
   application: Application | null;
 };
 
-// What the decisions write, or why they cannot. Also what a refused write
-// answers, so the screen shows why.
 const previewOf = (
   shared: Shared,
   notWritable: string | null,
@@ -91,16 +75,9 @@ const previewOf = (
 type Decided = {
   proposal: Proposal;
   decisions: Record<string, DecisionMade>;
-  // The row names the run, and its claim checks the decisions.
   through: Parameters<typeof applyDecisions>[8];
 };
 
-/*
-  The proposal and the decisions a preview or a write works on: the run's
-  current decisions on the current proposal for its run key, read from the
-  database. None decided on the current one while some were on an earlier one
-  is said in the words a stale decision gets.
-*/
 async function decidedOf({ owner, set, read, kept }: Run): Promise<Decided> {
   const current = await currentProposalOf(
     runKeyOf(owner, read.id, fingerprintOf(set)),
@@ -126,8 +103,6 @@ async function decidedOf({ owner, set, read, kept }: Run): Promise<Decided> {
   };
 }
 
-// The decisions kept on the server as the write takes them: what was
-// decided and when, as the request's decisions say it.
 const madeOf = (decisions: Record<string, KeptDecision>) =>
   Object.fromEntries(
     Object.entries(decisions).map(([key, { kind, values, at }]) => [
@@ -136,18 +111,13 @@ const madeOf = (decisions: Record<string, KeptDecision>) =>
     ]),
   );
 
-// What a preview and a write begin the same way, once the decisions are in
-// hand: whether the run may write, and what is already kept of a write.
 async function opened({ process, owner, set, read, published, text }: Run) {
   const fingerprint = fingerprintOf(set);
   const cannotReach = whyNotWritable(read);
-  // An earlier version's rules may lack ones added since, so it cannot write.
   const notWritable =
     text === published
       ? cannotReach
       : 'This run answers to an earlier version of the instructions. Start a new run to write to the sheet.';
-  // A write cut short is settled from the sheet where it can be reached,
-  // and shown as not yet confirmed where it cannot.
   const application = await keptApplication(
     owner,
     read.id,
@@ -162,11 +132,6 @@ async function opened({ process, owner, set, read, published, text }: Run) {
   return { fingerprint, notWritable, shared };
 }
 
-/*
-  A run with a rulebook of its own writes under headers of its own, naming its
-  models and itself, so runs compared side by side never write over one
-  another's column. Any other run writes under each field's id.
-*/
 function headersOf({
   owner,
   kept,
@@ -195,7 +160,6 @@ export const applyRouter = router({
       const { notWritable, shared } = await opened(ctx);
       if (notWritable)
         return previewOf(shared, notWritable, {
-          // Nothing was asked of the sheet, so every cell reads as new.
           tabExists: false,
           changes: blockFor(
             [],
@@ -241,15 +205,11 @@ export const applyRouter = router({
         through,
         headersOf(ctx),
       );
-      // A refused write answers with what the preview would, so the screen
-      // shows why (it was a 409 with the preview as its body).
       return outcome.kind === 'written'
         ? { kind: 'applied' as const, application: outcome.application }
         : previewOf(shared, null, outcome.prepared);
     }),
 
-  // Undo stays open: what was written can be taken back whatever came
-  // since, a discarded run's write included.
   undo: keptRunProcedure(z.strictObject(keptRunFields), {
     discarded: 'allow',
   })

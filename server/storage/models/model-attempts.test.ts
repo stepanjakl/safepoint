@@ -20,13 +20,6 @@ import { propose } from '@/server/storage/reads/proposals';
 import { keepRead, keepStandInRead } from '@/server/storage/reads.fixture';
 import { saveSet } from '@/server/storage/rules/rulebooks';
 
-/*
-  Each model call recorded in `model_attempts`, with what it was part of, on
-  stand-in models: a proposal's job here; finding and writing in
-  server/jobs/draft.test.ts, cross-checking and advising in the routers'
-  tests; pacing's waits in lib/engine/limits.test.ts.
-*/
-
 const { database: db } = inScratchStorage();
 
 const set = definitionSetSchema.parse(
@@ -47,7 +40,6 @@ const KEYS = [
   'SS-125',
   'OO-500',
 ];
-// A proposal that leaves every record as it is.
 const leaving = () =>
   always(
     call('submit_proposals', {
@@ -77,8 +69,6 @@ const busy = () =>
 const attempts = () =>
   db().select().from(modelAttempts).orderBy(modelAttempts.id);
 
-// A job's steps read what it works on where it is kept, by the ids it was
-// started with: the instructions, these rules for them, and the read.
 async function proposed(resolve: (id: string) => MockLanguageModelV4) {
   await keepText(TEXT);
   await saveSet(owner, { ...set, hash: hashOf(TEXT) });
@@ -112,7 +102,6 @@ describe('the model calls of a job', () => {
         inputTokens: 1,
         outputTokens: 1,
         thinkingTokens: null,
-        // What was asked and what came back, as keys and counts only.
         asked: { records: KEYS, checks: 5 },
         answer: { records: 11, problems: 0 },
         error: null,
@@ -141,7 +130,6 @@ describe('the model calls of a job', () => {
 describe('a recorder', () => {
   it('that cannot keep its row leaves the request as it was', async () => {
     await keepStandInRead(db(), 'test');
-    // Not a process id the table takes: every row is refused.
     const record = attemptRecorder({ process: 'Not a process' });
     const proposal = await propose(owner, set, read, 'test', TEXT, {
       resolve: () => leaving(),

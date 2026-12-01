@@ -2,7 +2,6 @@
 
 import { useRef, useState, type ReactNode } from 'react';
 import { Dialog, DialogTrigger, Heading, Popover } from 'react-aria-components';
-// Deep import: Blode's barrel is the whole icon library.
 import Clock from 'blode-icons-react/icons/clock';
 import { Switch } from '@/components/ui/switch';
 import { ChoiceGroup } from '@/components/ui/choice-group';
@@ -31,16 +30,6 @@ const DAYS = WEEKDAYS.map((day) => ({
   ariaLabel: day,
 }));
 
-/*
-  The schedule, beside the runs it produces: an icon in the runs header, next
-  to start. It answers "when does the next one of these appear", a question
-  about this list, and a schedule a person can change or switch off needs a
-  control, not a line of text. It carries a dot while a schedule is on and none while runs
-  start only by hand; the tooltip says which, and when.
-
-  Placeholder: the change is saved in this browser and nothing starts a run
-  from it.
-*/
 export function ScheduleControl({
   processId,
   schedule: initial,
@@ -79,7 +68,6 @@ export function ScheduleControl({
       </HeadIconButton>
       <Popover
         ref={popoverRef}
-        // Opens over the thread, not back over the sidebar the rail sits beside.
         placement="bottom start"
         offset={6}
         className="popover-motion control-face surface-popover rounded-shell w-[min(18rem,calc(100vw-2rem))]"
@@ -105,11 +93,6 @@ export function ScheduleControl({
   );
 }
 
-/*
-  The schedule's fields, for both places it is set: the popover on the runs
-  rail and the Settings tab of the setup drawer. The two read and write one
-  store, so a change in either is already in the other.
-*/
 export function ScheduleFields({
   schedule,
   update,
@@ -118,11 +101,7 @@ export function ScheduleFields({
 }: {
   schedule: ProcessSchedule;
   update: ReturnType<typeof useProcessSchedule>[1];
-  // A rule under the title, where nothing else divides it from the fields: the
-  // popover. In Settings the section's own rules already do.
   ruled?: boolean;
-  // The heading, which is the popover's dialog title in one place and a
-  // section heading in the other.
   title: ReactNode;
 }) {
   return (
@@ -142,7 +121,6 @@ export function ScheduleFields({
       </div>
 
       <div className="grid">
-        {/* One cell keeps the two transitioning heights from adding together. */}
         <div
           className="col-start-1 row-start-1 min-w-0"
           inert={!schedule.enabled}

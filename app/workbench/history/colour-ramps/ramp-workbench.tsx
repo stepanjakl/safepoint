@@ -50,9 +50,6 @@ export type WorkbenchRevision = {
 
 type Selection = { revision: string; theme: 'light' | 'dark'; step: number };
 
-/* WCAG 2.x contrast from two recorded relative luminances. Arithmetic on
-   values the generator measured, not a second colour engine: the report is
-   still the only place a colour is computed. */
 function contrast(a: number, b: number) {
   const [high, low] = a > b ? [a, b] : [b, a];
   return (high + 0.05) / (low + 0.05);
@@ -223,8 +220,6 @@ function Ramp({
                 Step {step.step}, {step.hex}
               </span>
             </button>
-            {/* A tick under every step a role actually reads, so the gaps the
-                numbers describe are visible without opening each one. */}
             <span
               aria-hidden
               className={`mt-1 block h-1 ${roleSteps.has(step.step) ? 'bg-rule-strong' : ''}`}

@@ -6,7 +6,6 @@ import type { ReleasePlan } from '@/lib/prototype/review/plan-contract';
 import type { ReviewProgress } from '@/lib/prototype/review/plan-derivations';
 import { ReviewExperience, type ReviewOpenRequest } from './review-experience';
 
-// The local replay host owns transport. The shared UI knows no URL or SKU.
 export function ReplayReview({
   plan,
   progress,

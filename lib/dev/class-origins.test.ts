@@ -90,8 +90,6 @@ describe('classOrigins', () => {
       [at('app/page.tsx', 7, '<b')],
       ['text-primary', 'text-muted'],
     );
-    // Every entry the helper could return is a candidate; the element's own
-    // classes decide which one shows.
     expect(found['text-primary']).toMatchObject({
       file: 'components/table.tsx',
       line: 3,

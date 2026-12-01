@@ -23,14 +23,8 @@ import { SUBJECT } from '@/lib/processes/brunch-orders/data';
 import { mockRules, noRules, rulesReply } from '../support/rules';
 import { mockProcedure } from '../support/trpc';
 
-// The data's columns, confirmed by a person before the rules are drafted:
-// what each column holds, and what a blank cell means. The rules procedures are
-// served from memory, changed as the server would change it, so nothing is
-// kept and no model is asked.
-
 const proposed = profileOf(capturedRead(), SUBJECT.data);
 
-// The procedures' profile actions, on a profile held here.
 async function serveProfile(page: Page, start: DataProfile | null = null) {
   await page.addInitScript(() => {
     localStorage.setItem('safepoint.dev.run-debug', 'on');
@@ -47,8 +41,6 @@ async function serveProfile(page: Page, start: DataProfile | null = null) {
     kept = proposed;
     return reply();
   });
-  // The server refuses a key an action does not take: an edit or a
-  // confirmation sent with the read comes back 400, and nothing changes.
   const invalid = {
     error: { code: 'BAD_REQUEST' as const, message: 'Invalid request.' },
   };
@@ -131,7 +123,6 @@ test('the columns that need an answer come first, and drafting waits for a confi
   await expect(
     questions.getByRole('textbox', { name: /Called max_order_units/ }),
   ).toHaveValue('max order units');
-  // The rest wait behind a button, each with its type.
   await panel
     .getByRole('button', { name: 'Show the other 28 columns' })
     .click();
@@ -140,7 +131,6 @@ test('the columns that need an answer come first, and drafting waits for a confi
     others.getByRole('textbox', { name: /^Words for / }),
   ).toHaveCount(28);
   await expect(others.getByText('Yes or no, set by the process')).toBeVisible();
-  // A heading row names the columns, and each row's controls name their column.
   await expect(others.getByRole('columnheader')).toHaveText([
     'In the data',
     'Words',
@@ -156,8 +146,6 @@ test('the columns that need an answer come first, and drafting waits for a confi
   ).toBeVisible();
   expect(await serious(page, 'section[aria-labelledby]')).toEqual([]);
 
-  // Answered and confirmed by keyboard alone: focus moves on to the next
-  // question, then to Confirm.
   const doesNotApply = questions
     .getByRole('group', { name: 'Where max order units is blank' })
     .getByRole('button', { name: 'The rule doesn’t apply' });
@@ -249,7 +237,6 @@ test('a row of the table is edited by keyboard: words, type and the meaning of a
     name: 'Where max_order_units is blank',
   });
 
-  // Escape puts the words back; Tab leaves for the type, in reading order.
   await words.focus();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.type('not kept');
@@ -260,7 +247,6 @@ test('a row of the table is edited by keyboard: words, type and the meaning of a
   await page.keyboard.press('Tab');
   await expect(blank).toBeFocused();
 
-  // A blank that is answered shows its answer in words and can be changed.
   await expect(blank).toHaveValue('skip');
   await expect(
     table.getByRole('combobox', { name: 'Where sku is blank' }),

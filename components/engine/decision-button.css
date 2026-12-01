@@ -1,5 +1,3 @@
-/* The quiet face sits on the floating rule card; dark rungs climb, so the
-   face stops reverse direction between themes. */
 @utility control-tone {
   --control-face-top: light-dark(var(--severity-1), var(--severity-5));
   --control-face-bottom: light-dark(var(--severity-3), var(--severity-4));
@@ -14,18 +12,12 @@
   --control-ring-top: light-dark(var(--severity-6), var(--severity-7));
   --control-ring-bottom: light-dark(var(--severity-7), var(--severity-7));
 }
-
-/* The light hover remains AA on either face: at 20% toward rung 12, the
-   tightest contrast is 4.94:1; dark takes the lighter rung 12. */
 @utility control-tone-ink-hover {
   color: light-dark(
     color-mix(in oklab, var(--severity-12) 20%, var(--severity-11)),
     var(--severity-12)
   );
 }
-
-/* How long a decision takes to settle: its icon goes, and the pill it decided
-   fades with it (rules-step.css reads this). */
 :root {
   --decision-morph: 260ms;
 }

@@ -1,15 +1,8 @@
-/*
-  The one PNG shape a browser screenshot comes in -- 8-bit RGB or RGBA, not
-  interlaced -- decoded with node:zlib, so the line checker needs no image
-  library. Anything else is refused rather than guessed at.
-*/
-
 import { crc32, deflateSync, inflateSync } from 'node:zlib';
 
 export type Pixels = {
   width: number;
   height: number;
-  /* RGB, three bytes a pixel; alpha is dropped (screenshots are opaque). */
   data: Uint8Array;
 };
 
@@ -83,7 +76,6 @@ export function decodePng(buffer: Uint8Array): Pixels {
   return { width, height, data };
 }
 
-/* RGB in, unfiltered PNG out: for the checker's marked-up screenshots. */
 export function encodePng(img: Pixels): Buffer {
   const stride = img.width * 3;
   const raw = Buffer.alloc((stride + 1) * img.height);

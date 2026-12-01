@@ -1,6 +1,5 @@
 'use client';
 
-// Deep import: Blode's barrel is the whole icon library.
 import ArrowUpRight from 'blode-icons-react/icons/arrow-up-right';
 import SparklesTwoFilled from 'blode-icons-react/icons/sparkles-two-filled';
 import { useContext, useId } from 'react';
@@ -29,30 +28,12 @@ import {
   type OpenReview,
 } from './release-buckets';
 
-/*
-  Class sets the card reuses. Named here rather than repeated because each is
-  applied in two or three places. The card's own inline-size container is what
-  the narrow rules here and in release-buckets.tsx answer to.
-*/
-
-// One step above the pane it sits on: the first thing found, not another panel
-// on the same plane. `@container` makes the card the query root for its zones.
-// No header: the step names the review and the page names the run, so the
-// card opens on what the batch needs.
 const CARD =
   'control-face surface-floating @container overflow-clip rounded-shell';
 
-// The verdict leads the card, at the size of a panel's title rather than a
-// page's: it sits inside a step, inside a run.
 const VERDICT = 'text-title [font-weight:550] text-pretty';
 const RECEIPT_NOTE = 'text-muted mt-1 text-meta';
 
-/*
-  How many items need attention, out of how many. One accent: the count, in
-  the colour of the most severe bucket it includes, so the line says how bad
-  as well as how many. Nothing needing attention is the plain sentence -- a
-  large clean count is not news.
-*/
 export function AttentionLine({
   counts,
   noun,
@@ -79,8 +60,6 @@ export function AttentionLine({
   );
 }
 
-// First in the card, because it invalidates everything below it, counts
-// included.
 export function StaleRow({ plan }: { plan: ReleasePlan }) {
   if (plan.status.kind !== 'stale') return null;
   const n = plan.status.changedEffectIds.length;
@@ -98,12 +77,10 @@ export function StaleRow({ plan }: { plan: ReleasePlan }) {
   );
 }
 
-// The footer: the card's actions, under its divider.
 const ACTION_ROW =
   'rule-above flex flex-wrap items-center gap-2 px-6 py-4 @max-card:px-4';
 const ACTION_NOTE = 'text-muted text-meta ml-2 min-w-0';
 
-// Secondary icons sit a shade under their labels; the primary arrow leads.
 const BUTTON_ICON = 'text-muted';
 
 function ReviewButton({
@@ -128,8 +105,6 @@ function ReviewButton({
   );
 }
 
-// A question about the batch, never a decision on it: the assistant opens with
-// it written. Absent where there is no shell to hold an assistant.
 function AskButton() {
   const assistant = useContext(AssistantContext);
   if (!assistant) return null;
@@ -150,14 +125,6 @@ function AskButton() {
   );
 }
 
-/*
-  Zone 5. One primary action, and which one follows the review rather than the
-  proposal: review, then continue, then commit. Approving is not here -- every
-  decision is made in the review, beside its evidence, so the card can never
-  approve a line nobody opened. Committing is, because its confirmation lists
-  everything it will do. Under replay no control names an operation this slice
-  cannot perform, so commit appears as receipt text rather than a button.
-*/
 function CardAction({
   plan,
   counts,
@@ -235,8 +202,6 @@ function CardAction({
   return (
     <div className={ACTION_ROW}>
       <ReviewButton
-        // When applying is impossible the action changes; it is never
-        // greyed out.
         label={
           state === 'fully_blocked' ? 'Resolve blockers' : plan.reviewLabel
         }
@@ -258,7 +223,6 @@ export function ReleaseCard({
   progress?: ReviewProgress;
   onOpen: OpenReview;
   onCommit?: () => void;
-  // Items already opened in the review, set lighter in the rows.
   seen?: ReadonlySet<string>;
 }) {
   const verdictId = useId();
@@ -266,7 +230,6 @@ export function ReleaseCard({
   const counts = evaluationCounts(plan.effects);
   const receipt = appliedSummary(plan);
 
-  // Nothing to do is not a card. One muted line in the thread.
   if (state === 'empty') {
     return (
       <p className="text-muted text-dense py-1">
@@ -350,7 +313,6 @@ export function ReleaseCard({
                 </p>
               </div>
             ) : (
-              // Nothing can go out: the verdict itself carries the blocked tone.
               <h2
                 id={verdictId}
                 className={cx(VERDICT, blockedOnly && 'text-state-blocked')}

@@ -1,15 +1,3 @@
-/*
-  rule-below and rule-above (app/styles/controls.css) three ways, on cards
-  drawn with the app's own surfaces: as the app draws them, as the pane's
-  edge would, and as they were. The other two are scoped to this page
-  (section-rules.css). Each card's own edge runs beside its rules.
-
-  Below them, where a column divider meets a band's rule, three ways, on the
-  app's pane in small (edge-junctions/junction-pane.tsx) with the row under
-  the start column's head lit, as v3 is in Instructions: before, the app's
-  own, and without the highlight in the corner.
-*/
-
 import { JunctionPane } from '../edge-junctions/junction-pane';
 
 const OPTIONS = [

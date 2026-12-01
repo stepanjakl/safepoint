@@ -22,15 +22,6 @@ import {
 
 import recordedActivity from './brunch-activity.json';
 
-/*
-  A Brunch orders run with no rulebook at every stage, from
-  the frozen fixtures the browser tests use -- the captured sheet and a kept
-  proposal -- so each stage can be designed or played as a mock run without a
-  model or the sheet. The proposal's checks are dropped: with no rulebook there
-  are none, and a record the model is unsure of is one a person decides. What
-  the model did while proposing is recorded from one real proposal.
-*/
-
 const frozen = frozenProposal as unknown as {
   names: Record<string, string>;
   proposal: Proposal;
@@ -54,11 +45,9 @@ const AT = '2026-11-06T11:49:00.000Z';
 const at = (seconds: number) =>
   new Date(Date.parse(AT) + seconds * 1000).toISOString();
 
-// Part way through the review: the first few approved.
 const someDecided: Record<string, Decision> = Object.fromEntries(
   keys.slice(0, 4).map((key) => [key, madeNow('approve', AT)]),
 );
-// Everything decided, one of each kind, so the approval shows all three.
 const allDecided: Record<string, Decision> = Object.fromEntries(
   keys.map((key, index) => [
     key,
@@ -75,7 +64,6 @@ const allDecided: Record<string, Decision> = Object.fromEntries(
   ]),
 );
 
-// The captured read's tabs, each on its own copy: a stage changes some.
 const tabs: DataTab[] = DATA_TABS.map((name) => ({
   name,
   values: structuredClone(
@@ -94,14 +82,11 @@ const read = {
 const needYou = Object.values(proposal.records).filter(
   (record) => record.verdict === 'decide' || record.verdict === 'blocked',
 ).length;
-// Last weekend's orders, as the Orders tab holds them before this run writes.
 const lastWeekend = [
   ['sku', 'order'],
   ...keys.map((key, index) => [key, index % 3 === 0 ? '' : 8 + index * 4]),
 ];
 
-// Computes the exact output tables and cell changes for any set of decisions,
-// matching what the live run's preview produces.
 export function mockWriteOutputs(
   decisions: Record<string, Decision>,
 ): OutputWrite[] {
@@ -134,12 +119,6 @@ const defaultWritesCount = defaultOutputs.reduce(
   0,
 );
 
-/*
-  What the engine reported while the model worked, recorded from one real
-  proposal (brunch-activity.json): each moment it changed, at the time it did,
-  with its clock moved to this run's. Realistic thinking summaries are attached
-  to the active frames so the mock exercises the Thinking section too.
-*/
 const recorded = recordedActivity as unknown as {
   frames: { t: number; running: boolean; activity: ProposalActivity }[];
 };
@@ -221,7 +200,6 @@ const facts = (
   records: keys.length,
   needYou,
   decided: Object.keys(decisions).length,
-  // Every cell written, in both outputs below.
   writes: defaultWritesCount,
   output: owner.subject.data.output?.tab ?? 'the sheet',
   stopped: null,
@@ -277,7 +255,6 @@ export type ScriptedStage = {
   key: string;
   label: string;
   view: ModelRunView;
-  // Moments within the stage, each from `t` ms after the stage began.
   frames?: { t: number; view: ModelRunView }[];
 };
 
@@ -336,7 +313,6 @@ export function brunchDirectScript(): {
             thought: null,
             writing: 0,
             tokens: { input: 0, output: 0, thinking: 0 },
-            // As the engine reports it (withModels), two models out of quota.
             events: [
               { at: at(4), kind: 'asked', model: 'gemini-3.6-flash' },
               {

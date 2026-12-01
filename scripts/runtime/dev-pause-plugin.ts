@@ -1,12 +1,3 @@
-/*
-  Dev-only webpack plugin that pauses rebuilds while `<distDir>/dev-pause`
-  exists, letting an agent (or user) batch multi-file edits into a single
-  incremental compile and reload.
-
-  Uses Webpack 5's native `Watching.suspend()` / `Watching.resume()`: while
-  suspended, watchpack keeps collecting modified and removed files without
-  starting a compile; resuming flushes the whole batch in one pass.
-*/
 import {
   existsSync,
   mkdirSync,
@@ -36,9 +27,7 @@ export function clearStaleDevPause(
     try {
       unlinkSync(path);
       clearedPause ||= path === pausePath;
-    } catch {
-      // The file may already have been removed.
-    }
+    } catch {}
   }
   return clearedPause;
 }
@@ -169,7 +158,6 @@ class PauseGate {
       );
       for (const watching of this.watchings.keys()) {
         watching.resume();
-        // Invalidate idle compilers only after releasing the suspended build.
         if (newRequest && !watching.running) watching.invalidate();
       }
     }
@@ -196,8 +184,6 @@ export function createDevPausePlugin(distDir: string, cwd = process.cwd()) {
     apply(compiler: WebpackCompilerLike): void {
       let registered: WebpackWatching | undefined;
 
-      // Register after the initial compile finishes so `next dev` never blocks
-      // on startup even if the pause file already exists.
       compiler.hooks.done.tap('DevPausePlugin', (stats) => {
         if (registered) {
           gate.complete(registered, stats);

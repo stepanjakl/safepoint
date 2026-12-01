@@ -78,12 +78,6 @@ function asReviewed(proposal: Proposal | null): Proposal | null {
 
 import { DirectMockRun } from './direct-mock-run';
 
-/*
-  A Brunch orders run with no rulebook, as a person meets it: it reads the live
-  sheet as it starts and the model proposes from the instructions straight
-  after, drawn with the shared `ModelRunThread` that `/workbench/run` renders.
-  Nothing is written until a person decides every record and approves the write.
-*/
 export function DirectOrdersRun({ process }: { process: ProcessSummary }) {
   const selection = useRunSelection();
   const live = selection?.live;
@@ -119,16 +113,9 @@ function DirectThread({
   const { kept, text } = live;
   const sourceKind = sourceById(SHEET_USE.source)?.kind ?? 'google-sheets';
 
-  // A run opened with a saved read already has server state to hydrate: load
-  // its read, proposal and decisions in parallel and wait for them before
-  // mounting ModelRunThread so it opens straight at its real stage instead of
-  // starting at 'reading' and replaying arrivals.
   const { restoring, reopened, finishRestoring } = useRunRestoration(
     kept.readId,
   );
-  // A freshly started run opens on 'starting' so Instructions plays its
-  // entrance sequence before Reading inputs arrives (while the live read
-  // already runs in the background).
   const [startingBeat, setStartingBeat] = useState(
     () =>
       !reopened &&
@@ -141,7 +128,6 @@ function DirectThread({
     return () => clearTimeout(timer);
   }, [startingBeat]);
 
-  // 1. Reading the sheet.
   const [taken, setTaken] = useState<RunRead | null>(null);
   const [readFailure, setReadFailure] = useState<string | null>(null);
   const saved = useRunRead(kept.readId);
@@ -180,7 +166,6 @@ function DirectThread({
   const canPropose =
     read !== undefined && unfit.length === 0 && kept.readId === read.id;
 
-  // 2. Proposing from the instructions.
   const hasSavedRead = kept.readId !== null;
   const runInput = {
     text,
@@ -229,7 +214,6 @@ function DirectThread({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canPropose, answer]);
 
-  // 3. Decisions on the proposal.
   const decidedOn = {
     process: 'brunch-orders-direct' as const,
     runId: kept.id,
@@ -345,7 +329,6 @@ function DirectThread({
   const heldDecidedCount = Object.keys(heldNow).length;
   const allDecided = totalRecords > 0 && heldDecidedCount === totalRecords;
 
-  // 4. Previewing, writing and undoing the approved decisions.
   const previewing = useMutation(trpc.application.preview.mutationOptions());
   const writing = useMutation(
     trpc.application.write.mutationOptions({ retry: false }),
@@ -431,7 +414,6 @@ function DirectThread({
     ...(preview?.problems ?? []),
   ];
 
-  // Derive the ModelRunStage from the live state.
   const stage: ModelRunStage = startingBeat
     ? 'starting'
     : !read && readError && !keepRead.isPending

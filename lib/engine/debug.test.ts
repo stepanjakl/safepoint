@@ -9,8 +9,6 @@ import { definition, example } from './set.fixture';
 import type { KeptRead } from './records';
 import type { DefinitionProcess, DefinitionSet } from './types';
 
-// What a person debugging a draft is shown, worked out by code alone.
-
 const read = capturedRead();
 const TEXT = 'Expected sales are the first weekend. Order in whole cases.';
 const WHOLE_CASES = 'order % record.case_size == 0';
@@ -157,7 +155,6 @@ describe('debugging one rule', () => {
 });
 
 describe('debugging any process, not this one', () => {
-  // Nothing in common with the process above: its own records and fields.
   const rota: DefinitionProcess = {
     id: 'rota',
     subject: {
@@ -238,7 +235,6 @@ describe('the breakdown of what code checks', () => {
   const problemsIn = (draft: Draft) =>
     reviewBreakdown(settingFor(), draft).flatMap((part) => part.problems);
 
-  // Each is a draft review refuses for one reason, or passes.
   it.each([
     ['passes', drafted(WHOLE_CASES, [holds, fails])],
     ['one way', drafted(WHOLE_CASES, [holds])],
@@ -311,7 +307,6 @@ describe('debugging the draft', () => {
     );
     expect(debug.accounting).toHaveLength(2);
     expect(debug.accountProblems).toEqual([]);
-    // Lost a calculation since: the account no longer holds.
     expect(
       debugDraft(owner, TEXT, { ...setOf(check), accounting }, read)
         .accountProblems,

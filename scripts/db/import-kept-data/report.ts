@@ -1,7 +1,3 @@
-/*
-  Runs every kind of the import and says what each did. Separate from the
-  command so a test can run it on a scratch database and a made-up folder.
-*/
 import type { Database } from '@/server/db/client';
 
 import { KINDS, type Kind, type Shared, type Tally } from './kinds';
@@ -23,7 +19,6 @@ export async function importKeptData(
   return report;
 }
 
-// What a person reads: a line per kind, and under it each thing refused.
 export function describe(report: Report, dryRun: boolean): string {
   const width = Math.max(...report.map(({ kind }) => kind.length));
   const lines = report.map(

@@ -9,9 +9,6 @@ import {
 import { type FindingCode } from './labels';
 import { type EvidenceRef, type LineContext, type LineDetail } from './types';
 
-/* The evidence behind a line: which replayed records each finding rests on,
-   resolved to citable references. */
-
 export function presentEvidence(
   line: ReviewLine,
   leadCode: FindingCode | null,
@@ -183,7 +180,6 @@ function sourceFactFor(
       if (supply.kind !== 'available' || demand.kind !== 'available') {
         return 'Supply or demand evidence unavailable';
       }
-      // Available supply per the fixture README arithmetic (derived display value).
       return `Available before launch ${formatUnits(
         supply.stockOnHandUnits -
           supply.reservedUnits +

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { extentOf, ISOMETRIC_FIGURES } from './isometric-illustration';
 
-// A figure is centred in a 128 frame; this much is kept clear on every side.
 const MARGIN = 8;
 
 describe('isometric figures', () => {

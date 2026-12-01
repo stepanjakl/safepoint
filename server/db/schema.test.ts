@@ -20,12 +20,6 @@ import {
   runs,
 } from './schema';
 
-/*
-  The constraints the design rests on, proved on PGlite (docs/engineering/
-  DATABASE.md, "What the database enforces"). Each refusal is read from the
-  database's own error: its SQLSTATE and, for a trigger, its words.
-*/
-
 const scratch = inScratchDatabase();
 
 const PROCESS = 'a-process';
@@ -35,7 +29,6 @@ const READ = 'read-1';
 const FINGERPRINT = 'aaaaaaaaaaaa';
 const AT = new Date('2026-11-13T09:00:00.000Z');
 
-// What the database said when it refused, or a failure if it did not.
 async function refused(work: Promise<unknown>) {
   try {
     await work;
@@ -194,8 +187,6 @@ describe('a rulebook revision', () => {
   it('moves with its head, or neither moves', async () => {
     const db = scratch();
     await seed(db);
-    // The head names a revision that is not the one inserted: the insert
-    // goes back with it.
     expect(
       await refused(
         db.transaction(async (tx) => {
@@ -211,8 +202,6 @@ describe('a rulebook revision', () => {
     expect(await db.select().from(rulebookRevisions)).toEqual([]);
     expect(await db.select().from(rulebookHeads)).toEqual([]);
 
-    // Written as a storage function will be: given the database or a
-    // transaction alike.
     const keep = async (on: Database, id: string) => {
       await on.insert(rulebookRevisions).values(revision(id));
       await on.insert(rulebookHeads).values({
@@ -251,11 +240,8 @@ describe('the rulebook under review', () => {
         )
         .returning({ revision: currentRulebooks.revision });
 
-    // Two writers both read revision 1; the first wins, the second matches
-    // nothing and must read again.
     expect(await update(1, 1)).toEqual([{ revision: 2 }]);
     expect(await update(1, 2)).toEqual([]);
-    // An update cannot hold the counter back by setting it.
     await db
       .update(currentRulebooks)
       .set({ revision: 1 })
@@ -305,7 +291,6 @@ describe('a write to the output', () => {
     await seed(db);
     const id = await proposal(db);
     await db.insert(applications).values(application(id));
-    // A pending write stands in the way, as does one written.
     expect(
       await refused(db.insert(applications).values(application(id))),
     ).toMatchObject({ code: '23505' });
@@ -316,13 +301,11 @@ describe('a write to the output', () => {
     expect(
       await refused(db.insert(applications).values(application(id))),
     ).toMatchObject({ code: '23505' });
-    // Undone, it no longer stands, and the run may write again.
     await db
       .update(applications)
       .set({ status: 'undone', undoneAt: AT })
       .where(eq(applications.proposalId, id));
     await db.insert(applications).values(application(id));
-    // A failed write never stood.
     await db
       .update(applications)
       .set({ status: 'failed' })
@@ -352,7 +335,6 @@ describe('a write to the output', () => {
           .where(one),
       ),
     ).toMatchObject({ message: 'what an application wrote is never changed' });
-    // Nor the read it was written from (0005 adds read_process to the guard).
     await db.insert(processes).values({ id: 'another-process' });
     await db.insert(reads).values({
       process: 'another-process',
@@ -372,8 +354,6 @@ describe('a write to the output', () => {
     expect(await refused(db.delete(applications).where(one))).toMatchObject({
       message: 'applications rows are never removed',
     });
-    // An undo is marked before it writes, and cleared if it never landed;
-    // its lease is taken and given back, both or neither.
     await db
       .update(applications)
       .set({ undoStartedAt: AT, holder: 'an-undo', heartbeatAt: AT })
@@ -455,7 +435,6 @@ describe('a decision', () => {
   it('holds what it was made on from being removed', async () => {
     const db = scratch();
     await decided(db);
-    // A run is never removed at all (0007), whatever points at it.
     expect(await refused(db.delete(runs))).toMatchObject({
       code: '23000',
       message: 'runs rows are never removed',
@@ -561,7 +540,6 @@ describe('a run', () => {
       await refused(db.update(runs).set({ rulebookId: 'bbbbbbbbbbbb' })),
     ).toMatchObject({ code: '23503' });
     await db.update(runs).set({ rulebookId: 'aaaaaaaaaaaa' });
-    // A revision kept for other instructions is not one for this run.
     await db.insert(instructionVersions).values({
       process: PROCESS,
       hash: hashOf('Order less.'),

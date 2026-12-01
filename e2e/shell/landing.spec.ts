@@ -1,9 +1,5 @@
 import { expect, test } from '@playwright/test';
 
-/*
-  The root is not a page: a first visit opens the workspace, a return opens
-  the process last open, and a query opens a process, carried with it.
-*/
 test('a first visit to the root opens the workspace', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/workspace$/);

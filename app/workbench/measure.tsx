@@ -4,13 +4,6 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { hex, paint, type Channels } from '@/components/dev/paint';
 
-/*
-  Live readings of what the page paints, through the same canvas read-back the
-  style inspector uses, so oklab(), color(display-p3 …) and color-mix() all
-  measure alike. Every figure re-reads when the theme or the neutral family
-  changes on <html>.
-*/
-
 function subscribeToTheme(onChange: () => void) {
   const observer = new MutationObserver(onChange);
   observer.observe(document.documentElement, {
@@ -25,7 +18,6 @@ function subscribeToTheme(onChange: () => void) {
   };
 }
 
-/* A token that changes whenever the theme or family does. */
 function useThemeKey() {
   return useSyncExternalStore(
     subscribeToTheme,
@@ -48,7 +40,6 @@ function luminance([r, g, b]: Channels) {
 const css = (token: string) =>
   token.startsWith('--') ? `var(${token})` : token;
 
-/** A swatch of one token, labelled with its painted value. */
 export function Swatch({ token, label }: { token: string; label?: string }) {
   const probe = useRef<HTMLSpanElement>(null);
   const key = useThemeKey();
@@ -74,10 +65,6 @@ export function Swatch({ token, label }: { token: string; label?: string }) {
   );
 }
 
-/**
- * A sample of `fg` on `bg`, with its contrast and whether it clears `floor`.
- * `kind` decides how the sample is drawn: text, or a line across the face.
- */
 export function Pair({
   fg,
   bg,

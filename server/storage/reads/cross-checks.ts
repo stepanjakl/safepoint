@@ -22,17 +22,8 @@ import { crossChecks } from '@/server/db/schema';
 import { readProcessOf } from './run-reads';
 import { dropPart, keepPart, keptPart } from './answer-parts';
 
-// Records a call works out: few enough that the model's answer fits.
 const BATCH = 25;
 
-/*
-  A cross-check is kept in the `cross_checks` table by read and rulebook: it
-  costs model calls, and the same read on the same rulebook would give the
-  same answer to compare. A new one replaces it. One still being answered is
-  kept as a part. A cross-check or part that no longer fits its schema reads
-  as none kept, since it is recomputed on demand; a database that cannot be
-  read is reported.
-*/
 const cellsSchema = z.record(
   z.string(),
   z.record(
@@ -115,11 +106,6 @@ export async function keptCrossCheck(
   return parsed?.success ? parsed.data : null;
 }
 
-/*
-  The model works every value out again, BATCH records to a call. Each
-  batch's answer is kept as it arrives, so a cross-check that stops part way
-  (quota, a refused answer) asks only for the rest when it is run again.
-*/
 export async function crossCheck(
   owner: DefinitionProcess,
   set: DefinitionSet,

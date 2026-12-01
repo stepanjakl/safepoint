@@ -9,13 +9,6 @@ import {
 } from './metrics.ts';
 import type { Finding, Reading, Severity } from './types.ts';
 
-/*
-  A contract is a plain function over readings that returns findings. Each
-  finding carries the numbers behind it, so a red check says what moved.
-  The builders here are the catalogue; docs/interface/COLOUR-TESTING.md says
-  when to reach for which.
-*/
-
 const where = (r: Reading) =>
   `${r.theme}/${r.family}/${r.surface}/${r.strip}/${r.group}/${r.state}`;
 const signed = (value: number, digits = 3) =>
@@ -31,9 +24,6 @@ const select = (
 
 type Options = { severity?: Severity };
 
-/* Two floors: under `minimum` the contract fails the build; between it and
-   `target` it is reported as advice. A value that only just clears the build
-   floor is a warning to move the design, not a pass. */
 const graded = (
   value: number,
   minimum: number,
@@ -48,9 +38,6 @@ const graded = (
   return { pass: true, severity: 'blocking' };
 };
 
-/* Distance from the part's ground never drifts: between surfaces (the
-   construction the surface lift promises) or between neutral families. Checked
-   in OKLab lightness against the first of the set: canvas, graphite. */
 export function constantDistance(
   readings: Reading[],
   options: {
@@ -88,11 +75,6 @@ export function constantDistance(
   return findings;
 }
 
-/* Parts of the same kind in different tones carry the same lightness, and the
-   neutral one sits where a person would put it. The gap is measured with the
-   H-K-aware lightness (the one model of the three that sees saturated colours
-   as brighter), as a band across viewing conditions; `offset` is the
-   calibrated perceptual correction for the neutral (calibration page). */
 export function toneMatch(
   readings: Reading[],
   options: {
@@ -157,9 +139,6 @@ export function toneMatch(
   return findings;
 }
 
-/* A part is far enough from what it sits on to be seen: CIEDE2000, including
-   chroma, with a floor chosen above the just-noticeable difference for marks
-   this small. */
 export function visibleAgainst(
   readings: Reading[],
   options: {
@@ -180,10 +159,6 @@ export function visibleAgainst(
   });
 }
 
-/* A state answers the one before it: the later part is at least as far from
-   its ground as the earlier one. `later` may name two readings (the pill's two
-   ends); the stronger of them counts, since which end is stronger flips
-   between themes. */
 export function strongerThan(
   readings: Reading[],
   options: {
@@ -217,7 +192,6 @@ export function strongerThan(
   return findings;
 }
 
-/* Text on a part: the WCAG 2 ratio is the floor; APCA is reported beside it. */
 export function readable(
   readings: Reading[],
   options: {
@@ -251,8 +225,6 @@ export function readable(
   });
 }
 
-/* Two readings of the same kind in different tones stay apart, by colour or by
-   lightness, so colour is not the only cue (the labels are the rest). */
 export function distinguishable(
   readings: Reading[],
   options: {

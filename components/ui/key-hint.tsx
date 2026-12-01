@@ -1,20 +1,12 @@
 'use client';
 
-// Deep imports: Blode's barrel is the whole icon library.
 import CornerDownLeft from 'blode-icons-react/icons/arrow-corner-down-left';
 import Cmd from 'blode-icons-react/icons/cmd';
 import { useModifierKey } from '@/lib/ui/modifier-key';
 import { cx } from '@/lib/ui/cx';
 
-/*
-  A shortcut drawn as keys: the keys that have a symbol as an icon and the rest as text in the same ink. `mod` is ⌘ on Apple
-  platforms and the word Ctrl elsewhere, where ⌃ is not how anyone reads it.
-  The picture is for the eye; the keys are spoken in a visually hidden line.
-*/
 export type Key = 'mod' | 'enter' | (string & {});
 
-// Where the keys sit decides their ink, and whether each has a square: on a
-// button they are bare, in a tooltip each is boxed.
 const ON = {
   'button-primary': {
     row: 'gap-0.5',

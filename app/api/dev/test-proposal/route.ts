@@ -13,13 +13,6 @@ import { runOrRefuse } from '@/server/storage/runs/runs';
 
 export const runtime = 'nodejs';
 
-/*
-  Development only, for the browser tests (e2e/engine/runs-in-a-second-browser.spec.ts):
-  keeps a proposal for a run that has read its data, so a decision can be made
-  on it through the real procedures without a model. Nothing else makes one
-  without a model request. The proposal is kept under the run's own key, as the
-  job a model runs would keep it; the records are the caller's.
-*/
 export async function POST(request: Request) {
   const rejected = rejectUnlessLocalDevelopment(request);
   if (rejected) return rejected;

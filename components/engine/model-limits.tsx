@@ -16,8 +16,6 @@ const seconds = (until: number) =>
   Math.max(1, Math.ceil((until - Date.now()) / 1000));
 const shortName = (id: string) => id.replace(/^gemini-/, '');
 
-// How the chosen model's quota stands, before a step spends it and while it
-// does: the waits are otherwise a step that seems to have stopped.
 export function ModelLimits({
   model,
   enabled = true,
@@ -26,9 +24,6 @@ export function ModelLimits({
   enabled?: boolean;
 }) {
   const trpc = useTRPC();
-  // Polled while shown; a change of model keeps the last answer until its own
-  // arrives, and a failed poll hides it until the next one answers. Every
-  // answer is a new object, so the wait counts down at each poll.
   const query = useQuery(
     trpc.modelLimits.get.queryOptions(
       { model },

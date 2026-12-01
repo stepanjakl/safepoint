@@ -1,8 +1,3 @@
-/*
-  The name a visitor is given before they have said who they are: an adjective
-  and a brunch table's noun. Kind words only, and none that reads as a person's
-  name. The function takes the random bytes it needs so a test can choose them.
-*/
 export const VISITOR_ADJECTIVES = [
   'Curious',
   'Sunny',
@@ -92,7 +87,6 @@ export const VISITOR_NOUNS = [
 export type VisitorAdjective = (typeof VISITOR_ADJECTIVES)[number];
 export type VisitorNoun = (typeof VISITOR_NOUNS)[number];
 
-// The first two bytes pick the words, so a name is a function of its bytes.
 export function visitorName(bytes: Uint8Array): string {
   const adjective =
     VISITOR_ADJECTIVES[(bytes[0] ?? 0) % VISITOR_ADJECTIVES.length];

@@ -11,12 +11,6 @@ import type { DefinitionSubject } from '@/lib/engine/subject';
 import type { Definition } from '@/lib/engine/types';
 import { TRIED } from '@/lib/engine/types';
 
-/*
-  The pieces a definition's card is drawn from: the model's mark, a record's
-  name, what an example proposes, and the app's working of it.
-*/
-
-// The examples on each record together, in the order the model gave them.
 function byRecord(examples: Definition['examples']) {
   const groups = new Map<string, Definition['examples']>();
   for (const example of examples)
@@ -24,8 +18,6 @@ function byRecord(examples: Definition['examples']) {
   return [...groups];
 }
 
-// A number as a person writes it: decimal noise settled (80.3, not
-// 80.30000000000001).
 const shown = (value: number) => String(Number(value.toFixed(6)));
 
 export const said = (item: Definition, value: boolean | number | null) =>
@@ -37,12 +29,6 @@ export const said = (item: Definition, value: boolean | number | null) =>
         : 'fails'
       : shown(value);
 
-/*
-  What the model wrote, set apart from what the app worked out: a line in the
-  advisory tone, under the mark where there is a label beside it
-  (`.rules-model` in rules-step.css). Everything without it is data or the
-  app's own.
-*/
 export function FromModel({
   label,
   children,
@@ -65,7 +51,6 @@ export function FromModel({
   );
 }
 
-// A record by its key and, in brackets, its name.
 const RecordName = ({
   sku,
   names,
@@ -79,9 +64,6 @@ const RecordName = ({
   </span>
 );
 
-// The app's own working of one example: the formula with the record's values
-// in place, so the arithmetic can be followed without the model's account.
-// The app's result, and whether it matches the model's example.
 function Outcome({
   item,
   example,
@@ -91,8 +73,6 @@ function Outcome({
 }) {
   return (
     <>
-      {/* The result is a value, not a verdict, so it stays neutral; whether
-          it matches the model's example is said beside it. */}
       <Pill tone="neutral">{example.error ?? said(item, example.actual)}</Pill>
       {example.agrees ? (
         <Pill tone="ready">
@@ -124,7 +104,6 @@ function Working({
       {steps.map((step, index) => (
         <span key={index} className="contents">
           {index ? <span aria-hidden>→</span> : null}
-          {/* A check written as a shape is worked out in words. */}
           {item.shape ? <span>{step}</span> : <Step text={step} />}
         </span>
       ))}
@@ -135,7 +114,6 @@ function Working({
   );
 }
 
-// The model's account of one example: its verdict, then its reasons.
 function Reasoning({
   item,
   example,
@@ -158,18 +136,13 @@ function Reasoning({
   );
 }
 
-// What an example tries is the model's proposal: the model's blue. The
-// variable is drawn the same here and in the formula.
 const TRIED_TONE = 'text-state-advisory';
 export const TRIED_VARIABLE =
   'bg-tried-face text-state-advisory rounded-control px-1 font-semibold';
 
-// A name a formula reads, as the formula's own face shows it: a number or
-// group the definition brings.
 export const DEFINED_NAME =
   'bg-surface-floating text-state-advisory rounded-control px-1 font-semibold';
 
-// A name and what it holds, as the formula reads it: order = 20.
 export function Assignment({
   name,
   face,
@@ -188,14 +161,12 @@ export function Assignment({
   );
 }
 
-// What an example proposes.
 const ProposedValue = ({ id, value }: { id: string; value: number }) => (
   <Assignment name={id} face={TRIED_VARIABLE}>
     {value}
   </Assignment>
 );
 
-// A step of the working, the value the example tried in its tone.
 export function Step({ text }: { text: string }) {
   const parts = text.split(new RegExp(`${TRIED[0]}(.*?)${TRIED[1]}`));
   return (
@@ -213,19 +184,15 @@ export function Step({ text }: { text: string }) {
   );
 }
 
-// Each record's examples together, a faint rule above all but the first.
 const RECORD =
   'border-rule-faint grid gap-4 border-t pt-5 first:border-t-0 first:pt-0';
 
-// The examples: each record's examples together, every one with the model's
-// account and the app's working under it.
 export function Examples({
   subject,
   item,
   names,
   working,
 }: {
-  // The proposal's fields, which the examples that set them are headed by.
   subject: DefinitionSubject;
   item: Definition;
   names: Record<string, string>;

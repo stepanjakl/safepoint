@@ -5,22 +5,10 @@ import { severityRank } from '@/lib/prototype/review/plan-contract';
 import { DeltaValue } from './delta';
 import { dispositionGlyph } from './markers';
 
-/*
-  The disclosure stack. Each `<details>` is a rule with a mono +/- in the
-  gutter, which is a pseudo element on the summary and so stays in CSS; the
-  `disclosure` class is that hook. Everything the markup can hold is here.
-*/
-// Exported for the other disclosure stacks -- the source detail view lists
-// records the same way -- so there is one definition of the stack's rhythm.
 export const DISCLOSURE = 'disclosure border-rule-faint border-b';
-// Keyboard focus is a wash, so the summary reaches out past the text by the
-// same amount it pads back in: the wash has room at both ends and the marker
-// and label stay where they were.
 export const SUMMARY =
   'control-wash rounded-control focus-visible:bg-surface-hover -mx-2 flex min-h-12 cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1 px-2 py-3.5 text-dense [&>span]:text-muted [&>span]:ml-auto [&>span]:text-meta';
 export const DISCLOSURE_BODY = 'pb-5 pl-5.5 text-dense leading-relaxed';
-// Each record inside a disclosure is a jump target for an evidence link, so it
-// keeps a scroll margin of its own.
 const RECORD = 'mt-5 scroll-mt-6 [&>h4]:mb-1 [&>h4]:[font-weight:550]';
 
 export function ReviewItemDetail({
@@ -32,8 +20,6 @@ export function ReviewItemDetail({
 }) {
   return (
     <div className="p-5 [overflow-wrap:anywhere]">
-      {/* The verdict on the item, on its bucket's own fill: the one block in
-          the panel that says what to do, before the evidence for it. */}
       <div
         className="bg-severity-fill rounded-control text-dense grid gap-2 p-4 leading-relaxed"
         data-severity={severityRank(detail.disposition)}
@@ -59,8 +45,6 @@ export function ReviewItemDetail({
           Proposed changes <span className="value">{detail.deltas.length}</span>
         </h3>
         {detail.deltas.length ? (
-          // The card shows the leading change and says how many it omits; the
-          // detail pane is where every change is accounted for.
           <dl>
             {detail.deltas.map((delta) => (
               <div

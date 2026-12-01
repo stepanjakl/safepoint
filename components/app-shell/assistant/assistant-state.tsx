@@ -28,10 +28,6 @@ export function parseAssistantPreferences(
   return parseSidebarPreferences(value, CLOSED);
 }
 
-/*
-  A question a control elsewhere asks on the reader's behalf, and its answer
-  as that control draws it: the shell knows nothing of what is asked.
-*/
 export type Consultation = { question: string } & (
   | { state: 'asking' }
   | { state: 'answered'; answer: ReactNode }
@@ -43,10 +39,7 @@ type AssistantState = {
   open: boolean;
   toggle: () => void;
   close: () => void;
-  // Opens the assistant with a question already written, for a control
-  // elsewhere that knows what the reader is about to ask.
   ask: (prompt: string) => void;
-  // Opens the assistant on a question and shows its answer once loaded.
   consult: (question: string, load: () => Promise<ReactNode>) => void;
   opener: RefObject<HTMLButtonElement | null>;
 };

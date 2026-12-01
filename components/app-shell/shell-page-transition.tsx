@@ -74,13 +74,11 @@ export function ShellPageTransitionProvider({
 
   function leaveTo(href: string) {
     if (href === path || leaving) return;
-    // Fetched during the fade-out, so the page can follow it rather than wait.
     router.prefetch(href);
     setPending({ from: path, to: href });
   }
 
   function finishLeaving() {
-    // App Router swaps children immediately, so navigate after the visible pane fades.
     if (leaving && pending) router.push(pending.to);
   }
 

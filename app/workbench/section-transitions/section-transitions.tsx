@@ -155,7 +155,6 @@ export function SectionTransitions() {
   const previews = useRef<HTMLDivElement>(null);
   const reduced = Boolean(useReducedMotion());
   useLayoutEffect(() => {
-    // Child effects prepare the titles first; one committed frame starts all.
     const started = document.timeline.currentTime;
     for (const animation of previews.current?.getAnimations({
       subtree: true,

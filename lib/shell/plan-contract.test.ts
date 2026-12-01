@@ -79,8 +79,6 @@ describe('delta parsing', () => {
   });
 
   it('still rejects a malformed known kind', () => {
-    // A supported kind with a bad payload is an adapter bug. Swallowing it into
-    // an opaque row would hide it behind a plausible-looking row.
     expect(() =>
       labelledDeltaSchema.parse({
         label: 'Price',

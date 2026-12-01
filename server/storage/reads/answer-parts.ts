@@ -10,14 +10,6 @@ import { answerParts, type PART_KINDS } from '@/server/db/schema';
 import { readProcessOf } from './run-reads';
 import type { RunKey } from '@/server/storage/run-key';
 
-/*
-  Server-only. A proposal or cross-check still being answered, kept batch by
-  batch in `answer_parts` so one that stops part way asks only for the rest.
-  A part is replaced as each batch arrives (an upsert on its key) and removed
-  once the whole is kept; it is only a head start, so one that no longer fits
-  its schema reads as none kept, while a database that cannot be read is
-  reported.
-*/
 export type PartKind = (typeof PART_KINDS)[number];
 
 const keyOf = (kind: PartKind, { process, readId, fingerprint }: RunKey) =>
@@ -71,7 +63,6 @@ export async function keepPart<T>(
     });
 }
 
-// Takes a database or a transaction, so the whole can be kept in the same one.
 export async function dropPart(
   db: Database,
   kind: PartKind,

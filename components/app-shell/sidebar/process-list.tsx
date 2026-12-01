@@ -23,21 +23,6 @@ import { NavigationDrawerContext } from './navigation-drawer';
 import { ProcessRunsBadge } from './process-runs-badge';
 import { ROW_HEIGHT, type ProcessReorder } from './use-process-reorder';
 
-/*
-  A row's tag (process-runs-badge.tsx): how many of its runs wait on a
-  person. A pill rather than a badge-step corner, and the mono family,
-  because it holds something the reader compares rather than reads as
-  prose -- a count.
-
-  One fixed box for every badge -- a rail cell wide, 20px high -- so a
-  two-digit count does not widen its row's badge past its neighbours', and the
-  cell stays centred on the trailing axis. The tone colours the glyph and count.
-
-  The face follows the row rather than its own pointer: `surface-menu-badge`
-  reads stops `.process-menu-row` publishes for each of its states, so the
-  badge gives its face up and lets the row show through whenever the row
-  lights -- hovered, focused or current.
-*/
 const ROW_BADGE = cx(
   'rounded-full text-micro font-mono inline-flex h-5 flex-none items-center justify-center [font-weight:var(--sp-mono-weight-strong)] select-none',
   'control-face surface-menu-badge',
@@ -45,52 +30,15 @@ const ROW_BADGE = cx(
   'text-muted data-[tone=blocked]:text-state-blocked data-[tone=decision]:text-state-decision data-[tone=caution]:text-state-caution data-[tone=verified]:text-state-verified',
 );
 
-/*
-  A process name, in the row or in the rename field. Truncates rather than
-  wraps: the row is a fixed height, and OverflowTooltip supplies the full name.
-
-  The left pad is carried here rather than on the link, because the link is
-  swapped for a plain span the moment the reorder mode opens. With the pad on
-  only one of them the name jumped sideways at exactly the point the handles
-  finished sliding in.
-*/
 const MENU_LABEL =
   'text-menu-link group-hover/row:text-primary group-focus-within/row:text-primary control-wash group-data-[current]/row:text-primary block min-w-0 truncate rounded-control py-2.5 pr-0 pl-2.5 text-dense font-semibold no-underline select-none';
 
-/*
-  The reorder handle and its non-interactive preview share one box, so the label
-  sits in exactly the same place whether the handles are being previewed or
-  used, and switching between the two modes moves nothing.
-
-  The preview-to-handle colour lives on the persistent motion wrapper, so it
-  can interpolate even as the preview span is replaced by a button. The travel
-  -- growing out of the row and collapsing back into it -- belongs there too:
-  an element entering or leaving the DOM has no frame to animate from.
-*/
 const GRIP_BOX =
   'control-wash rounded-section grid h-8 w-6 flex-none place-items-center border-menu-edge border-transparent';
 
-/*
-  Two weights. The preview -- what the Arrange button shows on hover -- is the
-  lighter: it is an advertisement, not a target. In the mode itself the handle
-  is solid, in arrange mode's teal, and pointing at it only deepens the colour.
-*/
 const GRIP_PREVIEW = `${GRIP_BOX} pointer-events-none`;
-/*
-  Pointing at a handle changes only its colour -- the cursor already says it can
-  be picked up, and an edge around six dots is more furniture than the gesture
-  needs. The edge is kept for the drag itself, where it marks which row left the
-  list. Keyboard focus is left to the global :focus-visible outline rather than
-  restyled, so it stays the same indicator as everywhere else.
-*/
 const GRIP_HANDLE = `${GRIP_BOX} hover:text-commit-ink-strong focus-visible:text-commit-ink-strong group-data-[dragging]/row:text-commit-ink-strong group-data-[dragging]/row:cursor-grabbing cursor-grab touch-none`;
 
-/*
-  The evaluation mark, outline at rest and filled while its row is lit --
-  hovered, focused or current -- in the label's colour steps. Both glyphs share
-  one grid cell, so the swap moves nothing; control-wash times the fade. Above
-  the link's stretched hit area, as the badge is, so its tooltip can open.
-*/
 const EVALUATION_MARK =
   'text-menu-link group-hover/row:text-primary group-focus-within/row:text-primary group-data-[current]/row:text-primary control-wash rounded-control relative z-1 grid size-7 cursor-help place-items-center';
 const EVALUATION_GLYPH = 'control-wash col-start-1 row-start-1';
@@ -103,10 +51,6 @@ function Grip() {
   return <DotGrid2x3Filled aria-hidden size={20} />;
 }
 
-/**
- * The processes, as links -- or, while arranging, as rows to reorder. The one
- * scrolling element in the menu, with the fades at its two ends.
- */
 export function ProcessList({
   items,
   mockRunProcess,
@@ -147,9 +91,6 @@ export function ProcessList({
     escapeDrag,
     moveFromKeyboard,
   } = reorder;
-  // One stable ref object per row, which the row's status tooltip positions
-  // against. State rather than a ref so render can read the map; the objects
-  // inside it are mutated by the rows' ref callbacks, never replaced.
   const [rowAnchors] = useState(
     () => new Map<string, { current: HTMLLIElement | null }>(),
   );
@@ -181,23 +122,9 @@ export function ProcessList({
           Use Up and Down arrow keys, Home or End to reorder.
         </span>
       ) : null}
-      {/*
-        It keeps the pane's own content width rather than reaching out to the
-        aside's edge: at the edge its scrollbar landed under the right-hand
-        gradient, and a gradient that is meant to soften a boundary should not
-        be painting over a control.
-
-        Its padding is the fades' own height, so at rest the first and last rows
-        sit clear of them and only rows actually travelling past the ends are
-        dimmed. Without it the top fade sits on the first row permanently, which
-        reads as the row being greyed out rather than as the list continuing.
-      */}
       <div className="process-list-fade shell:min-h-0 shell:flex-1 relative flex flex-col">
         <div
           ref={scrollRef}
-          // An overflow on one axis clips the other as well, so the sides carry
-          // the dragged row's reach as padding and give it straight back as
-          // margin.
           className="shell:min-h-0 shell:flex-1 shell:overflow-y-auto shell:overscroll-contain shell:py-menu-fade shell:-mx-menu-drag-edge shell:px-menu-drag-edge"
         >
           <ol
@@ -205,9 +132,6 @@ export function ProcessList({
             aria-label={
               customising ? 'Customise process order' : 'Available processes'
             }
-            // --row-pitch publishes the constant the translate maths uses, so
-            // `.process-menu-row` and the drop slot derive their height from it
-            // rather than restating it in CSS.
             style={
               {
                 height: visibleOrder.length * ROW_HEIGHT,
@@ -244,14 +168,6 @@ export function ProcessList({
                   data-dragging={dragging || undefined}
                   style={{ transform: `translateY(${position}px)` }}
                 >
-                  {/*
-                    The leading rail cell: the process's evaluation, and in its
-                    place while arranging -- or previewing that -- the handle.
-                    Both layers share the cell and cross-fade, so the label
-                    never moves. The handle's layer never unmounts: the handle
-                    and its preview are different elements, and swapping them
-                    inside it gives the fade something to run on.
-                  */}
                   <span className={cx(MENU_RAIL, 'process-menu-row-start')}>
                     <motion.span
                       className={cx(

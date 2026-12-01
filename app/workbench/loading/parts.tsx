@@ -1,9 +1,5 @@
 import type { ReactNode } from 'react';
 
-/*
-  One load shared by every case, so the two sides of each are seen through the
-  same wait. It starts held, so both sides can be read at rest.
-*/
 export type Load = { loading: boolean; at: number };
 
 export const PANE = 'bg-surface-primary ground-raised rounded-lg';

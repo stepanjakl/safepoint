@@ -1,16 +1,3 @@
-/*
-  How the pane's edge meets other lines, two ways, drawn enlarged: one square
-  per device pixel, in the theme's own colours. The edge is two pixels -- a
-  solid row and a soft row -- and the question is what the soft row is made
-  of: the ring colour at half strength over whatever lies beneath it
-  (translucent, as the app drew it until November 2026), or one fixed mixed
-  shade (opaque, as it draws it now). Each square's colour is that mix worked
-  out, so the comparison shows the same results the pixel tests measure
-  (e2e/shell/edge-junctions.spec.ts).
-*/
-
-// One square. The keys are what the pixel is made of; soft-* is the soft row
-// over the named thing, as translucency would paint it.
 type Pixel =
   | 'canvas'
   | 'solid'
@@ -26,7 +13,6 @@ type Pixel =
 
 const SIDE = ['canvas', 'solid'] as const;
 
-// Rows of pixels, the pane's edge on the left.
 type Grid = readonly (readonly Pixel[])[];
 
 function plain(soft: Pixel): Pixel[] {

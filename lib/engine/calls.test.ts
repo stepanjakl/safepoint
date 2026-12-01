@@ -9,10 +9,6 @@ import type { Attempt } from './attempts';
 import { ask, BUSY_WAIT_MS, ModelsBusy } from './calls';
 import { always, answer } from './models.fixture';
 
-// How a call moves through its models when the service refuses or fails.
-// Each test names its own models: those out of quota stay so for the run.
-
-// Refused for quota, as Google refuses: which limit, and when to come back.
 const refused = (retryDelay: string) =>
   new APICallError({
     message: 'You exceeded your current quota.',
@@ -51,7 +47,6 @@ describe('asking a model', () => {
       );
     expect((await call()).model).toBe('next');
     expect((await call()).model).toBe('next');
-    // Asked once, never retried, and not asked again while out of quota.
     expect(spent.doGenerateCalls).toHaveLength(1);
   });
 
@@ -255,7 +250,6 @@ describe('recording each model asked', () => {
         inputTokens: 1,
         outputTokens: 1,
         waitedMs: 0,
-        // The prompt's size, never the prompt.
         asked: { systemChars: 6, promptChars: 6, sentences: 2 },
         answer: { ok: true },
         error: null,

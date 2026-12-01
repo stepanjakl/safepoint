@@ -20,10 +20,6 @@ import type { KeptRead } from './records';
 import { definition, example } from './set.fixture';
 import { worksOutItself, type Definition, type DefinitionSet } from './types';
 
-// What the app holds a written definition to before running it
-// (docs/processes/brunch-orders/PLAN.md, phase 2b): numbers and records the
-// instructions name are declared with their words, never written in.
-
 const instructions =
   'Products on offer sell about 40% more. Eggs, cherry tomatoes and rocket are on offer. Round up to whole units.';
 const names = {
@@ -66,7 +62,6 @@ describe('a written definition', () => {
           {
             id: 'on_offer',
             keys: ['EG-06', 'CT-250', 'RK-60'],
-            // Quote marks, case and spacing aside.
             quote: '“eggs,  cherry tomatoes and rocket”',
           },
         ],
@@ -77,7 +72,6 @@ describe('a written definition', () => {
 
   it('refuses a number written into the formula', () => {
     expect(strayNumbers('order * 1.4 > values.x')).toEqual([1.4]);
-    // Field names, strings, 0, 1 and 100 are not numbers in this sense.
     expect(
       strayNumbers('record.weekend_4 + groups["Sat 7"] * 100 - 1 + 0'),
     ).toEqual([]);
@@ -105,7 +99,6 @@ describe('a written definition', () => {
       },
       { lookupKeys: ['bakery', 'produce'] },
     );
-    // Other text is data the formula compares, not a record.
     expect(found).toEqual([
       expect.stringMatching(/names "SD-01", "bakery" itself/),
     ]);
@@ -123,10 +116,7 @@ describe('a written definition', () => {
   it('refuses a constant whose words do not state its number', () => {
     expect(
       problems({
-        constants: [
-          // Somewhere in the instructions, but saying nothing of 1440.
-          { id: 'minutes_per_day', value: 1440, quote: 'Round up' },
-        ],
+        constants: [{ id: 'minutes_per_day', value: 1440, quote: 'Round up' }],
       }),
     ).toEqual([
       'Constant minutes_per_day is 1440, but its words "Round up" do not state that number; quote the words of the instructions that give it.',
@@ -182,7 +172,6 @@ describe('words that state a number', () => {
     expect(states("Saturday's opening", 420)).toBe(false);
     expect(states('Saturday', 1440)).toBe(false);
     expect(states('safety margin', 100)).toBe(false);
-    // 07:00 is a time, not a 7.
     expect(states('from 07:00', 7)).toBe(false);
   });
 });
@@ -234,7 +223,6 @@ describe('what a formula has to read', () => {
 });
 
 const TEXT = 'The rule.';
-// A check on its own, standing where a draft of it would, on this read.
 const settingFor = (read: KeptRead) => {
   const item = definition('the_rule', {
     result: 'check',
@@ -286,7 +274,6 @@ describe('a check’s examples', () => {
   });
 
   it('does not ask for a failure this read cannot give', () => {
-    // Whatever is ordered: no delivery day in the data reaches 100.
     expect(
       checked('order == 0 || record.delivery_day < 100', [holds]).problems,
     ).toEqual([]);
@@ -308,7 +295,6 @@ describe('a check’s examples', () => {
   });
 
   it('finds a check able to fail where only a value of the record itself fails it', () => {
-    // It fails at SD-01's own most, 72, which no fixed value reaches.
     const only = `!has(record.max_order_units) || order != record.max_order_units`;
     expect(checked(only, [holds]).problems).toEqual([
       expect.stringMatching(/^No example where it fails\. Add one, such as /),
@@ -396,7 +382,6 @@ describe('two versions of a check', () => {
     differencesBetween(settingFor(read), draft(a), draft(b));
   const atMost = `!has(${MAX}) || order <= ${MAX}`;
 
-  // The bakery's most is 72, which no fixed value reaches.
   it('differ where one is open at the record’s own limit and the other shut', () => {
     expect(differ(atMost, `!has(${MAX}) || order < ${MAX}`)).toEqual([
       { key: 'SD-01', inputs: { order: 72 }, results: ['true', 'false'] },
@@ -412,10 +397,7 @@ describe('two versions of a check', () => {
   it('differ where a step is narrowed to a record’s own odd size', () => {
     const whole = 'order % record.case_size == 0';
     const even = `order % 2 == 0 && ${whole}`;
-    // Every case size in the captured read is even, so the two behave alike
-    // on it, whatever is tried.
     expect(differ(whole, even)).toEqual([]);
-    // One of 77, which no fixed value is a multiple of, tells them apart.
     const tabs = capturedTabs();
     const products = tabs.find((t) => t.name === 'Products')!;
     const column = products.values[0]!.indexOf('case_size');

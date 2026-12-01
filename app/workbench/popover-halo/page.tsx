@@ -1,9 +1,5 @@
 import { PopoverHalo } from './popover-halo';
 
-/*
-  A feathered backdrop blur around the popover in place of a
-  cast shadow, at candidate sizes, over text and over an empty surface.
-*/
 export default function PopoverHaloWorkbenchPage() {
   return (
     <main

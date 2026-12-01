@@ -15,16 +15,6 @@ import { inStep, instructionsOf, readOf, settle } from './in-step';
 import { standInsFor } from './stand-ins';
 import type { DraftFind, DraftRun, Found, Outcome } from './types';
 
-/*
-  Server-only. What the steps of a draft do (draft-steps.ts): find the
-  definitions in the instructions, write one, say how the draft ended. Each
-  is handed ids, reads what it works on where it is kept, and may be done
-  twice (a retry, or a server that stopped during it), so each first looks
-  for what it would make: a find this draft already kept is taken as it is,
-  and a definition written since the draft began is not written again.
-*/
-
-// Where a draft starts, should its row not say.
 const STARTING = { step: '', error: null, running: true, writing: null };
 
 const hashOfRun = (run: DraftRun) => run.instructions ?? run.job.key;
@@ -53,7 +43,6 @@ export function find(run: DraftFind): Promise<Outcome<Found[]>> {
     STARTING,
     async (_progress, _note, record) => {
       const { owner, at, read, asking } = await opened(run);
-      // Found by this draft already, and kept: its writes may have begun.
       const kept = await loadSet(owner, at);
       const set =
         kept && Date.parse(kept.foundAt) >= run.since
@@ -70,7 +59,6 @@ export function find(run: DraftFind): Promise<Outcome<Found[]>> {
   );
 }
 
-// What only a write changes of a definition.
 const writtenOf = (d: Definition | undefined) =>
   hashOf(
     JSON.stringify(
@@ -86,7 +74,6 @@ const writtenOf = (d: Definition | undefined) =>
     ),
   );
 
-// What a definition is now, for a write to know whether it has been made.
 export async function writtenNow(
   owner: DefinitionProcess,
   at: RulebookAt,
@@ -96,7 +83,6 @@ export async function writtenNow(
   return writtenOf(set?.definitions.find((d) => d.id === id));
 }
 
-// A definition as finding leaves it: no write has touched it.
 const FOUND = writtenOf({
   formula: null,
   problem: null,
@@ -106,12 +92,6 @@ const FOUND = writtenOf({
   deniedAt: null,
 } as unknown as Definition);
 
-/*
-  Writes one definition until two writes agree, and keeps it: a draft's, at
-  its place in the list (`at`), or one written again. `before` is what it was when the job
-  began (none: as found), so one that has been written since is not written
-  a second time.
-*/
 export function write(
   run: DraftRun,
   found: Found,

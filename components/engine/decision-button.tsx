@@ -12,10 +12,6 @@ const DECISION = {
   deny: { severity: 0, Icon: Cross },
 } as const;
 
-/*
-  With `label` and no words, only its mark: the label is its accessible name
-  and its tooltip, for decisions repeated down a table's rows.
-*/
 export function DecisionButton({
   decision,
   size,
@@ -25,7 +21,6 @@ export function DecisionButton({
   ...props
 }: Omit<ComponentProps<typeof AriaButton>, 'children' | 'className'> & {
   decision: keyof typeof DECISION;
-  // A step smaller, for decisions repeated down a table's rows.
   size?: 'small';
   className?: string;
 } & (

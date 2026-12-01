@@ -10,17 +10,10 @@ import {
 } from '../contracts.ts';
 import type { Finding, Reading } from '../types.ts';
 
-/*
-  The filter strip's colours, as readings. The workbench's live section holds
-  one working strip of each kind on each surface (data-surface, data-strip);
-  this drives them through rest, hover and chosen and records what each part
-  paints. See docs/interface/COLOUR-TESTING.md → State recipes.
-*/
 export const FILTER_TABS = {
   component: 'filter-tabs',
   path: '/workbench/controls',
   surfaces: ['canvas', 'primary', 'floating'] as const,
-  /* Coloured buckets, the neutral one among them, and the lead tab. */
   groups: ['all', 'blocked', 'decision', 'deferred', 'ready'] as const,
   tones: ['blocked', 'decision', 'ready'] as const,
   neutral: 'deferred',
@@ -135,9 +128,6 @@ export async function readFilterTabs(
   return readings;
 }
 
-/* The strip's contracts. Floors are starting values, set under the smallest
-   distance measured on the strip when they were written; see
-   docs/interface/COLOUR-TESTING.md → Contract catalogue for how to move one. */
 export function checkFilterTabs(readings: Reading[]): Finding[] {
   const coloured = ['blocked', 'decision', 'deferred', 'ready'];
   const parts = [

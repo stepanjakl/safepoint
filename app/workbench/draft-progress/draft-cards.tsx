@@ -27,11 +27,6 @@ import type { DefinitionSet } from '@/lib/engine/types';
 
 import { stagesOf, type Scene } from './script';
 
-/*
-  The real cards at one scene of the draft, with whatever an option adds: its
-  pills, its placeholders, its line. The buttons are real and do nothing.
-*/
-
 export { Crossfade, UpNextPill, WritingPill, type PillStyle };
 
 export const PILL_STYLES: readonly {
@@ -80,19 +75,15 @@ export function DraftCards({
   eased = false,
   hold = false,
 }: {
-  // Draws of one rulebook on one page each need ids and links of their own.
   id: string;
   set: DefinitionSet;
   names: Record<string, string>;
   scene: Scene;
   pills?: PillStyle | 'dots';
-  // Which rules not written yet keep a place for their formula and examples.
   placeholder?: 'all' | 'writing';
   line?: boolean;
   oneByOne?: boolean;
-  // A card moves to its new height rather than jumping.
   eased?: boolean;
-  // And the page keeps still what is being read.
   hold?: boolean;
 }) {
   const list = useRef<HTMLOListElement>(null);

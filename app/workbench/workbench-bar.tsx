@@ -6,11 +6,6 @@ import { usePathname } from 'next/navigation';
 import { WORKBENCH_HOME, workbenchEntryAt } from './menu';
 import { ThemeToggle } from './theme-toggle';
 
-/*
-  The way back on every workbench page: Workbench, then the group and the page
-  it is on, read from the menu's list. On the menu itself only the theme switch
-  shows, since there is nowhere further back to go.
-*/
 export function WorkbenchBar() {
   const pathname = usePathname();
   const here = workbenchEntryAt(pathname);

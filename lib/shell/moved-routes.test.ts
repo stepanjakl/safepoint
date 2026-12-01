@@ -4,7 +4,6 @@ import nextConfig from '../../next.config';
 import { MOVED_ROUTES } from './moved-routes';
 import { PROCESS_ROUTES } from './routes';
 
-// The configuration Next reads, whichever form `withWorkflow` gives it.
 async function config() {
   const given = nextConfig as unknown;
   return typeof given === 'function'

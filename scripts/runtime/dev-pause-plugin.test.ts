@@ -95,7 +95,6 @@ describe('dev-pause-plugin', () => {
     createDevPausePlugin(distDir, cwd).apply(client.compiler);
     createDevPausePlugin(distDir, cwd).apply(server.compiler);
 
-    // Initial boot compiles are never suspended before `done`.
     client.emitDone();
     server.emitDone();
     expect(client.watching.suspend).not.toHaveBeenCalled();
@@ -125,21 +124,16 @@ describe('dev-pause-plugin', () => {
     const pausePath = resolveDevPausePath(distDir, cwd);
     const compiler = createFakeCompiler();
 
-    // Create the pause file before the compiler finishes its first build.
     const plugin = createDevPausePlugin(distDir, cwd);
     plugin.apply(compiler.compiler);
 
-    // Simulate distDir existing with a pre-existing pause file.
     rmSync(join(cwd, distDir), { recursive: true, force: true });
     const c2 = createFakeCompiler();
     createDevPausePlugin(distDir, cwd).apply(c2.compiler);
 
-    // First compiler finishes boot before pause file exists -> creates distDir.
     compiler.emitDone();
     writeFileSync(pausePath, 'paused\n', 'utf8');
 
-    // Second compiler finishes its initial boot while pause file exists ->
-    // it should still not have been suspended prior to emitDone, then suspend.
     expect(c2.watching.suspend).not.toHaveBeenCalled();
     c2.emitDone();
     expect(c2.watching.suspend).toHaveBeenCalledTimes(1);

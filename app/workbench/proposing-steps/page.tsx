@@ -5,11 +5,6 @@ import {
   type ProposingFrame,
 } from './proposing-player';
 
-/*
-  Side-by-side comparison of the proposing sub-steps timeline (ModelAt), driven
-  by the recorded Brunch orders activity fixture so typography, timestamps, line
-  grammar and transitions can be inspected in isolation.
-*/
 export default function ProposingStepsPage() {
   const script = brunchDirectScript();
   const evaluating = script.mainLine.find((s) => s.key === 'evaluating')!;

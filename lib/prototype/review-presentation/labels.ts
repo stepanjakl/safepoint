@@ -8,9 +8,6 @@ import {
   type PolicyEligibility,
 } from './types';
 
-/* Every fixed label the presenter prints, and where each semantic action
-   lands. Wording lives here so it can be read and changed in one place. */
-
 export const OUTCOME_LABELS: Record<ReviewOutcome, string> = {
   ready: 'Ready',
   needs_attention: 'Needs attention',
@@ -92,10 +89,6 @@ export type SemanticAction = NonNullable<
   ReviewLine['agentAssessment']['proposed']
 >['semanticActions'][number];
 
-/*
-  Scenario-specific destinations for the Fresh Food Weekend demonstration.
-  Stage 3's effect planner replaces this table; it is not a universal mapping.
-*/
 export const EFFECT_DESTINATIONS: Record<
   SemanticAction,
   { destination: string; mode: AdapterMode; undo: string }

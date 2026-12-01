@@ -7,12 +7,6 @@ import type { KeptVersion } from '@/server/storage/rules/instructions';
 
 import { mockProcedure } from './trpc';
 
-/*
-  What `instructions.list` answers for a process, as the server would: its
-  declared versions, then versions published here, labelled on from the
-  highest. For a test that needs versions already published without keeping
-  any in the shared test database, which every test and both projects use.
-*/
 type Published = { text: string; publishedAt: string; note?: string | null };
 
 export function listedInstructions(
@@ -51,7 +45,6 @@ export function listedInstructions(
   return { versions, next: `v${number + 1}` };
 }
 
-// Serves a process's list with versions already published.
 export function mockInstructions(
   page: Page,
   process: ProcessSummary,

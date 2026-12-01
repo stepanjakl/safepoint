@@ -15,13 +15,9 @@ import { PUBLISHED } from './kept-run.fixture';
 import { failure } from './run.fixture';
 import { appRouter } from './root';
 
-// A deployment open to anyone (SAFEPOINT_ACCESS=public): procedures called
-// as a visitor would call them, on a scratch database.
-
 const SECRET = 'a-signing-secret-of-at-least-thirty-two-characters';
 
 async function visitorCaller(id: string, address = '203.0.113.7') {
-  // The name comes from the bytes: each id gets its own.
   const bytes = new Uint8Array(16).map((_, i) => id.charCodeAt(i) * (i + 1));
   const visitor = newVisitor(Date.now(), bytes, id);
   return appRouter.createCaller({

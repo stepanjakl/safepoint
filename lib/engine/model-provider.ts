@@ -23,12 +23,6 @@ const providers = {
   },
 } as const;
 
-/*
-  Development only: a model that answers on this machine, provided by the
-  server as it starts (instrumentation.ts, server/models/claude-cli.ts), so
-  the engine spawns nothing itself. Kept on globalThis: the server's start
-  and its routes are bundled apart but share one process.
-*/
 type LocalModels = (id: string) => LanguageModel;
 const LOCAL = Symbol.for('safepoint.localModels');
 const held = globalThis as { [LOCAL]?: LocalModels };
@@ -72,10 +66,7 @@ export function resolveModel(model: DraftingModel) {
     transformRequestBody: (body) =>
       provider === 'openrouter'
         ? { ...body, provider: { require_parameters: true } }
-        : // Groq rejects reasoning_content when the SDK sends it back with a
-          // tool result. Its default output budget is spent on hidden
-          // reasoning before a find's answer, which then comes back empty.
-          {
+        : {
             ...body,
             reasoning_format: 'hidden',
             max_completion_tokens: body.max_completion_tokens ?? 32_768,

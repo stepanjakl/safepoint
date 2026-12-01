@@ -5,15 +5,6 @@ import type { KeptDecision } from '@/server/storage/runs/decisions';
 
 import { mockProcedure } from './trpc';
 
-/*
-  The decisions procedures for a browser test that serves a proposal itself:
-  a small stand-in that answers as the server does. It keeps each record's
-  current decision, answers in the proposal's record order, refuses what the
-  server refuses (a decision on an earlier proposal, an approval of a blocked
-  record, a change to values a blocking check stops) in its words, and takes
-  a withdrawal as none. Every answer is the whole of what is decided, which is
-  what the screen writes into its query.
-*/
 type Checked = { verdict: Verdict; checks: CheckVerdict[] };
 type Decisions = Record<string, KeptDecision>;
 type Refusal = { error: { code: 'CONFLICT'; message: string } };
@@ -24,7 +15,6 @@ const EARLIER_PROPOSAL =
 export async function mockDecisions(
   page: Page,
   proposal: Proposal,
-  // How the checks find values a person is changing a record to.
   check: (key: string, values: Record<string, number>) => Checked | undefined,
 ) {
   const kept: Decisions = {};
@@ -49,7 +39,6 @@ export async function mockDecisions(
   type Asked =
     | { key: string; kind: 'approve' | 'reject' }
     | { key: string; kind: 'change'; values: Record<string, number> };
-  // Every one is checked before any is kept, as the server does.
   const decide = (
     proposedAt: string,
     asked: ({ key: string; kind: 'withdraw' } | Asked)[],
@@ -119,16 +108,13 @@ export async function mockDecisions(
   });
 
   return {
-    // What the server would hold now.
     kept,
     requests,
-    // Answers nothing until the returned function is called: a slow server.
     hold: () => {
       let release = () => {};
       holding = new Promise<void>((resolve) => (release = resolve));
       return release;
     },
-    // Refuses every decision from now on, in these words; null stops it.
     refuseWith: (message: string | null) => {
       refusing = message;
     },

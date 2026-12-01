@@ -8,11 +8,7 @@ import type { Definition } from './types';
 import { TRIED } from './types';
 import { workingOf } from './working';
 
-// The app's working, as steps a person can follow: values in place, only the
-// branches that apply, then each comparison and rounding reduced.
-
 const read = capturedRead();
-// The steps as read, the marks around a tried value left out.
 const plain = (steps: string[] | undefined) =>
   steps?.map((step) => step.replaceAll(TRIED[0], '').replaceAll(TRIED[1], ''));
 const stepsOf = (formula: string, more: Partial<Definition>) => {
@@ -48,8 +44,6 @@ describe("the app's working", () => {
   });
 
   it('works every condition through to true or false', () => {
-    // AV-RR is the ripe product (a yes/no column, so true), so the first side
-    // is false and the second decides. 14 on hand, 2 reserved, none inbound.
     expect(
       stepsOf(
         '!record.ripe || record.on_hand - record.reserved + record.inbound_before_start + order <= 65',
@@ -69,7 +63,6 @@ describe("the app's working", () => {
   });
 
   it('follows the branch a group decides, and reduces the rounding', () => {
-    // LM-04 is in neither group: 15% on its average of 10.
     expect(
       stepsOf(
         'ceil(double(record.weekend_1 + record.weekend_2 + record.weekend_3 + record.weekend_4) / double(constants.weeks) * (1.0 + double(key in groups.offer ? constants.up : constants.other) / 100.0))',
@@ -90,7 +83,6 @@ describe("the app's working", () => {
   });
 
   it('shows each condition of a check on its way to the verdict', () => {
-    // SD-01 arrives on Saturday (6) at 06:00 (360), before 07:00 (420).
     expect(
       stepsOf(
         'order == 0 || record.delivery_day < constants.saturday || (record.delivery_day == constants.saturday && record.delivery_time < constants.opening)',
@@ -120,8 +112,6 @@ describe("the app's working", () => {
   });
 
   it('works a check a guard settles only as far as the guard', () => {
-    // AV-RR has no supplier maximum: the check does not apply, whatever is
-    // ordered, so the cell the rest would read is never shown.
     expect(
       stepsOf(
         '!has(record.max_order_units) || order <= record.max_order_units',
@@ -136,7 +126,6 @@ describe("the app's working", () => {
   });
 
   it('works the whole check where its guard does not settle it', () => {
-    // SD-01 has a maximum of 72; the guard does not hold, so the rest runs.
     expect(
       stepsOf(
         '!has(record.max_order_units) || order <= record.max_order_units',

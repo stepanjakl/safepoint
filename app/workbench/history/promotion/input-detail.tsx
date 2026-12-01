@@ -6,45 +6,23 @@ import { Glyph } from '@/components/ui/glyph';
 import { cx } from '@/lib/ui/cx';
 import type { InputDetail } from '@/lib/prototype/promotion/input-details';
 
-/*
-  The disclosure stack. Each `<details>` is a rule with a mono +/- in the
-  gutter, which is a pseudo element on the summary and so stays in CSS; the
-  `disclosure` class is that hook.
-*/
 const DISCLOSURE = 'disclosure border-rule-faint border-b';
-// Keyboard focus is a wash, so the summary reaches out past the text by the
-// same amount it pads back in: the wash has room at both ends and the marker
-// and label stay where they were.
 const SUMMARY =
   'control-wash rounded-control focus-visible:bg-surface-hover -mx-2 flex min-h-12 cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1 px-2 py-3.5 text-dense [&>span]:text-muted [&>span]:ml-auto [&>span]:text-meta';
 const DISCLOSURE_BODY = 'pb-5 pl-5.5 text-dense leading-relaxed';
 
-// A filter earns its place once the records outrun a glance.
 const FILTER_FROM = 8;
-// Cited-by links shown before the rest collapse into a count. A note about the
-// whole campaign is cited by every item, and 27 chips say less than a number.
 const CITED_SHOWN = 8;
 
 const CHIP =
   'value control-wash border-rule-default text-muted hover:bg-surface-hover hover:text-primary focus-visible:bg-surface-hover focus-visible:text-primary inline-flex min-h-7 items-center rounded-full border px-2 text-meta';
 
-/*
-  One input, as this run read it: its JSON file, when its records were
-  observed -- or, for the policy rules, which version -- what it held, and
-  which review items leaned on each record. The body of the side panel; the
-  panel's header carries the input's name and condition.
-
-  The file is the source of truth for the run. Where its records came from is
-  provenance, shown as From, and nothing here offers to open a live system:
-  there is none behind a fictional scenario.
-*/
 export function InputDetailView({
   detail,
   onNavigate,
   onClose,
 }: {
   detail: InputDetail;
-  // Opening a review item closes the panels the item would be hidden behind.
   onNavigate: () => void;
   onClose: () => void;
 }) {
@@ -62,7 +40,6 @@ export function InputDetailView({
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 p-5">
-      {/* Flush under the panel's header, whose rule is its top edge. */}
       <Ledger className="border-rule-faint -mx-5 -mt-5 border-b">
         <LedgerRow label="File" className="px-5">
           <span className="value">{detail.file}</span>

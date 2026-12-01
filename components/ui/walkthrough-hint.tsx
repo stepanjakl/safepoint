@@ -129,7 +129,6 @@ export function WalkthroughHint({
   children: ReactNode;
 }) {
   const [supportsAnchor] = useState(hasAnchorPositioning);
-  // An aligned arrow needs the target's center and the callout's resolved side.
   const cssAnchored = supportsAnchor && preferredPlacement !== 'bottom-start';
   const [visible, setVisible] = useState(false);
   const [responsivePlacement, setResponsivePlacement] =
@@ -233,8 +232,6 @@ export function WalkthroughHint({
       }),
   });
 
-  // Attach an explicit CSS anchor-name on the target while the anchored hint or
-  // backdrop is mounted, so both track scroll on the compositor thread.
   useLayoutEffect(() => {
     if (!cssAnchored || (!isOpen && !present && !backdropPresent)) return;
     const target = targetRef.current;
@@ -247,14 +244,11 @@ export function WalkthroughHint({
     };
   }, [anchorName, backdropPresent, isOpen, present, cssAnchored, targetRef]);
 
-  // A target drawn after the hint (in a drawer that opens, say) is looked
-  // for again each frame until it is there, then watched as any other.
   const [looked, setLooked] = useState(0);
   useLayoutEffect(() => {
     if (!isOpen) return;
     const target = targetRef.current;
     if (!target) {
-      // About five seconds of frames: a target that never comes is let be.
       if (looked >= 300) return;
       const frame = requestAnimationFrame(() => setLooked((n) => n + 1));
       return () => cancelAnimationFrame(frame);

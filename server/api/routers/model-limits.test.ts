@@ -6,9 +6,6 @@ import { modelLimits } from '@/server/db/schema';
 
 import { appRouter } from '../root';
 
-// How a model's quota stands, called in process, on a scratch database.
-// Nothing is asked of Google.
-
 const caller = () =>
   appRouter.createCaller({
     request: new Request('http://localhost:3000/api/trpc'),
@@ -18,7 +15,6 @@ describe('modelLimits router', () => {
   const db = inScratchDatabase();
   beforeEach(() => {
     vi.stubEnv('NODE_ENV', 'development');
-    // A process that has read nothing yet.
     (globalThis as { modelLimits?: unknown }).modelLimits = undefined;
   });
   afterEach(() => {

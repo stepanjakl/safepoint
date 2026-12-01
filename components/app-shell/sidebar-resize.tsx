@@ -48,15 +48,8 @@ export function SidebarResizeHandle({
     leaveHover,
     drag,
   } = controller;
-  // One handle serves both panels; every word it says names the one it moves.
   const panel = side === 'left' ? 'sidebar' : 'assistant';
   const Panel = side === 'left' ? 'Sidebar' : 'Assistant';
-  // The tooltip is measured against the grip, not the edge, and react-aria
-  // re-measures that anchor whenever it resizes. CSS takes the whole handle out
-  // of layout below the shell breakpoint, and the assistant's handle leaves
-  // with its panel; neither fires a pointer leave, so hover state outlives the
-  // box it points at and an open tooltip re-anchors to a zero rect at the
-  // viewport's origin -- the corner. Hover ends with the box instead.
   useLayoutEffect(() => {
     const element = grip.current;
     if (!element) return;
@@ -151,13 +144,10 @@ export function SidebarResizeHandle({
           onPointerUp={disabled ? undefined : endDrag}
           onPointerCancel={cancelDrag}
           onLostPointerCapture={() => {
-            // Capture loss after release must not cancel a completed gesture.
             if (drag.current) cancelDrag();
           }}
           onClick={(event) => {
             if (disabled) return;
-            // Pointer gestures activate on release. Keep virtual activation
-            // for assistive technology, which has no preceding pointer pair.
             if (
               event.detail === 0 &&
               !(

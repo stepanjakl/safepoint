@@ -1,12 +1,5 @@
-/* ── Run thread ──────────────────────────────────────────────────────────────
-   The steps of a run as a timeline. The rail is one column of markers on a
-   line, and every box hangs off a named step, so the order of work is
-   readable without opening anything.
-   ────────────────────────────────────────────────────────────────────── */
-
 :root {
   --sp-thread-attention-face: var(--sp-state-caution-4);
-  /* A flag lifts under the row's hover as a fact pill does: lighter in light. */
   --sp-thread-attention-face-hover: light-dark(
     var(--sp-state-caution-3),
     var(--sp-state-caution-6)
@@ -15,12 +8,8 @@
   --sp-thread-blocked-face-hover: light-dark(var(--sp-state-blocked-3), var(--sp-state-blocked-6));
   --sp-thread-attention-face-active: var(--sp-state-caution-7);
   --sp-thread-blocked-face-active: var(--sp-state-blocked-7);
-  /* A flag's ink under the pointer: the scale's strongest text step. */
   --sp-thread-attention-ink-active: var(--sp-state-caution-12);
   --sp-thread-blocked-ink-active: var(--sp-state-blocked-12);
-  /* The beat's light: the dot brightens into it as it swells, and the name's
-     shimmer leaves in it. The vivid solids, not dark's lightest step, which
-     is too close to dark's light ink to show on the name. */
   --sp-thread-beat-glow: light-dark(var(--sp-state-advisory-9), var(--sp-state-advisory-10));
   --sp-thread-pending: light-dark(var(--sp-neutral-350), var(--sp-neutral-600));
 }
@@ -41,20 +30,16 @@
   --sp-thread-done-hover: light-dark(var(--sp-neutral-550), var(--sp-neutral-425));
 }
 /* End of generated roles. */
-
-/* Registered so the line's mask edge and fill can animate rather than jump. */
 @property --thread-draw {
   syntax: '<percentage>';
   inherits: false;
   initial-value: 140%;
 }
-/* Registered so the shimmer's band can change colour as it travels. */
 @property --thread-name-band {
   syntax: '<color>';
   inherits: false;
   initial-value: transparent;
 }
-/* Registered so a lit arc's colour can follow the beat. */
 @property --thread-arc-ink {
   syntax: '<color>';
   inherits: true;
@@ -77,7 +62,6 @@
   }
 
   .thread-jump-anchor {
-    /* Carry the sticky anchor through the page gutter without adding scroll space. */
     overflow-anchor: none;
     margin-block-start: var(--thread-page-bottom, 0px);
     margin-block-end: calc(-1 * var(--thread-page-bottom, 0px));
@@ -177,58 +161,34 @@
   }
 
   .thread {
-    /* Shared by the row gap and by the connector, so the line always reaches
-       the next marker no matter what the spacing becomes. */
     --thread-gap: 1.75rem;
     --thread-rail: 1.5rem;
-    /* Every marker, whatever its state, is one circle of this size: states
-       change colour, never size. */
     --thread-mark: 1.125rem;
-    /* A bar rather than a border, for its rounded ends. */
     --thread-line: var(--section-rule-width);
-    /* The clearance between the line and the markers it joins, a little more
-       below it than above, so the line reads as leaving one step for the next. */
     --thread-line-space: 0.4375rem;
     --thread-line-space-end: 0.5625rem;
-    /* How far the hover wash reaches past the rail and the row: the same above
-       and below, and short of where the line begins. */
     --thread-wash-x: 0.1875rem;
     --thread-wash-y: 0.1875rem;
-    /* Quick fades: pills, the fold's content and the time trading places. */
     --thread-fade: var(--fold-fade);
-    /* Folds pace by height within limits shared with Fold (geometry.css);
-       thread-step.tsx reads these three. */
     --thread-fold-pace: var(--fold-pace);
     --thread-fold-min: var(--fold-min);
     --thread-fold-max: var(--fold-max);
-    /* A step arriving while watched, in turn: its space opens, its mark
-       travels down the line drawing in behind it, the row eases in as the
-       mark lands, and the body unfolds once the mark has grown. */
     --thread-space: 260ms;
     --thread-travel-time: 620ms;
     --thread-landed: calc(var(--thread-space) + var(--thread-travel-time));
     --thread-arrive: 700ms;
-    /* The end row arrives a beat after the last step; a line fills over this. */
     --thread-end-after: 300ms;
     --thread-fill-time: 520ms;
-    /* The running mark's loop, and its arcs lighting in turn as it enters. */
     --thread-beat: 2.2s;
     --thread-arc-stagger: 90ms;
     --thread-drift: 2.4s;
-    /* A working mark's turn and breath, and the settled one's slow turn. */
     --thread-spin: 1.2s;
     --thread-spin-slow: 6s;
     --thread-name-done: 900ms;
-    /* The soft leading edge of a line drawing in, and the longer fade that
-       trails off a running step. A join growing out of a trail starts with
-       the trail's fade, so its end does not move when it takes over. */
     --thread-draw-edge: 40%;
     --thread-trail-fade: 70%;
     --thread-unfold-after: calc(var(--thread-landed) + 450ms);
-    /* The running mark's arrival and leaving. Set here, not on the ring: the
-       check it leaves into is the ring's sibling. */
     --thread-mark-enter: 1000ms;
-    /* Leaving: the arcs fold in first, then the dot grows into the check. */
     --thread-mark-fold: 360ms;
     --thread-mark-leave: 700ms;
     display: flex;
@@ -243,9 +203,6 @@
     grid-template-columns: var(--thread-rail) minmax(0, 1fr);
     column-gap: var(--thread-column-gap);
   }
-  /* Eases in when it arrives while the reader watches; never on page load. */
-  /* The margin takes back the row and the gap before it, so the space opens
-     rather than the thread lengthening by a row in one frame. */
   .thread-step[data-entering] {
     animation: thread-space var(--thread-space) var(--ease-in-out-quad);
   }
@@ -269,13 +226,10 @@
       translate: 0 -0.25rem;
     }
   }
-  /* --thread-travel is the distance from the step before, measured on arrival. */
   .thread-step[data-entering] > .thread-marker .thread-dot {
     animation: thread-mark-travel var(--thread-travel-time) var(--ease-in-out-quad)
       var(--thread-space) both;
   }
-  /* Emerges over the first stretch of the path rather than all of it: the
-     line it follows is not always the one it left by. */
   @keyframes thread-mark-travel {
     0% {
       opacity: 0;
@@ -290,17 +244,9 @@
       translate: 0 0;
     }
   }
-  /* The first step has no step before it: its mark drops in from a little
-     above, rather than travelling a line. */
   .thread-step[data-entering]:first-child {
     --thread-travel: calc(var(--thread-rail) + var(--thread-gap) / 2);
   }
-  /* A finished mark that arrives travels as every running mark does -- the
-     small blue dot -- and on landing becomes its icon the way a leaving ring
-     does: the dot grows to the mark's size as it fades, and the icon grows
-     with it from the dot's size, blue turning to its own colour. 0.425 is the
-     dot's share of the mark (4.25 of 10 units) and 0.45 its travelling scale,
-     so the icon starts at their product and the dot ends at the mark. */
   .thread[data-look='proposed'] .thread-step[data-entering] .thread-dot:has(> .thread-icon)::after {
     content: '';
     position: absolute;
@@ -349,14 +295,9 @@
       color: currentColor;
     }
   }
-
-  /* A row added to an open list while the reader watches fades in as the
-     body's height eases out to hold it, rather than being uncovered by it. */
   .thread-list-row[data-arrived] {
     animation: thread-fact-in var(--thread-arrive) var(--ease-out-cubic) both;
   }
-  /* The evaluation bar: each part grows to its new share as the count ticks,
-     and a kind of result seen for the first time grows in from nothing. */
   .thread-progress-part {
     transition: flex-grow var(--thread-arrive) var(--ease-out-cubic);
   }
@@ -365,7 +306,6 @@
       flex-grow: 0;
     }
   }
-  /* The run's end: under the last step, on the names' axis. */
   .thread-end {
     margin-top: var(--thread-gap);
     padding-inline-start: calc(var(--thread-rail) + 0.75rem);
@@ -376,13 +316,6 @@
   .thread-end[data-arrived] {
     animation: thread-row-in var(--thread-arrive) var(--ease-out-cubic) var(--thread-end-after) both;
   }
-
-  /* ── The line ────────────────────────────────────────────────────────── */
-
-  /* From just below this marker to just above the next: the line joins the
-     markers without touching them. The last step keeps one too, reaching as
-     far as the next marker will, so the line that trails a step is the line
-     that will join it to the next. */
   .thread-step::before {
     content: '';
     position: absolute;
@@ -397,8 +330,6 @@
         -1
     );
     border-radius: 999px;
-    /* Every line is the dots under a solid fill: --thread-fill is how far
-       down the fill reaches, so dotted turns solid by filling top to bottom. */
     background-image:
       linear-gradient(var(--sp-thread-line), var(--sp-thread-line)),
       radial-gradient(
@@ -409,36 +340,24 @@
     background-size:
       100% var(--thread-fill),
       var(--thread-line) calc(var(--thread-line) * 2.5);
-    /* Repeated at one spacing on every line, so a trailing line becoming a
-       join, or a dotted line filling, never moves its dots. */
     background-repeat:
       no-repeat,
       no-repeat repeat;
     transition: --thread-fill var(--thread-fill-time) var(--ease-in-out-quad);
-    /* Safari < 26 misreads rem while an @property transitions
-       (STYLING-SYSTEM.md → Motion). */
     @supports not (anchor-name: --a) {
       transition: none;
     }
   }
-  /* The stretch into a running step is not travelled yet: round dots, one
-     line-width across, so the dotted line keeps the solid one's round ends.
-     It stays dotted while the step's mark leaves, and fills once it lands. */
   .thread-step:has(+ .thread-step:is([data-status='running'], [data-settling]))::before,
   .thread-step:last-child::before {
     --thread-fill: 0%;
   }
-  /* A dotted line drifts toward the step still at work, and comes to rest the
-     moment that step finishes. One animation on every dotted line, so a line
-     changing role carries on rather than restarting. */
   .thread-step:has(+ .thread-step[data-status='running'])::before {
     animation: thread-line-drift var(--thread-drift) linear infinite;
   }
   .thread-step:has(+ .thread-step[data-settling])::before {
     animation: thread-line-drift var(--thread-drift) linear infinite paused;
   }
-  /* Drawn in top to bottom behind the travelling mark, its leading edge soft:
-     --thread-draw is where the edge has reached, past the end once drawn. */
   .thread-step:has(+ .thread-step[data-entering])::before {
     mask-image: linear-gradient(
       to bottom,
@@ -448,8 +367,6 @@
     animation:
       thread-line-draw var(--thread-travel-time) var(--ease-in-out-quad) var(--thread-space) both,
       thread-line-drift var(--thread-drift) linear infinite;
-    /* A step that arrives finished turns its line solid once its mark has
-       landed, not while the mark is still travelling down it. */
     transition-delay: var(--thread-landed);
   }
   .thread-step[data-entering][data-status='running']:last-child::before {
@@ -473,10 +390,6 @@
       --thread-draw: 140%;
     }
   }
-  /* A step that trailed a line already shows it, fading out over its length,
-     so the line to the arriving step starts as exactly that fade and carries
-     it on down: 100% is the trail as it stood, 170% the fade (70%) past the
-     end, fully drawn. */
   .thread-step[data-trailed]:has(+ .thread-step[data-entering])::before {
     --thread-draw-edge: var(--thread-trail-fade);
     animation-name: thread-line-extend, thread-line-drift;
@@ -489,11 +402,6 @@
       --thread-draw: 170%;
     }
   }
-  /* A running step at the end trails a dotted line that fades out: more is
-     coming. It drifts while the step works, comes to rest when it finishes,
-     and stays through the finish -- the mark leaving, the fold shutting, the
-     line above filling -- so the next step's line grows out of it. With
-     nothing to follow, it fades away and the run ends at its last marker. */
   .thread-step:last-child::before {
     mask-image: linear-gradient(
       to bottom,
@@ -518,7 +426,6 @@
   .thread-step[data-status='running']:last-child::before {
     animation-play-state: running;
   }
-  /* One dot's spacing per cycle, so the drift loops without a jump. */
   @keyframes thread-line-drift {
     to {
       background-position:
@@ -526,11 +433,6 @@
         0 calc(var(--thread-line) * 2.5);
     }
   }
-
-  /* ── The hover wash ──────────────────────────────────────────────────── */
-
-  /* Behind the marker and the row together, so the step answers as one
-     thing. The app draws no focus outline, so the wash is the focus too. */
   .thread-step::after {
     content: '';
     position: absolute;
@@ -543,13 +445,10 @@
     pointer-events: none;
     transition: background-color var(--duration-state) ease-out;
   }
-  /* A step that cannot fold has nothing to offer the pointer: no wash. */
   .thread-step:not([data-fixed]):has(> .thread-step-row:hover, > .thread-marker:hover)::after,
   .thread-step:has(> .thread-step-row > .thread-step-toggle:focus-visible)::after {
     background-color: var(--sp-surface-hover);
   }
-
-  /* ── The marker ──────────────────────────────────────────────────────── */
 
   .thread-marker {
     grid-column: 1;
@@ -560,7 +459,6 @@
     place-items: center;
     height: var(--thread-rail);
   }
-  /* Keep the wash hovered through the grid gap between the marker and label. */
   .thread-step > .thread-marker::before {
     content: '';
     position: absolute;
@@ -569,9 +467,6 @@
     inset-inline-start: calc(var(--thread-wash-x) * -1);
     width: calc(var(--thread-wash-x) + var(--thread-rail) + var(--thread-column-gap));
   }
-  /* Filled, one size, the mark cut out of the fill: finished is the quiet
-     grey, and colour is kept for what needs a person. The icons draw their
-     circle at 20 of 24 units, so they are set at 24 to fill the mark. */
   .thread-dot {
     position: relative;
     display: grid;
@@ -582,8 +477,6 @@
     color: var(--sp-thread-done);
     cursor: default;
   }
-  /* Laid over the mark rather than in its grid: a grid track would grow to
-     the icon's box and push its centre off the line's axis. */
   .thread-icon {
     position: absolute;
     inset: -10%;
@@ -610,15 +503,12 @@
       color: var(--sp-thread-done-hover);
     }
   }
-  /* Keep a step's mark in the same state colour as its flag, including once
-     a later step becomes current. */
   .thread-dot[data-status='attention'] {
     color: var(--sp-state-caution);
   }
   .thread-dot[data-status='blocked'] {
     color: var(--sp-state-blocked);
   }
-  /* A marker whose step finished on screen settles into place once. */
   .thread-dot[data-settling] {
     animation: thread-settle var(--duration-pane) ease-out;
   }
@@ -628,7 +518,6 @@
       opacity: 0.4;
     }
   }
-  /* The original running ring remains in the workbench for comparison. */
   .thread-ring {
     width: var(--thread-mark);
     height: var(--thread-mark);
@@ -666,16 +555,12 @@
   .thread-segmented-ring {
     --thread-turn-angle: 90deg;
     --thread-stagger: 150ms;
-    /* How long the loop waits for the arrival; nil when the ring was there
-       on load. Leaving must keep it, or every loop jumps when it changes. */
     --thread-mark-lead: 0s;
     --thread-mark-delay: 0s;
     color: var(--sp-state-advisory);
     --thread-arc-ink: var(--sp-state-advisory);
     animation: thread-segmented-glow var(--thread-beat) linear var(--thread-mark-lead) infinite;
   }
-  /* Out of view or in a hidden tab, the loop and the shimmer rest together, so
-     they resume in time. A leaving ring plays on: the thread waits for it. */
   .thread[data-paused] .thread-step[data-status='running']:last-child::before,
   .thread[data-paused] .thread-step:has(+ .thread-step[data-status='running'])::before,
   .thread[data-paused] .thread-segmented-ring:not([data-leaving]),
@@ -686,11 +571,6 @@
     > .thread-step-toggle {
     animation-play-state: paused;
   }
-  /* The whole mark catches the beat. The dot draws in the ring's colour,
-     which brightens as it swells and is back once it settles. The lit arcs
-     draw in --thread-arc-ink, timed to the beat rather than to each arc, so
-     all three flash together and are spent with it: they fade to the track as
-     one and stay there, turning, until they fill again. */
   @keyframes thread-segmented-glow {
     0%,
     24% {
@@ -733,8 +613,6 @@
     animation: thread-segmented-light var(--thread-beat) linear
       calc(var(--thread-mark-lead) + var(--thread-stagger) * var(--thread-arc)) infinite backwards;
   }
-  /* On the arc's wrapper, which holds its rotation: a transform-origin on a
-     circle with its own rotate attribute would move the rotation's centre. */
   .thread-segmented-outer > :nth-child(2) {
     --thread-arc: 1;
   }
@@ -744,8 +622,6 @@
   .thread-segmented-outer > :nth-child(4) {
     --thread-arc: 3;
   }
-  /* Lit until well past the beat's release at 58%, so every arc lets go when
-     the ink does, not at its own staggered time. */
   @keyframes thread-segmented-light {
     0%,
     70%,
@@ -771,9 +647,6 @@
     transform-origin: center;
     animation: thread-segmented-beat var(--thread-beat) linear var(--thread-mark-lead) infinite;
   }
-  /* A breath rather than a tap: it swells from 24% to its peak at 38% and
-     takes longer to settle, by 58%. The glow, the arcs' release and the name's
-     shimmer all key off these three moments. */
   @keyframes thread-segmented-beat {
     0%,
     24% {
@@ -789,10 +662,6 @@
       scale: 1;
     }
   }
-
-  /* Arriving: the dot beats in and, on its peak, the arcs leave its edge one
-     after another in the order they light. Leaving starts at once, wherever
-     the loop is: the arcs fold in, then the dot grows into the check. */
   @media (prefers-reduced-motion: no-preference) {
     .thread-segmented-ring[data-enter] .thread-segmented-dot {
       animation:
@@ -852,7 +721,6 @@
       opacity: 1;
     }
   }
-  /* 0.55 puts an arc on the edge of the dot at its peak. */
   @keyframes thread-mark-arc-in {
     0%,
     38% {
@@ -876,10 +744,6 @@
       scale: 0.55;
     }
   }
-  /* The dot and the check grow together on one path, so their scales must
-     stay in step: 2.35 takes the dot's 4.25 units to the icon's circle of 10,
-     and 0.47 is the dot midway through its beat drawn in the icon. The dot
-     keeps beating while the arcs fold, then grows from wherever it is. */
   @keyframes thread-mark-dot-out {
     0% {
       animation-timing-function: var(--ease-out-cubic);
@@ -930,8 +794,6 @@
     }
   }
 
-  /* ── The row ─────────────────────────────────────────────────────────── */
-
   .thread-step-row {
     grid-column: 2;
     grid-row: 1;
@@ -944,8 +806,6 @@
     min-width: 0;
     min-height: var(--thread-rail);
   }
-  /* The name is the button; its stretch covers the row, so a press anywhere
-     on it folds or unfolds the step. */
   .thread-step-toggle {
     font-size: var(--sp-text-dense);
     line-height: var(--sp-text-dense--lh);
@@ -954,8 +814,6 @@
     text-align: start;
     transition: color var(--duration-state) ease-out;
   }
-  /* A fixed request can still open its source. Keep the wash on the title
-     and version alone rather than across the thread row. */
   .thread-step-heading-action {
     grid-column: 1 / -1;
     grid-row: 1;
@@ -1021,13 +879,10 @@
   .thread-step-heading-action:focus-visible::before {
     opacity: 1;
   }
-  /* A fact beside the heading's link lifts with the heading's wash, as facts
-     do under a row's. */
   .thread-step-heading-action:focus-visible .thread-step-fact:not([data-severity]) {
     color: var(--sp-thread-fact-ink-hover);
     background-color: var(--sp-thread-fact-face-hover);
   }
-  /* Primary on its hover face: muted-strong reads 4.2:1 there in dark. */
   .thread-step-heading-action:focus-visible .thread-step-heading-pill {
     color: var(--sp-thread-link-ink-hover);
     background-color: var(--sp-thread-link-face-hover);
@@ -1068,10 +923,6 @@
       transition: none;
     }
   }
-  /* The running step's name catches the beat: as the dot starts to swell, one
-     pass leaves the marker in the beat's light and glides across the name,
-     fading into the ink as it goes, then rests until the next. The lead and cycle repeat
-     the ring's (.thread-segmented-ring), so the two keep time. */
   .thread-step {
     --thread-name-lead: 0s;
   }
@@ -1105,8 +956,6 @@
     .thread-step-toggle {
     animation: thread-name-beat var(--thread-beat) linear var(--thread-name-lead) infinite;
   }
-  /* When the step finishes, its pass stops where it is -- place and colour --
-     and fades into plain ink as the arcs fold, wherever it had got to. */
   .thread[data-look='proposed'] .thread-step[data-settling] .thread-step-toggle {
     animation-play-state: paused;
     -webkit-text-fill-color: currentColor;
@@ -1114,15 +963,12 @@
       color var(--duration-state) ease-out,
       -webkit-text-fill-color var(--thread-mark-fold) ease-out;
   }
-  /* Under the pointer or the focus the name is plain ink, to be read; the
-     pass carries on beneath, so it is still on the beat when they leave. */
   .thread[data-look='proposed']
     .thread-step[data-status='running']
     > .thread-step-row:is(:hover, :has(> .thread-step-toggle:focus-visible))
     > .thread-step-toggle {
     -webkit-text-fill-color: currentColor;
   }
-  /* The finish: once the check has landed, one soft pass in the finished grey. */
   .thread[data-look='proposed'] .thread-step[data-flourish] .thread-step-toggle {
     --thread-name-band: var(--sp-thread-done);
     animation: thread-name-done var(--thread-name-done) var(--ease-in-out-quad) both;
@@ -1137,7 +983,6 @@
       translate: 0 -0.125rem;
     }
   }
-  /* A withdrawn flag fades where it stands; the step removes it at the end. */
   .thread-step-flag[data-motion='out'] {
     pointer-events: none;
     animation: thread-fact-out var(--thread-mark-fold) ease-in forwards;
@@ -1152,8 +997,6 @@
       background-position: -5% 0;
     }
   }
-  /* 24% is where the dot starts to swell in thread-segmented-beat. 105% to
-     -5% carries the band from just touching the name to just past its end. */
   @keyframes thread-name-beat {
     0%,
     24% {
@@ -1161,7 +1004,6 @@
       --thread-name-band: var(--sp-thread-beat-glow);
       animation-timing-function: var(--ease-out-quad);
     }
-    /* Full strength off the beat, then it fades into the ink as it goes. */
     40% {
       --thread-name-band: var(--sp-thread-beat-glow);
     }
@@ -1190,8 +1032,6 @@
   .thread-step-toggle:focus-visible {
     color: var(--sp-text-primary);
   }
-  /* Pills exactly the marker's height, so their round ends are the markers'
-     own curve and a row reads as one family of shapes. */
   .thread-step-facts {
     display: inline-flex;
     flex-wrap: wrap;
@@ -1225,8 +1065,6 @@
   .thread-step-fact[data-severity] {
     @apply bg-severity-pill text-severity-pill-ink;
   }
-  /* A flag in its step's tone moves, face and ink, by how far its ground
-     sits from the pane, as every pill does (severity.css). */
   .thread-step-flag {
     --flag-lift-light: calc(var(--sp-ground-lift-light) - var(--sp-layer-lift-light));
     --flag-lift-dark: calc(var(--sp-ground-lift-dark) - var(--sp-layer-lift-dark));
@@ -1269,19 +1107,12 @@
       oklch(from var(--sp-thread-blocked-face) calc(l + var(--flag-lift-dark)) c h)
     );
   }
-  /* A step further under the row's hover or focus, so the pills rise with
-     the wash rather than sinking into it. */
-  /* A row that cannot fold offers nothing to the pointer, so its pills keep
-     still; only a foldable row lifts them. */
   .thread-step:not([data-fixed])
     > .thread-step-row:is(:hover, :has(> .thread-step-toggle:focus-visible))
     .thread-step-fact:not([data-severity]) {
-    /* A step more ink on the lifted face: muted reads 3.7:1 there in dark. */
     color: var(--sp-thread-fact-ink-hover);
     background-color: var(--sp-thread-fact-face-hover);
   }
-  /* A flag on a step with no state of its own wears a fact's face, so it lifts
-     with the facts beside it. */
   .thread-step:not([data-fixed], [data-status='attention'], [data-status='blocked'])
     > .thread-step-row:is(:hover, :has(> .thread-step-toggle:focus-visible))
     .thread-step-flag {
@@ -1304,10 +1135,6 @@
       oklch(from var(--sp-thread-blocked-face-hover) calc(l + var(--flag-lift-dark)) c h)
     );
   }
-  /* A fact that goes somewhere sits above the row's stretch as its own
-     control; its ink comes forward when it is the target. */
-  /* A fact that opens something: flat like the rest, a step more ink and face,
-     above the row's stretch. */
   .thread-step-link {
     position: relative;
     z-index: 2;
@@ -1317,7 +1144,6 @@
     transition:
       color var(--duration-state) ease-out,
       background-color var(--duration-state) ease-out;
-    /* The data attributes are the states /workbench/controls pins. */
     &:is(:hover, [data-hovered], :focus-visible, [data-focus-visible]) {
       color: var(--sp-thread-link-ink-hover);
       background-color: var(--sp-thread-link-face-active);
@@ -1325,12 +1151,9 @@
   }
   .thread-step-row:is(:hover, :has(> .thread-step-toggle:focus-visible))
     .thread-step-link:not(:hover, :focus-visible) {
-    /* Primary on the lifted face: muted-strong reads 4.2:1 there in dark. */
     color: var(--sp-thread-link-ink-hover);
     background-color: var(--sp-thread-link-face-hover);
   }
-  /* A flag that goes somewhere sits above the row's stretch as its own
-     control, and deepens a step past the row's hover when it is the target. */
   button.thread-step-flag {
     position: relative;
     z-index: 2;
@@ -1358,7 +1181,6 @@
       oklch(from var(--sp-thread-blocked-face-active) calc(l + var(--flag-lift-dark)) c h)
     );
   }
-  /* The second axis: what each step took, and the chevron, at the far end. */
   .thread-step-time {
     margin-inline-start: auto;
     font-size: var(--sp-text-meta);
@@ -1371,13 +1193,9 @@
     justify-items: end;
     overflow: clip;
   }
-  /* A running step's count has one reading; unclipped, so its digits roll
-     past the line as the count pill's do. */
   .thread-step-time[data-elapsed] {
     overflow: visible;
   }
-  /* Both readings in one cell: the one on show rests, the other waits a
-     quarter-line below, faded, and they trade places vertically. */
   .thread-step-time-face {
     grid-area: 1 / 1;
     opacity: 0;
@@ -1393,18 +1211,13 @@
     opacity: 1;
     translate: 0 0;
   }
-  /* A filled caret, drawn in a 24-unit box: set at the mark's size, the
-     triangle itself is about a third of it. */
   .thread-step-chevron {
     flex: none;
     width: 1.375rem;
     height: 1.375rem;
-    /* Pulls the drawn triangle to the wash's inset, not the box's. */
     margin-inline-end: -0.25rem;
     margin-inline-start: auto;
     color: var(--sp-text-muted);
-    /* The small caret only comes pointing down: turned to point right while
-       the step is closed. */
     rotate: -90deg;
     transition:
       rotate var(--duration-state) ease-out,
@@ -1420,13 +1233,6 @@
   .thread-step-toggle:focus-visible ~ .thread-step-chevron {
     color: var(--sp-text-primary);
   }
-
-  /* ── The fold ────────────────────────────────────────────────────────── */
-
-  /* Rows from nothing to their content, so the box opens and closes rather
-     than appearing. The clip holds the padding, so a closed fold is nil. */
-  /* Opening makes room first and then fades the content in; closing fades
-     it out first and then gives the room back. */
   .thread-step-fold {
     grid-column: 2;
     grid-row: 2;
@@ -1434,8 +1240,6 @@
     grid-template-rows: 0fr;
     min-width: 0;
   }
-  /* The body's open height in px is published as it resizes; the fallback is
-     a typical body, for the frame before it is measured. */
   .thread-step-fold {
     --thread-fold-duration: clamp(
       var(--thread-fold-min),
@@ -1459,8 +1263,6 @@
     opacity: 1;
     transition-delay: var(--thread-fold-duration);
   }
-  /* A step that arrives open unfolds from shut rather than appearing at full
-     height. data-entering is cleared after the arrival, so later folds do not wait. */
   .thread-step[data-entering] > .thread-step-fold {
     transition-delay: var(--thread-unfold-after);
   }
@@ -1475,16 +1277,12 @@
       opacity: 0;
     }
   }
-  /* The margin lets a card's ring and a disc's gap show past the edge. Only
-     the fold's height is clipped: a step may draw beside its column. */
   .thread-step-clip {
     min-height: 0;
     overflow-x: visible;
     overflow-y: clip;
     overflow-clip-margin: 0.25rem;
   }
-
-  /* ── The look as it shipped, kept while the two are compared ─────────── */
 
   .thread[data-look='current'] {
     .thread-step:not(:last-child)::before {
@@ -1526,8 +1324,6 @@
       margin-inline-start: 0;
     }
   }
-
-  /* Keep the connector's rail beside the row even where width is tight. */
   @media (width < 40rem) {
     .thread-step {
       --thread-column-gap: 0.5rem;

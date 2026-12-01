@@ -66,8 +66,6 @@ test('a tooltip', async ({ page }, testInfo) => {
   await expectContrast(page, testInfo, 'tooltip');
 });
 
-/* The run workbench draws a run at every stage side by side -- every step
-   state -- so a colour that fails only in one of them is still found. */
 test('run lifecycle', async ({ page, colorScheme }, testInfo) => {
   await page.goto('/workbench/run');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -81,7 +79,6 @@ test('run lifecycle', async ({ page, colorScheme }, testInfo) => {
 test('scanner detects an injected contrast regression', async ({
   page,
 }, testInfo) => {
-  // Separate page content isolates the scanner contract from existing app findings.
   await page.setContent(
     '<html lang="en"><head><title>Contrast regression fixture</title></head><body style="background:#fff"><p id="contrast-probe" style="color:#000;font:16px Arial">Contrast regression probe</p></body></html>',
   );

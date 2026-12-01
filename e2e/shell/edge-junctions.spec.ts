@@ -8,20 +8,6 @@ import {
   type Edge,
 } from '../support/edge-pixels';
 
-/*
-  Every place the pane's edge meets another line, read from the pixels of
-  /workbench/edge-junctions, which builds the pane from the app's own parts.
-  Each check names a way the edge has broken before (docs/interface/
-  LINE-TESTING.md, "Causes found"):
-
-  - a seam where the top edge runs into the notch's bend;
-  - the header rule broken where the notch's foot crosses it;
-  - the column divider stopping short of the rule's solid row;
-  - a rule stopping a device pixel short of the pane's solid ring;
-  - the side's soft row a different shade beside a band, a lit row or the
-    end of the notch's turn.
-*/
-
 test.use({
   deviceScaleFactor: 2,
   launchOptions: { args: ['--force-device-scale-factor=2'] },
@@ -42,7 +28,6 @@ async function geometry(page: Page, name: string): Promise<Geometry> {
     const notch = pane.querySelector('.notch')!;
     const columns = pane.querySelector('.process-panels')!;
     const first = parseFloat(getComputedStyle(columns).gridTemplateColumns);
-    // The turn's radius, resolved: the token is a length in rem.
     const probe = document.createElement('div');
     probe.style.inlineSize = 'var(--notch-corner)';
     notch.append(probe);
@@ -88,8 +73,6 @@ for (const mode of ['retina', 'default'] as const) {
           const x = (css: number) => (css - g.pane.left) * 2;
           const last = image.width - 1;
 
-          // No seam where the top edge runs into the bend: a seam is one
-          // column off both its neighbours the same way; a curve only eases.
           for (let row = 0; row < 3; row++) {
             const reference = at(image, 40, row);
             const seams: number[] = [];
@@ -107,7 +90,6 @@ for (const mode of ['retina', 'default'] as const) {
             expect(seams, `top edge, row ${row}`).toEqual([]);
           }
 
-          // The rule's solid row runs on under the notch's foot to its turn.
           const ruleRow = y(g.headerBottom - 1);
           const ruleShade = at(image, 40, ruleRow);
           const turnStart = x(g.notch.right - g.corner) - 4;
@@ -117,8 +99,6 @@ for (const mode of ['retina', 'default'] as const) {
               breaks.push(column);
           expect(breaks, 'the header rule under the notch').toEqual([]);
 
-          // The divider runs up to the rule's solid row: its solid column is
-          // its outer, left device pixel.
           const dividerColumn = x(g.divider) - 2;
           for (let row = ruleRow; row < ruleRow + 8; row++)
             expect(
@@ -126,8 +106,6 @@ for (const mode of ['retina', 'default'] as const) {
               `divider, row ${row}`,
             ).toBeLessThanOrEqual(SAME);
 
-          // A section head's rule with its lit line, and the divider with
-          // its own, read as the pane's side does: solid, soft, sheen.
           const sideMid = y(g.pane.bottom - 30);
           const side = [0, 1, 2].map((depth) => at(image, depth, sideMid));
           const headRule = y(g.headBottom);
@@ -148,7 +126,6 @@ for (const mode of ['retina', 'default'] as const) {
               ).toBeLessThanOrEqual(SAME),
             );
 
-          // Both sides and the bottom, clear of the pane's bottom corners.
           const lastRow = image.height - 1;
           const bottom = y(g.pane.bottom - 12);
           const left: Edge = (depth, along) => at(image, depth, along);

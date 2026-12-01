@@ -11,13 +11,6 @@ import {
   type SpecimenReading,
 } from '../../scripts/checks/line-geometry/evaluate';
 
-/*
-  The edge lab's border and layered specimens are even all round, of the
-  thickness they declare, and -- on macOS, where WebKit paints as Safari does
-  -- alike in WebKit and Chromium. The same readings `pnpm check:lines` prints;
-  use the CLI to read the table and to reach Safari itself.
-*/
-
 async function readLab(
   engine: 'chromium' | 'webkit',
   baseURL: string,

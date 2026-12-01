@@ -1,13 +1,3 @@
-/* ── Assistant button (workbench) ───────────────────────────────────────────
-   Candidate faces for the assistant's notch button while the panel is open,
-   set by data-option and data-open in assistant-button.tsx. Unlayered, so
-   each beats the secondary face's utilities.
-
-   Every option keeps its paint in place open or closed and changes only
-   colours, all registered and transitioned on control-face's own step and
-   curve, so opening, closing and the pointer settle alike in all of them.
-   ────────────────────────────────────────────────────────────────────────── */
-
 @property --assistant-turn {
   syntax: '<angle>';
   inherits: true;
@@ -104,9 +94,6 @@
   inherits: true;
   initial-value: transparent;
 }
-
-/* control-face's list (app/styles/controls.css) and the colours above: a
-   transition list replaces, so the face's own entries are repeated here. */
 .assistant-option {
   transition-property:
     color, background-color, box-shadow, opacity, --control-face-top, --control-face-bottom,
@@ -118,12 +105,6 @@
   transition-duration: var(--duration-state);
   transition-timing-function: ease-out;
 }
-
-/* 1 and its variations: an edge turning through three hues over the
-   button's own one, and in the variations a wash of the same hues over its
-   own face, so the face keeps its shading and pointer state under the
-   colour. Closed, every hue is transparent; the wheel keeps turning, so
-   opening never jumps it. */
 .assistant-option[data-option^='spectrum'] {
   --assistant-turn-duration: 6s;
   animation: assistant-turn var(--assistant-turn-duration) linear infinite;
@@ -143,7 +124,6 @@
   --ab-ring-pink: light-dark(var(--radix-pink-9), var(--radix-pink-dark-9));
   --ab-ring-violet: light-dark(var(--radix-violet-9), var(--radix-violet-dark-10));
   --ab-ring-cyan: light-dark(var(--radix-cyan-9), var(--radix-cyan-dark-9));
-  /* More hue in dark, where the wash lifts the face. */
   --ab-wash-pink: light-dark(
     color-mix(in oklab, var(--radix-pink-9) 14%, transparent),
     color-mix(in oklab, var(--radix-pink-dark-10) 24%, transparent)
@@ -163,14 +143,10 @@
 .assistant-option[data-option^='spectrum'] .slant-face {
   --ab-face: linear-gradient(to bottom, var(--control-face-top), var(--control-face-bottom));
 }
-
-/* 1a · A still wash, violet to pink. */
 .assistant-option[data-option='spectrum-tint'] .slant-face {
   background-image:
     linear-gradient(to right, var(--ab-wash-violet), var(--ab-wash-pink)), var(--ab-face);
 }
-
-/* 1b · The wash drifts: a sweep of the three hues turning with the edge. */
 .assistant-option[data-option='spectrum-drift'] .slant-face {
   background-image:
     linear-gradient(
@@ -181,8 +157,6 @@
     ),
     var(--ab-face);
 }
-
-/* 1c · The wash is the edge's own wheel: both turn as one. */
 .assistant-option[data-option='spectrum-swirl'] .slant-face {
   background-image:
     conic-gradient(
@@ -205,13 +179,6 @@
     animation: none;
   }
 }
-
-/* 6 and its versions: a filled face in the three hues, white ink. Cyan sits
-   one step deeper, as its step 9 is too light to carry white. Face and edge
-   are each two rows: the bottom row is the layer, the top a second one
-   fading out downwards, so both shade top to bottom as a neutral face does.
-   Closed, the rows are the button's own stops, so opening fades between the
-   two faces rather than swapping them. */
 .assistant-option[data-option^='fill'] {
   --ab-top-pink: var(--control-face-top);
   --ab-bottom-pink: var(--control-face-bottom);
@@ -265,15 +232,10 @@
   }
 }
 .assistant-option[data-option^='fill'][data-open] {
-  /* Lightness of each row, as an expression of the source's own (l). */
   --fill-top-l: l;
   --fill-bottom-l: l;
-  /* The pointer's step, as the neutral face's: deeper in light, lighter in
-     dark, by as much lightness as it moves (0.055 at mid-height). The edge
-     goes with the face, a step further off it. */
   --fill-hover: 0;
   --fill-edge-hover: 0;
-  /* How far the edge sits off the fill, at the top and the bottom. */
   --fill-edge-top: 0.08;
   --fill-edge-bottom: 0.08;
   --fill-pink-top-light: var(--radix-pink-9);
@@ -412,8 +374,6 @@
     color: white;
   }
 }
-/* 6b · Shaded by step: each hue's step 9 above its 10 in light. Dark steps
-   lighten upwards, so there the 10 goes on top. */
 .assistant-option[data-option='fill-step'][data-open] {
   --fill-pink-bottom-light: var(--radix-pink-10);
   --fill-violet-bottom-light: var(--radix-violet-10);
@@ -422,24 +382,16 @@
   --fill-violet-top-dark: var(--radix-violet-dark-10);
   --fill-cyan-top-dark: var(--radix-cyan-dark-9);
 }
-/* 6c · Shaded by lightness: the same lift and drop for every hue. */
 .assistant-option[data-option='fill-lightness'][data-open] {
-  /* Lifted and dropped from a base 0.08 below each hue, so white text keeps
-     4.5:1 on all three. */
   --fill-top-l: calc(l - 0.03);
   --fill-bottom-l: calc(l - 0.12);
-  /* Held off the fill most at the top, as the resting face's edge is. */
   --fill-edge-top: 0.15;
   --fill-edge-bottom: 0.07;
 }
-/* 6d · Even perception: every hue at one lightness, so none reads brighter
-   than the others across the face. */
 .assistant-option[data-option='fill-even'][data-open] {
   --fill-top-l: 0.66;
   --fill-bottom-l: 0.56;
 }
-
-/* 2 · Pink at the top to violet at the bottom, white ink. */
 .assistant-option[data-option='gradient'][data-open] {
   --control-face-top: light-dark(var(--radix-pink-9), var(--radix-pink-dark-9));
   --control-face-bottom: light-dark(var(--radix-violet-9), var(--radix-violet-dark-9));
@@ -455,8 +407,6 @@
     --control-face-bottom: light-dark(var(--radix-violet-10), var(--radix-violet-dark-10));
   }
 }
-
-/* 3 · One hue, filled as the primary button is. */
 .assistant-option[data-option='violet'][data-open] {
   --control-face-top: light-dark(var(--radix-violet-9), var(--radix-violet-dark-9));
   --control-face-bottom: light-dark(var(--radix-violet-10), var(--radix-violet-dark-8));
@@ -472,8 +422,6 @@
     --control-face-bottom: light-dark(var(--radix-violet-11), var(--radix-violet-dark-9));
   }
 }
-
-/* 4 · A pale face from violet to pink, violet edge and ink. */
 .assistant-option[data-option='tint'][data-open] {
   --control-face-top: light-dark(var(--radix-violet-3), var(--radix-violet-dark-4));
   --control-face-bottom: light-dark(var(--radix-pink-4), var(--radix-pink-dark-4));
@@ -489,8 +437,6 @@
     --control-face-bottom: light-dark(var(--radix-pink-5), var(--radix-pink-dark-5));
   }
 }
-
-/* 5 · The secondary face; only the edge and the icon turn violet. */
 .assistant-option[data-option='glow'][data-open] {
   --control-ring-top: light-dark(var(--radix-violet-8), var(--radix-violet-dark-8));
   --control-ring-bottom: light-dark(var(--radix-violet-9), var(--radix-violet-dark-7));

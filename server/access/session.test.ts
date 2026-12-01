@@ -70,7 +70,6 @@ describe('a session cookie', () => {
 
   it('fails, without throwing, on anything that is not one', async () => {
     const properlySigned = async (payload: string) => {
-      // A payload the secret really signed, but of the wrong shape.
       const key = await crypto.subtle.importKey(
         'raw',
         new TextEncoder().encode(SECRET),

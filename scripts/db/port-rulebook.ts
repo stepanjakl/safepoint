@@ -1,29 +1,3 @@
-/*
-  pnpm rulebook:port -- export --run <run id> [--out <file>]
-  pnpm rulebook:port -- import <file> [--write]
-
-  Carries a rulebook one run accepted on its own (runs.own_rulebook, as a
-  model trial keeps it) from one database to another, where it becomes the
-  accepted rulebook for its instructions.
-
-  `export` reads the database the app would (.env.local) and writes a file:
-  the run's accepted revision, the confirmed data profile it reads through,
-  the instructions it answers to, and where it came from. `import` reads the
-  file into the database the environment names -- run it with another env
-  file to reach another database, e.g. one `vercel env pull` wrote:
-
-    node --env-file=<file> --conditions=react-server \
-      --import ./scripts/runtime/resolve-aliases.mjs \
-      scripts/db/port-rulebook.ts import <file> [--write]
-
-  Without --write it says what it would do and changes nothing. With it, it
-  keeps the profile if the database lacks it, keeps the rulebook as an
-  accepted revision (the head moves to it) and as the rulebook under review.
-  It refuses instructions the database does not keep, and a revision the
-  database already holds as some run's own.
-
-  Exit 0 done, 1 refused or failed, 2 it could not run.
-*/
 import { readFileSync, writeFileSync } from 'node:fs';
 
 import { and, eq } from 'drizzle-orm';

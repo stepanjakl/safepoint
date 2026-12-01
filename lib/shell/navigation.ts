@@ -11,7 +11,6 @@ export type ProcessNavigationItem = {
   href: string;
   name: string;
   evaluation: ProcessEvaluation;
-  /** The process the sidebar offers a mock run of. */
   mockRun?: boolean;
   status: {
     label: string;
@@ -95,32 +94,12 @@ export function processNavigationItem({
   };
 }
 
-/*
-  Where the saved process order lives. localStorage stays the client's source,
-  and a cookie mirrors it so the server can render the saved order too -- read
-  only from localStorage, the first paint was always the default order and
-  hydration swapped the rows into place a moment later. Here rather than in the
-  client store, because a server component importing a constant from a
-  'use client' module receives a reference, not the string.
-*/
 export const PROCESS_ORDER_KEY = 'safepoint.process-order.v1';
 
-/*
-  The tab last open in each process, mirrored to a cookie the same way, so the
-  server draws the sheet on that tab rather than on Runs until hydration.
-*/
 export const PROCESS_TAB_KEY = 'safepoint.process-tab.v1';
 
-/*
-  The process last open, by id, which the root opens. A cookie, so the server
-  can redirect before anything is drawn; written by the process sheet.
-*/
 export const LAST_PROCESS_KEY = 'safepoint.last-process.v1';
 
-/**
- * The process the root opens: the one last open, else the first in the
- * reader's order with a run awaiting review, else the first.
- */
 export function landingProcess(
   processes: { id: string; awaitingReview: boolean }[],
   savedOrder: string | null,
@@ -135,7 +114,6 @@ export function landingProcess(
   return order.find((id) => waiting.has(id)) ?? order[0];
 }
 
-/** Keep known saved IDs, drop duplicates, and append newly available processes. */
 export function restoreProcessOrder(
   ids: string[],
   saved: string | null,

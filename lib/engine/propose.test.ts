@@ -15,8 +15,6 @@ import { TEXT } from './set.fixture';
 import { fingerprintOf, noRules } from './fingerprint';
 import { definitionSetSchema, type DefinitionProcess } from './types';
 
-// The accepted rulebook the browser tests serve, held to the engine by
-// e2e-fixtures.test.ts: two calculations and five checks.
 const set = definitionSetSchema.parse(
   JSON.parse(readFileSync('e2e/fixtures/brunch-orders-accepted.json', 'utf8')),
 );
@@ -41,25 +39,17 @@ const failing = (key: string, order: number) =>
 
 describe('checking a proposal', () => {
   it('finds each verdict as worked out by hand', () => {
-    // AV-RR holds 12 (14 on hand, 2 reserved) and expects to sell 65; cover
-    // with its 10% safety is 71.5. 50 keeps ripe stock under 65 but falls
-    // short of cover: a person decides.
     expect(
       checkProposal(owner, set, read, 'AV-RR', { order: 50 }).verdict,
     ).toBe('decide');
     expect(failing('AV-RR', 50)).toEqual(['cover_sales_and_safety_margin']);
-    // 60 covers 71.5 but holds 72 ripe against 65 expected: blocked.
     expect(failing('AV-RR', 60)).toEqual(['order_ripe_avocados_limit']);
-    // The bakery has nothing in stock: 72 is its supplier's most, short of
-    // the 80.3 cover; 80 is over that most.
     expect(failing('SD-01', 72)).toEqual(['cover_sales_and_safety_margin']);
     expect(
       checkProposal(owner, set, read, 'SD-01', { order: 80 }).verdict,
     ).toBe('blocked');
     expect(failing('SD-01', 80)).toContain('supplier_delivery_limit');
-    // Cases of 10.
     expect(failing('CT-250', 25)).toContain('order_in_whole_cases');
-    // Eggs hold 38 against 30.8: nothing to order, and nothing fails.
     expect(checkProposal(owner, set, read, 'EG-06', { order: 0 }).verdict).toBe(
       'ready',
     );
@@ -81,8 +71,6 @@ describe('checking a proposal', () => {
           c.applies,
         ]),
       );
-    // Ripe stock is capped only for what is ripe; an order of nothing is
-    // still checked for arriving in time, because its guard reads the order.
     expect(applying('AV-RR', 50).order_ripe_avocados_limit).toBe(true);
     const sourdough = applying('SD-01', 72);
     expect(sourdough.order_ripe_avocados_limit).toBe(false);
@@ -96,7 +84,6 @@ describe('checking a proposal', () => {
 
 describe('a record the rulebook was not accepted on', () => {
   const known = { ...set, acceptedKeys: KEYS };
-  // The data gains a record: a copy of one in every tab, under a new key.
   const gained = (from: string, key = 'NEW-01') => {
     const tabs = capturedTabs();
     for (const tab of tabs) {
@@ -110,7 +97,6 @@ describe('a record the rulebook was not accepted on', () => {
     checks.filter((c) => c.id === 'new:record');
 
   it('is for a person to decide, naming the groups by the instructions’ words', () => {
-    // Eggs hold enough, so with nothing proposed it would be ready.
     expect(
       checkProposal(owner, set, added, 'NEW-01', { order: 0 }).verdict,
     ).toBe('ready');
@@ -182,7 +168,6 @@ describe('a record the rulebook was not accepted on', () => {
 });
 
 describe('a calculation that cannot be worked out', () => {
-  // One record's first weekend of sales is blank.
   const blank = (sku = 'AV-RR') => {
     const tabs = capturedTabs();
     const sales = tabs.find((t) => t.name === 'Sales')!;
@@ -197,7 +182,6 @@ describe('a calculation that cannot be worked out', () => {
       order: 50,
     });
     const by = Object.fromEntries(checks.map((c) => [c.id, c]));
-    // Directly, and through the calculation that reads it.
     for (const id of [
       'order_ripe_avocados_limit',
       'cover_sales_and_safety_margin',
@@ -209,7 +193,6 @@ describe('a calculation that cannot be worked out', () => {
     expect(by.cover_sales_and_safety_margin!.error).toMatch(
       /^Expected sales cannot be worked out: /,
     );
-    // What does not read it runs as it would.
     for (const id of [
       'order_in_whole_cases',
       'supplier_delivery_limit',
@@ -217,8 +200,6 @@ describe('a calculation that cannot be worked out', () => {
     ])
       expect(by[id]).toMatchObject({ holds: true, error: null });
     expect(verdict).toBe('blocked');
-    // A check its guard settles for this record never reads it, so it holds:
-    // LM-04 is not ripe, while cover still needs the missing number.
     const unripe = Object.fromEntries(
       checkProposal(owner, set, blank('LM-04'), 'LM-04', {
         order: 0,
@@ -233,7 +214,6 @@ describe('a calculation that cannot be worked out', () => {
       holds: false,
       error: expect.stringMatching(/^Expected sales cannot be worked out: /),
     });
-    // Another record's read of it is not affected.
     expect(
       checkProposal(owner, set, blank(), 'EG-06', { order: 0 }).verdict,
     ).toBe('ready');
@@ -289,7 +269,6 @@ describe('a proposal below its minimum', () => {
       checkProposal(process, set, read, 'EG-06', { order }).checks.length;
     expect(count(least, 5)).toBe(count(bare, 5));
     expect(count(bare, -3)).toBe(count(bare, 0));
-    // Brunch orders declare a least of 0.
     expect(
       checkProposal(owner, set, read, 'EG-06', { order: -10 }).checks.map(
         (c) => c.id,
@@ -348,8 +327,6 @@ describe('proposing', () => {
       resolve: () => model,
     });
     expect(model.doStreamCalls).toHaveLength(2);
-    // What the try told it, for both records in the one call: the ripe check
-    // failing for AV-RR, with its working, and not applying to SD-01.
     const shown = JSON.stringify(model.doStreamCalls[1]!.prompt);
     expect(shown).toContain('blocks');
     expect(shown).toMatch(/SD-01[^]*"applies":false/);
@@ -359,8 +336,6 @@ describe('proposing', () => {
       cited: ['Stock!B3'],
       verdict: 'decide',
     });
-    // A record left is checked with the order at nothing: the bakery has
-    // none in stock, so cover fails; eggs hold enough.
     expect(proposal.records['SD-01']).toMatchObject({
       action: 'leave',
       values: null,
@@ -378,7 +353,6 @@ describe('proposing', () => {
       verdict: 'ready',
     });
     expect(Object.keys(proposal.records)).toEqual(KEYS);
-    // Never told a formula; told the checks in their own words.
     expect(told(model)).not.toContain('record.on_hand');
     expect(told(model)).toContain('Order in whole cases');
     expect(await keptProposal(owner, 'test', fingerprintOf(set))).toEqual(
@@ -399,7 +373,6 @@ describe('proposing', () => {
         every({
           'AV-RR': {
             ...avocados,
-            // AV-RR's supplier sets no most.
             cited: [{ tab: 'Deliveries', row: 3, column: 'max_order_units' }],
           },
         }),
@@ -437,7 +410,6 @@ describe('proposing', () => {
     expect(told(model)).toContain(
       'The data, by tab, each row numbered (row 1 is the header):',
     );
-    // A citation's fields, in their order, as the model is given them.
     const submit = model.doStreamCalls[0]!.tools?.find(
       (t) => t.name === 'submit_proposals',
     ) as unknown as {
@@ -480,13 +452,11 @@ describe('proposing', () => {
     const proposal = await propose(owner, none, read, 'test', TEXT, {
       resolve: () => model,
     });
-    // Nothing to try values against, and no checks or worked-out values told.
     const offered = model.doStreamCalls[0]!.tools?.map((t) => t.name);
     expect(offered).toEqual(['submit_proposals']);
     expect(told(model)).not.toContain('accepted checks');
     expect(told(model)).not.toContain('values worked out');
     expect(told(model)).toContain('A person reviews every proposal');
-    // Code has no checks to run: nothing says any is ready, unsure or not.
     expect(proposal.records['AV-RR']).toMatchObject({
       values: { order: 50 },
       verdict: 'unchecked',
@@ -517,11 +487,9 @@ describe('proposing', () => {
       watch: { activity, changed: () => changes++ },
     });
     expect(activity.model).toBe('gemini-3.6-flash');
-    // The latest section of its thinking, not the whole of it.
     expect(activity.thought).toBe(
       '**Weighing the kit**\nForty kits need forty packs.',
     );
-    // Facts, not words: a page words them in the process's nouns.
     expect(activity.events).toEqual([
       expect.objectContaining({ kind: 'asked', model: 'gemini-3.6-flash' }),
       expect.objectContaining({
@@ -536,8 +504,6 @@ describe('proposing', () => {
     ]);
     expect(activity.tokens.output).toBeGreaterThan(0);
     expect(changes).toBeGreaterThan(2);
-    // The stream as it came back: the thought whole, the model's call, the
-    // app's answer to it, and the step's finish; nothing that was sent.
     const parts = activity.stream!.map(
       ({ from, part }) => `${from}:${part.type}`,
     );
@@ -572,7 +538,6 @@ describe('proposing', () => {
         batch: 6,
       }),
     ).rejects.toThrow(/not answered/);
-    // What it got through is kept as a part, batch by batch.
     const parts = await db().select().from(answerParts);
     expect(parts).toHaveLength(1);
     expect(
@@ -586,7 +551,6 @@ describe('proposing', () => {
     expect(rest.doStreamCalls).toHaveLength(1);
     expect(told(rest)).not.toContain('Sourdough');
     expect(Object.keys(proposal.records)).toEqual(KEYS);
-    // The whole is kept, and the part it was made from is gone with it.
     expect(await db().select().from(answerParts)).toEqual([]);
     expect(await keptProposal(owner, 'test', fingerprintOf(set))).toEqual(
       proposal,

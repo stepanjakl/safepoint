@@ -16,7 +16,6 @@ import {
 const lab = (l: number, a: number, b: number) => new Color('lab', [l, a, b]);
 
 describe('colour difference', () => {
-  /* Pairs from Sharma, Wu and Dalal (2005), the CIEDE2000 reference data. */
   it.each([
     [lab(50, 2.6772, -79.7751), lab(50, 0, -82.7485), 2.0425],
     [lab(50, 3.1571, -77.2803), lab(50, 0, -82.7485), 2.8615],
@@ -49,7 +48,6 @@ describe('lightness', () => {
 });
 
 describe('Hellwig and Fairchild with the H-K extension', () => {
-  /* The worked example published with colour-science's XYZ_to_Hellwig2022. */
   it('reproduces the published vector', () => {
     const result = hellwig([19.01, 20, 21.78], [95.05, 100, 108.88], {
       adaptingLuminance: 318.31,
@@ -68,7 +66,6 @@ describe('Hellwig and Fairchild with the H-K extension', () => {
   it('gives a saturated colour more lightness than its luminance alone', () => {
     const saturated = appearance('oklch(0.8 0.15 25)');
     const grey = appearance('#cccccc');
-    // A grey keeps a small term, as adaptation to the white is incomplete.
     expect(saturated.JHK - saturated.J).toBeGreaterThan(grey.JHK - grey.J + 1);
   });
 

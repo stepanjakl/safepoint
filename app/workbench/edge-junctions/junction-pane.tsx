@@ -1,17 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Notch } from '@/components/ui/notch';
 
-/*
-  The app's pane in small, built from its own parts -- the pane, its face and
-  ring, the process header with its notch, the sheet frame, and two columns of
-  the sheet -- so a change to any of them shows. Used by /workbench/edge-
-  junctions, which the pixel tests read, and /workbench/section-rules.
-
-  With endHead, a section head lies under the notch's turn, as Instructions
-  has; without, nothing does, as in Runs. With firstCurrent, the row under
-  the start column's head is the lit one, as v3 is in Instructions.
-*/
-
 function Column({
   side,
   head,

@@ -540,8 +540,6 @@ export function ReviewExplorer({
   }
 
   function runModel() {
-    // The original asked a live model here. That route and its evaluation
-    // are gone, so nothing in this copy can call one.
     setStatus(
       'Live model review was part of the original and is not available here.',
     );

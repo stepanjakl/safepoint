@@ -1,6 +1,3 @@
-/* Callout tones beyond the severity buckets (blocked, decision): cyan for
-   product actions like trying a mock run, and a soft neutral card for
-   contextual notes such as model thinking. */
 :root {
   --sp-callout-accent-face: light-dark(var(--radix-cyan-3), var(--radix-cyan-dark-3));
   --sp-callout-accent-ring: light-dark(var(--radix-cyan-5), var(--radix-cyan-dark-6));

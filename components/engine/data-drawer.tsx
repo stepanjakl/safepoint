@@ -34,13 +34,6 @@ function readDrawerWidth() {
   }
 }
 
-/*
-  The run's read as it came from the sheet: one data tab at a time,
-  headers and rows exactly as read. Fetched by the read's id when opened, so
-  it is always the run's own read. Whatever opens it -- the card's button, a
-  tab's row -- gets `view`, which opens it at a tab or where it was left.
-*/
-// A read's tabs as the drawer shows them.
 export type DataTabs = { name: string; values: unknown[][] }[];
 
 export function DataDrawer({
@@ -49,7 +42,6 @@ export function DataDrawer({
   children,
 }: {
   readId: string;
-  // The tabs, where they are at hand: nothing is fetched.
   preloaded?: DataTabs;
   children: (view: (tab?: string, cell?: CitedCell) => void) => ReactNode;
 }) {
@@ -58,8 +50,6 @@ export function DataDrawer({
   const [cited, setCited] = useState<CitedCell>();
   const [drawerWidth, setDrawerWidth] = useState<number | null>(null);
   const trpc = useTRPC();
-  // Asked for once the drawer first opens, and again on opening it after a
-  // failure. A kept read never changes, so what came is kept.
   const loading = useQuery(
     trpc.read.get.queryOptions(
       { id: readId },
@@ -111,9 +101,7 @@ export function DataDrawer({
               );
               if (rem > 0)
                 window.localStorage.setItem(WIDTH_KEY, String(width / rem));
-            } catch {
-              // The current tab still keeps the new width in React state.
-            }
+            } catch {}
           }}
         >
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-5">

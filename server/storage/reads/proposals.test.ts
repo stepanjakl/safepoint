@@ -19,11 +19,7 @@ import { keepStandInRead } from '@/server/storage/reads.fixture';
 import { dropPart, keepPart, keptPart } from './answer-parts';
 import { keepProposal, keptProposal, runKeyOf } from './proposals';
 
-// A proposal is kept whole, and never changed; the latest for a run key is the
-// one kept. A part is replaced as each batch arrives and goes with the whole.
-
 const db = inScratchDatabase();
-// Every read is kept under Brunch orders', whichever process works on it.
 beforeEach(() => keepStandInRead(db(), READ));
 
 const frozen = proposalSchema.parse(
@@ -57,7 +53,6 @@ describe('a kept proposal', () => {
   });
 
   it('comes back with its records in the order they were kept', async () => {
-    // jsonb would give these back shortest key first, then by byte.
     const keys = ['ZZ-9', 'B-10', 'M-5', 'A-1', 'BB-2'];
     await keepProposal(owner, made('2026-11-01T09:00:00.000Z', keys));
     const kept = await keptProposal(owner, READ, FINGERPRINT);
@@ -73,10 +68,8 @@ describe('a kept proposal', () => {
     await keepProposal(owner, second);
     await keepProposal(owner, first);
     await keepProposal(owner, made('2026-10-01T09:00:00.000Z'));
-    // The latest by when it was proposed, however the rows came to be kept.
     expect(await keptProposal(owner, READ, FINGERPRINT)).toEqual(second);
     expect(await db().select().from(proposals)).toHaveLength(3);
-    // Another run key's is its own.
     await keepProposal(owner, { ...first, fingerprint: '000000000000' });
     expect(await keptProposal(owner, READ, FINGERPRINT)).toEqual(second);
   });
@@ -109,7 +102,6 @@ describe('a kept proposal', () => {
 
   it('is reported when it no longer fits, never taken for none kept', async () => {
     await keepProposal(owner, made('2026-11-01T09:00:00.000Z'));
-    // Written once, so a bad one is put in by lifting the guard for a moment.
     await db().transaction(async (tx) => {
       await tx.execute(
         sql`alter table proposals disable trigger proposals_written_once`,
@@ -138,7 +130,6 @@ describe('a kept proposal', () => {
   });
 
   it('is kept for a process whose read is kept under another', async () => {
-    // The direct process proposes on a read kept under `brunch-orders`.
     await keepProposal(direct, made('2026-11-01T09:00:00.000Z'));
     expect(await keptProposal(direct, READ, FINGERPRINT)).toMatchObject({
       readId: READ,
@@ -201,7 +192,6 @@ describe('the read a row was made on', () => {
     await db().execute(
       sql`insert into processes (id) values (${owner.id}) on conflict do nothing`,
     );
-    // 23503: foreign_key_violation. Under the right process, with no such read.
     expect(
       await refusedFor(
         db()
@@ -216,8 +206,6 @@ describe('the read a row was made on', () => {
           }),
       ),
     ).toBe('23503');
-    // And under another process that has the id kept: the read is of the
-    // process that keeps it, not any with the same id.
     expect(
       await refusedFor(
         db()
@@ -273,8 +261,6 @@ describe('the read a row was made on', () => {
       })),
     );
     await keepProposal(owner, made('2026-11-01T09:00:00.000Z'));
-    // Reads are written once, so the trigger answers first; the key is the
-    // second lock on the same door.
     await expect(db().execute(sql`delete from reads`)).rejects.toThrow();
   });
 });

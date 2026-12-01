@@ -29,7 +29,6 @@ describe('safeReturnPath', () => {
     '',
   ])('sends %j home', (raw) => {
     const safe = safeReturnPath(raw);
-    // Whatever it was dressed as, the answer is a path on this site.
     expect(safe.startsWith('/')).toBe(true);
     expect(safe.startsWith('//')).toBe(false);
     expect(new URL(safe, 'https://safepoint.example').origin).toBe(

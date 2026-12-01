@@ -3,9 +3,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 34rem), 1fr));
   }
-
-  /* Clear of this page's sticky controls; in a real step it would sit at the
-     top of the pane. */
   .draft-strip {
     --draft-strip-top: 6.5rem;
     top: var(--draft-strip-top);

@@ -1,14 +1,7 @@
-/* ── Workspace menu ─────────────────────────────────────────────────────────
-   The workspace level's tiles, in one hue per item.
-   ────────────────────────────────────────────────────────────────────────── */
-
 :root {
-  /* What a tile does not take from its hue. Hover is transparent throughout:
-     the tile dissolves as the glyph fills. */
   --sp-menu-tile-face-hover: transparent;
   --sp-menu-tile-ring-hover: transparent;
   --sp-menu-tile-highlight-hover: transparent;
-  /* Match the Processes glyph after its shared saturation cap is applied. */
   --sp-menu-shine: light-dark(
     oklch(
       from var(--radix-yellow-11) l
@@ -44,8 +37,6 @@
       animation: none;
     }
   }
-
-  /* Run the sweep only in the expanded, visible workspace menu. */
   :where(
       .resizable-shell:not([data-collapsed]):not([data-resizing])
         .process-menu-fade[data-level='workspace']
@@ -90,17 +81,6 @@
     }
   }
 }
-
-/* ── Menu tiles ─────────────────────────────────────────────────────────────
-   The tile behind a workspace menu item's icon, in the hue a `menu-tile-*`
-   utility names on the same element. light-dark() resolves here, where the
-   tile paints -- a hue chosen per element cannot be resolved on :root.
-
-   Every colour passes through its part's saturation ceiling
-   (--tile-chroma-* in app/styles/geometry.css): relative colour syntax keeps the
-   lightness and hue and lowers only a chroma above the ceiling.
-   See docs/interface/STYLING-SYSTEM.md → Decorative hue.
-   ────────────────────────────────────────────────────────────────────────── */
 @utility surface-menu-tile {
   --tile-cap-face-light: calc(var(--tile-chroma-face-light) * var(--tile-chroma-scale));
   --tile-cap-face-dark: calc(var(--tile-chroma-face-dark) * var(--tile-chroma-scale));
@@ -124,7 +104,6 @@
     oklch(from var(--tile-ring-bottom-light) l min(c, var(--tile-cap-ring-light)) h),
     oklch(from var(--tile-ring-bottom-dark) l min(c, var(--tile-cap-ring-dark)) h)
   );
-  /* The sheen: a step of the tile's own scale, held by the face's ceiling. */
   --control-highlight: light-dark(
     oklch(from var(--tile-highlight-light) l min(c, var(--tile-cap-face-light)) h),
     oklch(from var(--tile-highlight-dark) l min(c, var(--tile-cap-face-dark)) h)
@@ -134,9 +113,6 @@
     oklch(from var(--tile-glyph-dark) l min(c, var(--tile-cap-glyph-dark)) h)
   );
 }
-
-/* Bare: once the tile has gone the filled icon is the only thing carrying the
-   hue. Through the same glyph ceiling, so rest and engaged are held alike. */
 @utility surface-menu-tile-hover {
   --control-face-top: var(--sp-menu-tile-face-hover);
   --control-face-bottom: var(--sp-menu-tile-face-hover);
@@ -148,9 +124,6 @@
     oklch(from var(--tile-glyph-hover-dark) l min(c, var(--tile-cap-glyph-dark)) h)
   );
 }
-
-/* The hues, in menu order round the wheel, each kept clear of the state hues
-   so a tile never reads as a verdict. Every hue fills the same six roles. */
 @utility menu-tile-yellow {
   --tile-face-light: var(--radix-yellow-3);
   --tile-face-dark: var(--radix-yellow-dark-3);

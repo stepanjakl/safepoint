@@ -8,10 +8,6 @@ export const metadata: Metadata = { title: 'Workbench · Safepoint' };
 const HEADING = 'text-title font-semibold';
 const NOTE = 'text-meta text-muted max-w-3xl';
 
-/*
-  The workbench's menu: every page it holds, in groups, each a card that says
-  what the page shows. The list is in ./menu.ts.
-*/
 export default function WorkbenchPage() {
   return (
     <main

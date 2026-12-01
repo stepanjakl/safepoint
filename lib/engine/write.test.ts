@@ -20,19 +20,12 @@ import type { Shape } from './shapes';
 import type { Definition } from './types';
 import { acceptable, canAccept } from './types';
 
-// Drafting against stand-in models, kept in a scratch directory: what the
-// model is told, and what is kept when an attempt fails
-// (docs/processes/brunch-orders/PLAN.md, phase 2b).
-
 const read = capturedRead();
-// A writer that answers through check_definition, one draft per step.
 const checking = (...drafts: unknown[]) => standIn(...drafts.map(check));
 
 const text =
   'Start from the sales of the first two weekends. Order enough to cover them.';
 
-// A written answer, with examples on SD-01 (28 and 31 over the first two
-// weekends) and AV-RR.
 const written = (
   formula: string,
   examples: [string, number | null, unknown][],
@@ -48,7 +41,6 @@ const written = (
   })),
 });
 
-// A check answered as a shape, with examples as above.
 const shaped = (
   more: Partial<Shape> & Pick<Shape, 'kind'>,
   examples: [string, number | null, unknown][],
@@ -76,7 +68,6 @@ const shaped = (
     why: 'Worked out by hand.',
   })),
 });
-// Enough: an order of at least the two weekends' sales.
 const AT_LEAST_TWO_WEEKENDS = {
   kind: 'limit',
   at: 'least',
@@ -105,7 +96,6 @@ const found = {
 
 inScratchStorage();
 
-// The found set, with the first definition written as given.
 async function withFirst(first: Partial<Definition>) {
   const finder = standIn(answer(accountedFor(found, text)));
   await findKept(owner, text, 'v1', read, { resolve: () => finder });
@@ -152,13 +142,11 @@ describe('drafting', () => {
       resolve: () => writer,
     });
     expect(told(writer)).toContain('two_weekends (a whole number, an int)');
-    // A shape is told what it may name, and when start and read are.
     expect(told(writer)).toContain('value:two_weekends (Two weekends)');
     expect(told(writer)).toMatch(
       /start: when the planned period starts, Sat 07:00/,
     );
     expect(told(writer)).toMatch(/read: when the data was read, Thu 17:03/);
-    // Clean on the first check: nothing more is asked.
     expect(writer.doGenerateCalls).toHaveLength(1);
     const enough = set!.definitions.find((i) => i.id === 'enough')!;
     expect(enough.problem).toBeNull();
@@ -214,7 +202,6 @@ describe('drafting', () => {
       });
       expect(told(writer, 1)).toContain('constant spare');
       expect(told(writer, 1)).toContain('group every');
-      // The wrong example is the only problem it was told of.
       expect(told(writer, 1)).not.toContain('never reads');
       expect(told(writer, 1)).not.toContain('are not in the instructions');
       const enough = set!.definitions.find((d) => d.id === 'enough')!;
@@ -272,7 +259,6 @@ describe('drafting', () => {
   it('lets the model correct its own example, in one conversation', async () => {
     await withFirst({});
     const writer = checking(
-      // SD-01 sold 28 on the first weekend, not 99: the check says so.
       written('record.weekend_1', [
         ['SD-01', null, 99],
         ['AV-RR', null, 21],
@@ -320,12 +306,10 @@ describe('drafting', () => {
       ['AV-RR', null, 42],
     ]);
     const writer = checking(
-      // Runs, but SD-01 sold 28 on the first weekend, not 99.
       written('record.weekend_1', [
         ['SD-01', null, 99],
         ['AV-RR', null, 21],
       ]),
-      // Writes a number into the formula, three times over: it stops there.
       stray,
       stray,
       stray,
@@ -464,9 +448,7 @@ describe('writing a definition more than once', () => {
           ],
     );
   const WHOLE = { kind: 'step', amount: 'column:case_size' } as const;
-  // The same shape, its column named without its kind.
   const WHOLE_REWORDED = { kind: 'step', amount: 'case_size' } as const;
-  // Differs from WHOLE first at an order of 1.
   const OTHER = {
     kind: 'limit',
     at: 'most',
@@ -523,7 +505,6 @@ describe('writing a definition more than once', () => {
       ['SD-01', 8, true],
       ['SD-01', 80, false],
     ];
-    // What a model sent before the profile said it; never read now.
     const { kept } = await written(
       check(shaped({ ...limit, if_blank: 'skip' }, examples)),
       check(shaped({ ...limit, if_blank: 'fail' }, examples)),
@@ -562,11 +543,9 @@ describe('writing a definition more than once', () => {
       results: ['false', 'true'],
     });
     expect(canAccept(kept)).toBe(false);
-    // It still works, so what reads it can be written.
     expect(acceptable(kept)).toBe(true);
   });
 
-  // An answer in text ends a write with nothing checked.
   const noAnswer = () => answer('I cannot do that.');
 
   it('writes again when one does not pass, to have two to compare', async () => {
@@ -592,7 +571,6 @@ describe('writing a definition more than once', () => {
     expect(model.doGenerateCalls).toHaveLength(6);
     expect(kept.shape).toMatchObject(WHOLE);
     expect(kept.unfit ?? null).toBeNull();
-    // The second refusal hands the last write to the drafting model.
     expect(kept.agreement).toMatchObject({ status: 'agreed', runs: 4 });
     expect(kept.agreement?.versions.map((v) => v.model)).toEqual([
       WRITE_MODELS[0],
@@ -639,7 +617,6 @@ describe('writing a definition more than once', () => {
     const { model, kept } = await written(
       ...Array.from({ length: 8 }, () => check(refusal('needs_or'))),
     );
-    // Two refusals on each of three writes: two light, one stronger.
     expect(model.doGenerateCalls).toHaveLength(6);
     expect(kept.unfit).toBe('The rule says or.');
     expect(kept.agreement?.versions.map((v) => v.model).at(-1)).toBe(
@@ -737,7 +714,6 @@ describe('what a model fills in for a check', () => {
 describe('a formula that cannot run on every record', () => {
   it('is refused, naming them, however good its examples', async () => {
     await withFirst({});
-    // Only SD-01 has a maximum in the data.
     const blank = written('record.max_order_units', [
       ['SD-01', null, 72],
       ['SD-01', null, 72],

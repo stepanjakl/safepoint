@@ -18,9 +18,6 @@ import { withModels } from './calls';
 import { answer } from './models.fixture';
 import { inScratchDatabase } from './scratch.fixture';
 
-// Keeping to a model's limits, on stand-in models and a stand-in clock. Each
-// test names its own models: what is learned stays for the run.
-
 const refusal = (
   window: 'Minute' | 'Day',
   limit: number,
@@ -59,7 +56,6 @@ const busy = () =>
     isRetryable: true,
   });
 
-// Answers, or throws each of `throwing` first.
 const model = (...throwing: Error[]) => {
   const left = [...throwing];
   const mock = new MockLanguageModelV4({
@@ -71,8 +67,6 @@ const model = (...throwing: Error[]) => {
   });
   return mock;
 };
-// Moves the clock on until a request settles. Saving what is learned takes real
-// time, so a wait may start only after the clock would have passed it.
 const realTick = setImmediate;
 async function settled<T>(request: Promise<T>): Promise<T> {
   let done = false;
@@ -163,8 +157,6 @@ describe('keeping to a model’s limits', () => {
   });
 
   it('keeps a tool loop’s progress through a refusal', async () => {
-    // The refusal lands on the second request of the conversation; the same
-    // request is sent again, not the first.
     const calls: number[] = [];
     let refused = false;
     const mock = new MockLanguageModelV4({
@@ -257,7 +249,6 @@ describe('keeping to a model’s limits', () => {
       models: ['shares-a', 'shares-b'],
       perDay: 20,
     });
-    // Spent together.
     rest('shares-a', 60_000);
     expect(restingUntil('shares-b')).not.toBeNull();
   });
@@ -272,7 +263,6 @@ describe('keeping to a model’s limits', () => {
   it('counts a new day from Google’s midnight', async () => {
     await ask('day-count', model());
     expect(limitsOf('day-count', []).usedToday).toBe(1);
-    // Midnight Pacific, later that day in UTC.
     vi.setSystemTime(Date.parse('2026-11-01T07:30:00Z'));
     expect(limitsOf('day-count', []).usedToday).toBe(0);
   });
@@ -292,8 +282,6 @@ describe('keeping to a model’s limits', () => {
   });
 });
 
-// What is learned is kept in the database, for the next process to read. A
-// process here is the state on globalThis; forgetting it is a restart.
 const process_ = globalThis as { modelLimits?: unknown };
 const restart = () => {
   const before = process_.modelLimits;
@@ -345,7 +333,6 @@ describe('limits kept in the database', () => {
   });
 
   it('does not let one process undo what another learned of another model', async () => {
-    // Two processes, both started on an empty database.
     restart();
     await limitsReady();
     const one = process_.modelLimits;
@@ -355,7 +342,6 @@ describe('limits kept in the database', () => {
 
     process_.modelLimits = one;
     await settled(ask('by-one', model(refusal('Minute', 11, '1s'))));
-    // The second never heard of it, and learns of another model.
     process_.modelLimits = two;
     await settled(ask('by-two', model(refusal('Minute', 22, '1s'))));
 
@@ -377,7 +363,6 @@ describe('limits kept in the database', () => {
     await ask('shared-day', model());
     process_.modelLimits = two;
     await ask('shared-day', model());
-    // The second sees the first's request in what it was answered.
     expect(limitsOf('shared-day', []).usedToday).toBe(2);
 
     restart();
@@ -390,11 +375,8 @@ describe('limits kept in the database', () => {
       .insert(modelLimits)
       .values({ model: 'kept-first', usedDay: '2026-10-31', usedCount: 4 });
     restart();
-    // Nothing has awaited limitsReady yet: no state to read.
     expect(() => limitsOf('kept-first', [])).toThrow('limitsReady');
 
-    // withModels reads it before choosing a model, and each request is
-    // paced after reading it too.
     await withModels(
       ['kept-first' as never],
       'test',
@@ -412,10 +394,8 @@ describe('limits kept in the database', () => {
     await scratch().execute(sql`drop table model_limits`);
     restart();
     await limitsReady();
-    // Learned afresh, and a request is still answered and counted.
     await ask('no-table', model());
     expect(limitsOf('no-table', []).usedToday).toBe(1);
-    // Tried again at the next call, not given up on.
     expect(limitsOf('no-table', []).perMinute).toBe(5);
   });
 });

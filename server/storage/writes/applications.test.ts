@@ -31,14 +31,6 @@ import {
   type Proposal,
 } from '@/lib/engine/types';
 
-// Writing a decided proposal, on a sheet held in memory and a scratch
-// database: no network, and nothing written to the repository.
-
-/*
-  A save of the record can be made to fail, as if the process stopped at that
-  point: each statement that keeps or settles it (application-rows.ts) counts
-  as one save; renewing or giving back the lease does not.
-*/
 const SAVES = [
   'insertRow',
   'settleWrite',
@@ -64,7 +56,6 @@ const real = await vi.importActual<
   typeof import('@/server/storage/writes/application-rows')
 >('@/server/storage/writes/application-rows');
 const STOPPED = 'The process stopped.';
-// The nth save from now fails; the others are kept as usual.
 const stopAtSave = (nth: number) => {
   let saves = 0;
   for (const name of SAVES)
@@ -85,7 +76,6 @@ const db = storage.database;
 const set = definitionSetSchema.parse(
   JSON.parse(readFileSync('e2e/fixtures/brunch-orders-accepted.json', 'utf8')),
 );
-// A check on when the read was taken, as the current rules have.
 const timed = (consequence: 'block' | 'decide', formula: string) => ({
   ...set,
   definitions: [
@@ -117,19 +107,16 @@ const record = (order: number, verdict: 'ready' | 'decide' = 'ready') => ({
   verdict,
   checks: [],
 });
-// The run key: a read, and a rulebook's fingerprint.
 const FP = 'abcabcabcabc';
 const proposal: Proposal = {
   fingerprint: FP,
   readId: 'run',
   model: 'test',
   at: '2026-10-29T09:00:00.000Z',
-  // Whole cases that pass every blocking check of the rulebook.
   records: { 'EG-06': record(12), 'CT-250': record(10) },
 };
 const approve: DecisionMade = { kind: 'approve', at: THURSDAY };
 
-// Where a write's record points: the run's read and the proposal it writes.
 beforeEach(async () => {
   await keepStandInRead(db(), 'run');
   await keepProposal(owner, proposal);
@@ -301,7 +288,6 @@ describe('writing a decided proposal', () => {
   });
 
   it('refuses when a blocking check fails by the time of writing', async () => {
-    // The deadline was ahead when the run read the sheet, and has passed now.
     sheet = memorySheet(read(FRIDAY));
     const outcome = await write(sheet, bothApproved, {
       rulebook: timed(
@@ -335,7 +321,6 @@ describe('writing a decided proposal', () => {
   });
 
   it('does not ask again about a failure a person already decided on', async () => {
-    // Already failing on the run's read, so approving it accepted it.
     sheet = memorySheet(read(FRIDAY));
     const outcome = await write(sheet, bothApproved, {
       rulebook: timed('decide', 'record.count_age_hours <= 24.0'),
@@ -345,8 +330,6 @@ describe('writing a decided proposal', () => {
   });
 
   describe('a record the proposal left', () => {
-    // EG-06 is left; CT-250 is written, and holds every check below. Made
-    // after the other, so it is the proposal kept.
     const withLeft: Proposal = {
       ...proposal,
       at: '2026-10-29T09:30:00.000Z',
@@ -379,7 +362,6 @@ describe('writing a decided proposal', () => {
 
     it('is checked on the sheet as read now, and never refuses the write', async () => {
       sheet = memorySheet(read(FRIDAY));
-      // Nothing is ordered for it, and its deadline has passed.
       const outcome = await writeLeft(
         timed('block', 'order != 0 || record.hours_until_cutoff >= 0.0'),
       );
@@ -494,14 +476,6 @@ describe('undoing a write', () => {
     expect(sheet.grid?.[1]).toEqual(['EG-06', 24, 'keep']);
   });
 
-  /*
-    Was: the file read and written back to the byte, and a key the schema
-    does not name surviving undo's rewrite. A record is now columns: it reads
-    back as the very record written, in the schema's order, and what a json
-    column holds keeps a key the schema does not name through every update;
-    a top-level key has no column, and the import refuses an entry with one
-    (scripts/db/import-kept-data/import.test.ts) rather than losing it.
-  */
   it('keeps what a record holds, to the byte, as it is read and written back', async () => {
     const sheet = memorySheet(read());
     const outcome = await write(sheet);
@@ -518,8 +492,6 @@ describe('undoing a write', () => {
     await write(sheet);
     const written = sheet.grid!.map((row) => [...row]);
     await undo(sheet);
-    // The same write kept again with a key its schema does not name, as an
-    // import of an older record would keep it, and the sheet holding it.
     const [{ id, ...row }] = (await db().select().from(applications)) as [
       typeof applications.$inferSelect,
     ];
@@ -564,7 +536,6 @@ describe('undoing a write', () => {
   it('says when the undo did not read back as before', async () => {
     const sheet = memorySheet(read());
     await write(sheet);
-    // The undo's write does not land.
     const outcome = await undo({ ...sheet, writeRange: async () => {} });
     expect(outcome.kind === 'refused' && outcome.problem).toBe(
       'The Orders tab did not read back as it was before the write. Check it by hand.',
@@ -589,7 +560,6 @@ describe('a write or undo cut short', () => {
   ];
   const UNCONFIRMED =
     'The last write to the Orders tab has not been read back to confirm it. Try again once the sheet can be read.';
-  // Every record of the run's writes, oldest first, by what came of each.
   const statuses = async () =>
     (
       await db()
@@ -656,7 +626,6 @@ describe('a write or undo cut short', () => {
     expect(sheet.grid).toEqual([]);
     expect((await write(sheet)).kind).toBe('written');
     expect(await statuses()).toEqual(['failed', 'verified']);
-    // Added once: the retry finds it there, empty.
     expect(sheet.added).toEqual(['Orders']);
   });
 
@@ -687,7 +656,6 @@ describe('a write or undo cut short', () => {
       problem: UNCONFIRMED,
     });
     expect(sheet.writes).toHaveLength(1);
-    // Without the sheet it is shown as kept, not guessed at.
     expect(await keptApplication(owner, 'run', FP)).toMatchObject({
       status: 'pending',
     });
@@ -696,8 +664,6 @@ describe('a write or undo cut short', () => {
     });
   });
 
-  // The write is refused, or lands and then errs, and its block cannot be
-  // read back straight after.
   const unreadAfter = (
     sheet: ReturnType<typeof memorySheet>,
     lands: boolean,

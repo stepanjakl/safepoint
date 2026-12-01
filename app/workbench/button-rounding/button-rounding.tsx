@@ -7,7 +7,6 @@ import { FilterTabs, type FilterTab } from '@/components/ui/filter-tabs';
 import { KeyHint } from '@/components/ui/key-hint';
 import { Pill } from '@/components/ui/pill';
 
-/* By button size: small is 28px high, medium 32px, large 36px. */
 type Radii = { small: string; medium: string; large: string };
 
 const even = (radius: string): Radii => ({
@@ -84,7 +83,6 @@ function Tabs() {
 }
 
 function Option({ name, note, radii: option }: (typeof OPTIONS)[number]) {
-  // Around the buttons alone, so the tabs and the status keep their own shape.
   const radii = option
     ? ({
         'data-button-rounding': '',

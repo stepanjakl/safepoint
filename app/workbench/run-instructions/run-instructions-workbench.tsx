@@ -33,7 +33,6 @@ const INSTRUCTIONS_STEP: ProcessStep = {
   origin: 'manual',
 };
 
-/** Finalised 1a preview of a run note alongside the standing instructions. */
 export function RunInstructionsWorkbench({
   version,
   processText,

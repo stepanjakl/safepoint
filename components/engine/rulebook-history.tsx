@@ -8,7 +8,6 @@ import {
   type CSSProperties,
 } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
-// Deep import: Blode's barrel is the whole icon library.
 import ChevronTriangleDown from 'blode-icons-react/icons/chevron-triangle-down-small-filled';
 
 import {
@@ -24,21 +23,8 @@ import { Fold } from '@/components/ui/fold';
 import { Pill } from '@/components/ui/pill';
 import { useScreenSettled } from '@/components/ui/screen-settled';
 
-/*
-  The rulebook's revisions in a drawer, by day.
-  A day sits on the outer lane and its revisions on the inner one; the line
-  runs down whichever lane the next dot is on and steps across in a soft S.
-  Any number of revisions can be open; the line lights from the current
-  rulebook down to the last one opened: how far back it is. Drawn from where the dots measure.
-*/
-
 type Entry = History['revisions'][number] & { sample?: true };
 
-/*
-  Sample revisions below the real ones, so the timeline can be judged at a
-  length a process will reach. Marked as samples wherever they are drawn.
-  Delete with the comparison.
-*/
 const DAY = 86_400_000;
 function samplesBefore(oldest: string | undefined): Entry[] {
   const from = oldest ? Date.parse(oldest) : Date.now();
@@ -189,9 +175,7 @@ export function RulebookHistory({
 type Ink = {
   width: number;
   height: number;
-  // One path from each dot to the next, stopping short of both.
   segments: string[];
-  // Past the last dot to the frame's foot, where it fades.
   tail: string;
   last: number;
 };
@@ -206,32 +190,25 @@ function Timeline({
   selected?: string;
 }) {
   const frame = useRef<HTMLDivElement>(null);
-  // Open revisions in the order they were opened. The light runs from the top
-  // to the last one opened, or to the current rulebook with none open.
   const initial = selected ?? head;
   const [opened, setOpened] = useState<string[]>(initial ? [initial] : []);
   const [ink, setInk] = useState<Ink | null>(null);
 
   const days = byDay(entries);
-  // Every dot in reading order: each day's, then its revisions'.
   const dots = days.flatMap((day) => [
     `day:${day.key}`,
     ...day.entries.map((entry) => entry.id),
   ]);
   const lead = opened.at(-1) ?? head;
   const target = lead ? dots.indexOf(lead) : -1;
-  // Where the light was, so it travels from there: down one segment after
-  // another, or back up from the furthest.
   const [light, setLight] = useState({ target, from: target });
   if (light.target !== target) setLight({ target, from: light.target });
   const { from } = light;
-  // Only what the light crosses waits for it; everything else answers at once.
   const delayOf = (index: number) =>
     index < Math.min(from, target) || index > Math.max(from, target)
       ? 0
       : Math.max(0, target >= from ? index - from : from - 1 - index);
 
-  // The dots' centres, and the line between them.
   useLayoutEffect(() => {
     const box = frame.current;
     if (!box) return;
@@ -355,18 +332,12 @@ function Timeline({
   );
 }
 
-// What a revision did to each rule, in the order a reader weighs them.
 const KINDS = [
   { key: 'added', sign: '+', said: 'Added' },
   { key: 'changed', sign: '~', said: 'Changed' },
   { key: 'removed', sign: '−', said: 'Removed' },
 ] as const;
 
-/*
-  A revision's row opens its detail in place, as a read's header opens its
-  card (engine-run.css): the chevron shows under the pointer or focus and
-  stays while open, and the detail folds open (components/ui/fold.tsx).
-*/
 function Revision({
   entry,
   head,
@@ -381,7 +352,6 @@ function Revision({
   open: boolean;
   selected: boolean;
   lit: boolean;
-  // When its dot lights or dims, as the light travels.
   delay: CSSProperties;
   onToggle: () => void;
 }) {
@@ -392,7 +362,6 @@ function Revision({
 
   const detailId = `revision-${entry.id}`;
   const changes = entry.changes;
-  // What it did, by kind, leaving out a kind it did none of.
   const counts = KINDS.map((kind) => ({
     ...kind,
     count: changes?.[kind.key].length ?? 0,
@@ -487,7 +456,6 @@ function Revision({
             )}
           </ul>
         ) : null}
-        {/* The revision's file name, for tracing it: a footnote, not content. */}
         <p className="rulebook-timeline-id">
           <span className="rulebook-timeline-readout text-muted">Revision</span>
           <code className="metadata-chip">{entry.id}</code>
@@ -497,19 +465,9 @@ function Revision({
   );
 }
 
-// The step across between lanes: at most this tall.
 const STEP = 20;
-// Clear space between the line's end and a dot's edge.
 const CLEARANCE = 2.5;
 
-/*
-  From each dot to the next: straight down a lane, and across to the next in
-  an S whose ends leave and arrive upright, so the pieces read as one line
-  bending. The S is centred half a row above the dot it arrives at -- the
-  closest two dots are a row apart -- so an open revision's detail lengthens
-  the run before it, never moves it. Each piece stops `gap` short of both
-  dots, so its round ends show and the dot sits on whatever is behind it.
-*/
 function segmentsThrough(at: { x: number; y: number }[], gap: number) {
   const row = Math.min(...at.slice(1).map((to, i) => to.y - (at[i]?.y ?? 0)));
   return at.slice(1).map((to, i) => {
