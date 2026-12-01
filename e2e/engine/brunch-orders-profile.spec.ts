@@ -20,6 +20,7 @@ import {
 import { SUBJECT } from '@/lib/processes/brunch-orders/data';
 
 import { mockRules, noRules, rulesReply } from '../support/rules';
+import { call } from '../support/kept-runs';
 import { mockProcedure } from '../support/trpc';
 import { seriousViolations } from '../support/axe';
 
@@ -268,6 +269,10 @@ test('a rule Accept refused for an unanswered blank leads to the question', asyn
   await mockRules(page, () => ({
     data: rulesReply(set, { profile: { state: 'confirmed', profile: kept } }),
   }));
+  await page.goto('/processes/brunch-orders');
+  await mockProcedure(page, 'read.keep', {
+    data: await call(page, 'read.keep', { source: 'captured' }),
+  });
   await openRules(page);
   const card = page
     .getByRole('list', { name: 'Calculations and checks' })
