@@ -60,6 +60,9 @@ import {
 
 import { ReviewLabSetup } from './review-lab';
 import { DEFAULT_LAB_INPUT, useLocalReviewLab } from './local-lab-store';
+import { proposalFor } from '@/lib/prototype/promotion-release/line-policy';
+import { formatMoney } from '@/lib/prototype/review-presentation/format';
+import { JsonBlock } from '../json-block';
 
 type Baseline = {
   sku: Sku;
@@ -77,34 +80,9 @@ type Draft = {
 
 const CARD =
   'bg-surface-floating ground-floating border-rule-default rounded-shell grid min-w-0 content-start gap-4 border p-5';
-function money(pence: number): string {
-  return `£${(pence / 100).toFixed(2)}`;
-}
 
 function readable(value: string): string {
   return value.replaceAll('_', ' ');
-}
-
-function proposalFor(
-  candidate: PromotionReleasePlan['candidates'][number],
-): LinePolicyProposal {
-  return {
-    sku: candidate.sku,
-    proposedPricePence:
-      candidate.proposed?.promotionalSellingPricePence ?? null,
-    proposedTopUpUnits:
-      candidate.proposed?.recommendedTopUpQuantityUnits ?? null,
-    proposedStartsAt: candidate.proposed?.startsAt ?? null,
-    proposedEndsAt: candidate.proposed?.endsAt ?? null,
-  };
-}
-
-function JsonBlock({ value }: { value: unknown }) {
-  return (
-    <pre className="bg-surface-inset border-rule-default rounded-control max-w-full min-w-0 overflow-auto border p-4 text-xs leading-relaxed">
-      {JSON.stringify(value, null, 2)}
-    </pre>
-  );
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
@@ -818,17 +796,17 @@ export function ReviewExplorer({
               <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                 <Fact
                   label="Brief price"
-                  value={money(
+                  value={formatMoney(
                     facts.brief.intendedPromotionalSellingPricePence,
                   )}
                 />
                 <Fact
                   label="Regular price"
-                  value={money(facts.catalogue.regularSellingPricePence)}
+                  value={formatMoney(facts.catalogue.regularSellingPricePence)}
                 />
                 <Fact
                   label="Unit cost"
-                  value={money(facts.catalogue.costPricePence)}
+                  value={formatMoney(facts.catalogue.costPricePence)}
                 />
                 <Fact
                   label="Forecast plus safety"
@@ -860,7 +838,7 @@ export function ReviewExplorer({
                 />
                 <Fact
                   label="Supplier funding"
-                  value={`${money(facts.supplier.fundingPencePerUnit)} per unit · ${readable(facts.supplier.fundingStatus)}`}
+                  value={`${formatMoney(facts.supplier.fundingPencePerUnit)} per unit · ${readable(facts.supplier.fundingStatus)}`}
                 />
                 <Fact
                   label="Forecast source confidence"
@@ -909,7 +887,7 @@ export function ReviewExplorer({
                 <p className="text-body">{selected.candidate.rationale}</p>
                 <p className="text-meta">
                   {selected.candidate.proposed
-                    ? `${money(selected.candidate.proposed.promotionalSellingPricePence)} · ${selected.candidate.proposed.recommendedTopUpQuantityUnits} top-up units`
+                    ? `${formatMoney(selected.candidate.proposed.promotionalSellingPricePence)} · ${selected.candidate.proposed.recommendedTopUpQuantityUnits} top-up units`
                     : 'No release price or top-up proposed'}
                 </p>
                 {selected.candidate.uncertainties.length > 0 ? (
@@ -963,7 +941,7 @@ export function ReviewExplorer({
                     <p className="text-meta">
                       {live.suggestion.proposedPricePence === null
                         ? 'No release terms proposed'
-                        : `${money(live.suggestion.proposedPricePence)} · ${live.suggestion.proposedTopUpUnits} top-up units`}
+                        : `${formatMoney(live.suggestion.proposedPricePence)} · ${live.suggestion.proposedTopUpUnits} top-up units`}
                     </p>
                     {live.suggestion.uncertainties.length > 0 ? (
                       <p className="text-meta">
@@ -1148,7 +1126,7 @@ export function ReviewExplorer({
                 <Fact label="Verdict" value={readable(active.policy.verdict)} />
                 <Fact
                   label="Checked price"
-                  value={money(active.policy.pricePence)}
+                  value={formatMoney(active.policy.pricePence)}
                 />
                 <Fact
                   label="Checked top-up"

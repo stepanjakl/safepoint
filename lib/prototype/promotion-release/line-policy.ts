@@ -27,6 +27,20 @@ export type LinePolicyProposal = {
   )[];
 };
 
+export function proposalFor(
+  candidate: PromotionReleasePlan['candidates'][number],
+): LinePolicyProposal {
+  return {
+    sku: candidate.sku,
+    proposedPricePence:
+      candidate.proposed?.promotionalSellingPricePence ?? null,
+    proposedTopUpUnits:
+      candidate.proposed?.recommendedTopUpQuantityUnits ?? null,
+    proposedStartsAt: candidate.proposed?.startsAt ?? null,
+    proposedEndsAt: candidate.proposed?.endsAt ?? null,
+  };
+}
+
 export type LinePolicyCheck = {
   code: string;
   status: 'pass' | 'attention' | 'block';

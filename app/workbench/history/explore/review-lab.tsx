@@ -28,6 +28,7 @@ import type {
   Sku,
 } from '@/lib/prototype/promotion-release/schemas';
 import { evaluateLabLine } from '@/lib/prototype/promotion-release/review-lab';
+import { proposalFor } from '@/lib/prototype/promotion-release/line-policy';
 
 type ClaimDraft = {
   field:
@@ -37,18 +38,6 @@ type ClaimDraft = {
   value: string;
   quote: string;
 };
-
-function proposalFor(candidate: PromotionReleasePlan['candidates'][number]) {
-  return {
-    sku: candidate.sku,
-    proposedPricePence:
-      candidate.proposed?.promotionalSellingPricePence ?? null,
-    proposedTopUpUnits:
-      candidate.proposed?.recommendedTopUpQuantityUnits ?? null,
-    proposedStartsAt: candidate.proposed?.startsAt ?? null,
-    proposedEndsAt: candidate.proposed?.endsAt ?? null,
-  };
-}
 
 export function ReviewLabSetup({
   scenario,
