@@ -97,7 +97,7 @@ test('settings help, choice selection and heading rhythm', async ({
         ),
         plainEdge: (() => {
           const probe = document.createElement('div');
-          probe.style.borderTop = 'var(--default-border-width) solid';
+          probe.style.borderTop = 'var(--edge-rule) solid';
           document.body.append(probe);
           const width = getComputedStyle(probe).borderTopWidth;
           probe.remove();
