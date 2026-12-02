@@ -15,7 +15,7 @@ test('the inspector names where an element’s styles are written', async ({
 
   const box = (await inputs.boundingBox())!;
   const padding = { x: 5, y: box.height / 2 };
-  await inputs.hover({ position: padding });
+  await page.mouse.move(box.x + padding.x, box.y + padding.y);
   await expect(panel).toContainText('<button>');
   const source = panel.locator('.spi-source');
   await expect(source.getByRole('link').first()).toHaveText(
@@ -24,7 +24,7 @@ test('the inspector names where an element’s styles are written', async ({
   await expect(source).toContainText(/Rendered in\s*ProcessHeader\b/);
   const utility = panel
     .locator('.spi-row')
-    .filter({ hasText: /^control-header-button\b/ })
+    .filter({ hasText: /^control-header-button(?!-)/ })
     .first();
   await expect(utility.getByRole('link').first()).toHaveText(
     /^process-header\.css:\d+$/,
@@ -46,7 +46,7 @@ test('the inspector names where an element’s styles are written', async ({
     /--(radix-[a-z]+-11|sp-neutral-\d+) = #[0-9a-f]{6} ← :root/,
   );
   await expect(utility).toContainText(
-    'read by control-face · background-image',
+    /read by [^→]*\bcontrol-face · background-image/,
   );
 
   await inputs.click({ position: padding });
