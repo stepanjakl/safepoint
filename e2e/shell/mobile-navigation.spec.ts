@@ -90,18 +90,22 @@ test.describe('mobile first paint', () => {
     const content = page.locator('.workspace-intro-content');
     const paneBox = (await pane.boundingBox())!;
     const contentBox = (await content.boundingBox())!;
+    const room = await page.locator('.workspace-intro').evaluate((intro) => {
+      const box = intro.getBoundingClientRect();
+      const style = getComputedStyle(intro);
+      const top = box.top + parseFloat(style.paddingTop);
+      const left = box.left + parseFloat(style.paddingLeft);
+      return {
+        x: (left + box.right - parseFloat(style.paddingRight)) / 2,
+        y: (top + box.bottom - parseFloat(style.paddingBottom)) / 2,
+      };
+    });
     expect(paneBox.y * 2 + paneBox.height).toBeCloseTo(
       page.viewportSize()!.height,
       0,
     );
-    expect(contentBox.y + contentBox.height / 2).toBeCloseTo(
-      paneBox.y + paneBox.height / 2,
-      0,
-    );
-    expect(contentBox.x + contentBox.width / 2).toBeCloseTo(
-      paneBox.x + paneBox.width / 2,
-      0,
-    );
+    expect(contentBox.y + contentBox.height / 2).toBeCloseTo(room.y, 0);
+    expect(contentBox.x + contentBox.width / 2).toBeCloseTo(room.x, 0);
 
     await page.goto(processRoute);
     await expect(opener).toBeVisible();
