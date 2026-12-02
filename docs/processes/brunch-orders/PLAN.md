@@ -164,8 +164,8 @@ data it reads and its steps), `components/processes/brunch-orders/` (the
 two run screens), `components/engine/` (the generic screens and the data
 drawer), `server/api/routers/read.ts` and
 `app/(shell)/processes/brunch-orders/`. A live run is a shell feature any
-process can use: `liveThread` on `ProcessView`, kept by
-`components/app-shell/runs/live-runs-store.ts`. Page test:
+process can use: `liveThread` on `ProcessView`, kept in the
+database and read through `components/app-shell/runs/kept-runs.ts`. Page test:
 `e2e/engine/brunch-orders.spec.ts`.
 
 ## Phase 2, as built

@@ -140,7 +140,7 @@ in a stylesheet at all, no arbitrary values in markup, and never two utilities
 for the same property on one element.
 
 `components/app-shell/` is grouped by feature (`sidebar/`, `process/`, `runs/`,
-`thread/`, `assistant/`, `inputs/`, `instructions/`, `system/`; the shell itself
+`thread/`, `assistant/`, `sources/`, `instructions/`, `system/`; the shell itself
 at the root). A new file goes in the folder of the feature it serves; a folder
 earns its place when three or more files change together. The sidebar is split
 into one component per part it draws, with shared shapes and icons in
