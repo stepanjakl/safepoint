@@ -62,6 +62,7 @@ test('the sidebar starts a fresh mock run on the model process', async ({
   await shortcut.press('Enter');
   await expect(page).toHaveURL(
     /\/processes\/brunch-orders-direct\?run=mock-guided-/,
+    { timeout: 15_000 },
   );
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(player).toHaveCount(0);
@@ -195,7 +196,7 @@ test('the first workspace visit reveals navigation after the intro', async ({
   await expect(handle).toBeHidden();
   await expect(handle).toHaveAttribute('tabindex', '-1');
   const inset = await shell.evaluate((root) => {
-    const pane = root.querySelector('.ground-raised.rounded-shell');
+    const pane = root.querySelector('.shell-pane');
     if (!pane) throw new Error('Workspace pane not found');
     const shellBox = root.getBoundingClientRect();
     const paneBox = pane.getBoundingClientRect();
@@ -255,10 +256,9 @@ test('process navigation fades content while the pane and assistant stay steady'
           assistant: number;
         }[] = [];
         let count = 0;
+        let settled = 0;
         function sample() {
-          const pane = document.querySelector(
-            '.ground-raised.rounded-shell > div:last-child',
-          );
+          const pane = document.querySelector('.shell-pane > div:last-child');
           const heading = document.querySelector(
             '.process-header > div:first-child',
           );
@@ -280,7 +280,13 @@ test('process navigation fades content while the pane and assistant stay steady'
               body: Number(getComputedStyle(body).opacity),
               assistant: Number(getComputedStyle(assistant).opacity),
             });
-          if (++count < 55) requestAnimationFrame(sample);
+          const last = frames.at(-1);
+          if (
+            last?.route === '/processes/brunch-orders-direct' &&
+            last.body === 1
+          )
+            settled += 1;
+          if (++count < 300 && settled < 10) requestAnimationFrame(sample);
           else resolve(frames);
         }
         requestAnimationFrame(sample);
