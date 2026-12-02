@@ -1,4 +1,7 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source(none);
+@source '../../app';
+@source '../../components';
+@source '../../lib';
 @import './generated/ramp.css';
 @import './generated/surfaces.css';
 @import './generated/radix.css';
