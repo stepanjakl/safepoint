@@ -6,6 +6,25 @@ const baseURL =
 const TEST_DATABASE = 'data/pglite-e2e';
 const TEST_WORKFLOWS = 'data/workflow-e2e';
 
+const THEMED_SPECS = [
+  'design/colour-perception.spec.ts',
+  'design/colour-vision.spec.ts',
+  'design/drawers-workbench.spec.ts',
+  'design/home-contrast.spec.ts',
+  'design/line-geometry.spec.ts',
+  'design/style-inspector.spec.ts',
+  'design/visual.spec.ts',
+  'design/workbench-smoke.spec.ts',
+  'engine/rulebook-transitions.spec.ts',
+  'engine/runs-in-a-second-browser.spec.ts',
+  'shell/mobile-navigation.spec.ts',
+  'shell/process-dividers.spec.ts',
+  'shell/process-settings.spec.ts',
+  'shell/rail.spec.ts',
+  'shell/run-transitions.spec.ts',
+  'shell/sidebars.spec.ts',
+];
+
 export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/support/warm-routes.ts',
@@ -27,7 +46,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'light', use: { colorScheme: 'light' } },
-    { name: 'dark', use: { colorScheme: 'dark' } },
+    { name: 'dark', use: { colorScheme: 'dark' }, testMatch: THEMED_SPECS },
   ],
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined

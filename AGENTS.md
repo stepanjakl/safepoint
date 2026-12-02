@@ -401,9 +401,12 @@ A test that pins a geometry value asserts the token it comes from, never the
 number: `--edge-rule` is 1px or 0.5px by edge mode, and a literal `1px` in
 `process-settings.spec.ts` went stale when retina edges halved it.
 
-The Playwright `dark` project renders the light theme. The app's theme comes
-from a stored preference (`safepoint.dev.theme` in localStorage), not the
-browser's colour scheme. To check dark, set that preference.
+The Playwright `dark` project renders the same theme as `light`. The app's
+theme comes from a stored preference (`safepoint.dev.theme` in localStorage),
+not the browser's colour scheme. To check dark, set that preference. So the
+`dark` project runs only the specs that read `colorScheme` or the project's
+name to choose a theme (`THEMED_SPECS` in `playwright.config.ts`); a spec
+that starts doing so joins that list.
 
 Choose checks by the possible consequences, not the number of edited lines.
 During iteration, run the smallest check that can detect the relevant regression.
