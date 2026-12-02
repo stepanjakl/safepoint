@@ -420,7 +420,10 @@ test('usable in forced colours and at a narrow viewport', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'none' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await waitForHome(page);
+  await expect(
+    page.getByRole('button', { name: 'Menu', exact: true }),
+  ).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     content: document.documentElement.scrollWidth,
