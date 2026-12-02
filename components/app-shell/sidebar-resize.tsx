@@ -291,7 +291,7 @@ export function SidebarSizeProbes({
       className={
         side === 'left'
           ? 'max-shell:hidden pointer-events-none invisible absolute h-0 overflow-hidden'
-          : 'pointer-events-none invisible absolute h-0 overflow-hidden'
+          : 'assistant-size-probes pointer-events-none invisible absolute h-0 overflow-hidden'
       }
     >
       <div className={side === 'left' ? 'w-sidebar-min' : 'w-assistant-min'} />

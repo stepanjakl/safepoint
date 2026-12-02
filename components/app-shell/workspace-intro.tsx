@@ -125,6 +125,7 @@ export function WorkspaceIntro() {
             className="size-full"
             renderPiece={(piece, index) => (
               <motion.g
+                key={reduceMotion ? 'still' : 'moving'}
                 initial={
                   playIntro && !reduceMotion
                     ? { opacity: 0, y: -120, rotate: -8, scale: 0.84 }

@@ -36,17 +36,16 @@
   @media (width >= 56.25rem) {
     .resizable-shell {
       --sidebar-width: var(--spacing-sidebar-default);
-      --sidebar-rest: var(--sidebar-width);
-      --sidebar-track: var(--sidebar-rest);
+      --sidebar-track: var(--sidebar-width);
       grid-template-columns: var(--sidebar-track) minmax(0, 1fr);
       transition: grid-template-columns var(--duration-pane) var(--ease-out-emphasized);
     }
 
     .resizable-shell[data-collapsed] {
-      --sidebar-rest: var(--spacing-sidebar-closed);
+      --sidebar-track: var(--spacing-sidebar-closed);
     }
     .resizable-shell[data-workspace-reveal='waiting'] {
-      --sidebar-rest: 0px;
+      --sidebar-track: 0px;
       transition: none;
     }
 
@@ -203,7 +202,8 @@
   }
 }
 @layer components {
-  .resizable-shell {
+  .assistant-size-probes {
+    --sidebar-track: inherit;
     --assistant-limit: min(
       var(--spacing-assistant-max),
       calc(100vw - 2 * var(--spacing-shell-inset))
@@ -272,14 +272,16 @@
     .assistant-mode-probe {
       width: 1px;
     }
-    .resizable-shell {
+    .assistant-size-probes {
       --assistant-limit: max(
         var(--spacing-assistant-min),
         min(
           var(--spacing-assistant-max),
-          calc(100vw - var(--sidebar-rest) - 40rem - 2 * var(--spacing-shell-inset))
+          calc(100vw - var(--sidebar-track) - 40rem - 2 * var(--spacing-shell-inset))
         )
       );
+    }
+    .resizable-shell {
       grid-template-columns: var(--sidebar-track) minmax(0, 1fr) var(--assistant-track, 0px);
     }
   }

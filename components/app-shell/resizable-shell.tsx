@@ -350,7 +350,7 @@ export function ResizableShell({
   } as CSSProperties;
   const style: CSSProperties &
     Record<`--${string}`, string | number | undefined> = {
-    '--sidebar-width': left.bounds ? `${left.restingWidth}px` : undefined,
+    '--sidebar-width': sidebarWidth,
     '--sidebar-drag-track':
       left.preview === null ? undefined : `${left.preview}px`,
     '--assistant-track':
