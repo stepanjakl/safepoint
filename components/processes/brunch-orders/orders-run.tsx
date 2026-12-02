@@ -1,17 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import {
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
-import { useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useTRPC } from '@/components/trpc/provider';
-import { RunPrefetch } from '@/components/app-shell/runs/run-prefetch';
+import { useContext, useEffect, useRef, useState } from 'react';
 
 import { useRunProgress } from '@/components/app-shell/runs/run-progress';
 import { ProcessSheetActions } from '@/components/app-shell/process/process-sheet';
@@ -58,62 +48,11 @@ import {
   orderSteps,
 } from './orders-progress';
 import { prefersReducedMotion } from '@/lib/ui/motion';
+import { useOrdersPrefetch } from './orders-prefetch';
 
 const OrdersMockRun = dynamic(() =>
   import('./orders-mock-run').then((module) => module.OrdersMockRun),
 );
-
-const PREFETCH_FRESH_MS = 10_000;
-
-function useOrdersPrefetch() {
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
-  return useCallback(
-    (live: LiveRun) => prefetchOrdersRun(queryClient, trpc, live),
-    [queryClient, trpc],
-  );
-}
-
-function prefetchOrdersRun(
-  queryClient: QueryClient,
-  trpc: ReturnType<typeof useTRPC>,
-  { kept, text, mock }: LiveRun,
-) {
-  const readId = kept.readId;
-  if (mock || readId === null) return;
-  const fresh = { staleTime: PREFETCH_FRESH_MS };
-  const own = kept.ownRulebook ? { runId: kept.id } : {};
-  void queryClient.prefetchQuery(
-    trpc.read.summary.queryOptions({ id: readId }, fresh),
-  );
-  void queryClient.prefetchQuery(
-    trpc.rules.get.queryOptions({ text, readId, ...own }, fresh),
-  );
-  const rulebook = kept.rulebook;
-  if (rulebook === null) return;
-  void queryClient.prefetchQuery(
-    trpc.rules.applied.queryOptions({ text, rulebook }, fresh),
-  );
-  void queryClient.prefetchQuery(
-    trpc.calculate.get.queryOptions({ text, readId, rulebook, ...own }, fresh),
-  );
-  void queryClient.prefetchQuery(
-    trpc.propose.get.queryOptions(
-      { text, readId, rulebook, evaluation: 'rules', ...own },
-      fresh,
-    ),
-  );
-  void queryClient.prefetchQuery(
-    trpc.decisions.current.queryOptions(
-      { process: 'brunch-orders', runId: kept.id },
-      fresh,
-    ),
-  );
-}
-
-export function OrdersRunPrefetch({ children }: { children: ReactNode }) {
-  return <RunPrefetch value={useOrdersPrefetch()}>{children}</RunPrefetch>;
-}
 
 export function OrdersRun({ process }: { process: ProcessSummary }) {
   const selection = useRunSelection();

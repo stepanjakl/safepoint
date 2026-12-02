@@ -1,11 +1,12 @@
 import { SinglePanel } from '@/components/app-shell/process/process-sheet';
 import { SECTION } from '@/components/app-shell/process/panel-parts';
 import { ProcessView } from '@/components/app-shell/process/process-view';
-import { DirectOrdersRun } from '@/components/processes/brunch-orders/direct-run';
 import {
+  DirectOrdersRun,
   SourceInputs,
   SourceOutputs,
-} from '@/components/app-shell/sources/source-panels';
+  WarmPanels,
+} from '@/components/processes/brunch-orders/panels';
 import {
   BRUNCH_ORDERS_DEFINITIONS,
   brunchOrdersDirectProcess,
@@ -23,27 +24,30 @@ export default async function BrunchOrdersDirectPage({
     [SHEET_USE.source]: await latestSummary(SHEET_USE.source),
   };
   return (
-    <ProcessView
-      process={brunchOrdersDirectProcess}
-      initialRunId={typeof run === 'string' ? run : null}
-      liveThread={
-        <DirectOrdersRun key="live" process={brunchOrdersDirectProcess} />
-      }
-      inputs={SHEET_INPUTS}
-      inputsPanel={
-        <SinglePanel {...SECTION.inputs} width="full">
-          <SourceInputs uses={[SHEET_USE]} initial={sheets} />
-        </SinglePanel>
-      }
-      outputsPanel={
-        <SourceOutputs
-          uses={[SHEET_USE]}
-          initial={sheets}
-          lastWrite={written}
-        />
-      }
-    >
-      {null}
-    </ProcessView>
+    <>
+      <WarmPanels process="direct" />
+      <ProcessView
+        process={brunchOrdersDirectProcess}
+        initialRunId={typeof run === 'string' ? run : null}
+        liveThread={
+          <DirectOrdersRun key="live" process={brunchOrdersDirectProcess} />
+        }
+        inputs={SHEET_INPUTS}
+        inputsPanel={
+          <SinglePanel {...SECTION.inputs} width="full">
+            <SourceInputs uses={[SHEET_USE]} initial={sheets} />
+          </SinglePanel>
+        }
+        outputsPanel={
+          <SourceOutputs
+            uses={[SHEET_USE]}
+            initial={sheets}
+            lastWrite={written}
+          />
+        }
+      >
+        {null}
+      </ProcessView>
+    </>
   );
 }

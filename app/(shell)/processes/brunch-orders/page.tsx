@@ -1,16 +1,15 @@
 import { SinglePanel } from '@/components/app-shell/process/process-sheet';
 import { SECTION } from '@/components/app-shell/process/panel-parts';
 import { ProcessView } from '@/components/app-shell/process/process-view';
+import { OrdersRunPrefetch } from '@/components/processes/brunch-orders/orders-prefetch';
 import {
   OrdersRun,
-  OrdersRunPrefetch,
-} from '@/components/processes/brunch-orders/orders-run';
-import { RulebookProvider } from '@/components/engine/rulebook-panel';
-import { RulebookPanel } from '@/components/engine/rulebook-view';
-import {
+  RulebookPanel,
   SourceInputs,
   SourceOutputs,
-} from '@/components/app-shell/sources/source-panels';
+  WarmPanels,
+} from '@/components/processes/brunch-orders/panels';
+import { RulebookProvider } from '@/components/engine/rulebook-panel';
 import {
   BRUNCH_ORDERS_DEFINITIONS,
   brunchOrdersProcess,
@@ -34,6 +33,7 @@ export default async function BrunchOrdersPage({
   return (
     <RulebookProvider process={brunchOrdersProcess} subject={SUBJECT}>
       <OrdersRunPrefetch>
+        <WarmPanels process="orders" />
         <ProcessView
           process={brunchOrdersProcess}
           initialRunId={typeof run === 'string' ? run : null}

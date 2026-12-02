@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'motion/react';
+import dynamic from 'next/dynamic';
 import {
   Activity,
   createContext,
@@ -19,7 +20,6 @@ import { useInstructions } from '@/components/app-shell/instructions/instruction
 import { writePreferenceCookie } from '@/components/app-shell/stored-record';
 import { ProcessHeader } from './process-header';
 import { ProcessContentTransition } from './process-content-transition';
-import { ProcessPanels } from './process-panels';
 import type { AsideView } from '@/components/app-shell/drawer-aside';
 import { useProcessTab, type ProcessTab } from './process-tab-store';
 import { RunsList } from '@/components/app-shell/runs/runs-list';
@@ -47,6 +47,10 @@ import {
 import { TAB_PACE, useSwap } from '@/components/ui/swap';
 import { watchScrollBox } from '@/components/ui/edge-scroll';
 import { motionTime } from '@/lib/ui/motion-time';
+
+const ProcessPanels = dynamic(() =>
+  import('./process-panels').then((module) => module.ProcessPanels),
+);
 
 const TAB_MOTION = (): 'fade' => 'fade';
 
