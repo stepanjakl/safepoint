@@ -586,8 +586,8 @@ export function ThreadStep({
         >
           <span className="thread-marker">{marker(true)}</span>
           <span className="thread-step-heading-content">
-            <span className="thread-step-heading-name">{row.name}</span>
-            <StepLink label={headingAction.label} inHeading />
+            <span className="thread-step-heading-name">{row.name}</span>{' '}
+            <StepLink label={headingAction.label} inHeading />{' '}
             {row.label ? (
               <span
                 className="thread-step-fact"
