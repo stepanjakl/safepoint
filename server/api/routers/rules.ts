@@ -22,7 +22,7 @@ import {
   type ProfileState,
 } from '@/lib/engine/types';
 import { workingOf } from '@/lib/engine/working';
-import { draftingModelSchema } from '@/lib/models';
+import { draftingModelSchema } from '../model-schemas';
 import { draftProgress, startDraft, startRewrite } from '@/server/jobs/draft';
 import {
   accept,

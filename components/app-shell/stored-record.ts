@@ -1,7 +1,5 @@
 'use client';
 
-import type { z } from 'zod';
-
 export function createStoredRecord<T>(key: string, event: string) {
   let temporary: string | null = null;
   return {
@@ -41,17 +39,35 @@ export function createStoredRecord<T>(key: string, event: string) {
   };
 }
 
+export type Guard<T> = (value: unknown) => value is T;
+
 export function parseStored<T>(
-  schema: z.ZodType<T>,
+  guard: Guard<T>,
   value: string | null,
   fallback: T,
 ): T {
   try {
-    const parsed = schema.safeParse(JSON.parse(value ?? 'null'));
-    if (parsed.success) return parsed.data;
+    const parsed: unknown = JSON.parse(value ?? 'null');
+    if (guard(parsed)) return parsed;
   } catch {}
   return fallback;
 }
+
+export const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+export const recordOf =
+  <T>(each: Guard<T>): Guard<Record<string, T>> =>
+  (value): value is Record<string, T> =>
+    isObject(value) && Object.values(value).every(each);
+
+export const oneOf =
+  <T extends string>(options: readonly T[]): Guard<T> =>
+  (value): value is T =>
+    typeof value === 'string' && (options as readonly string[]).includes(value);
+
+export const isNullableText = (value: unknown): value is string | null =>
+  value === null || typeof value === 'string';
 
 export function writePreferenceCookie(name: string, value: string) {
   document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=31536000; samesite=lax`;

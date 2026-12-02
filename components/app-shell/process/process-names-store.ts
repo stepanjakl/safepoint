@@ -1,16 +1,17 @@
 'use client';
 
 import { useMemo, useSyncExternalStore } from 'react';
-import { z } from 'zod';
-import { createStoredRecord, parseStored } from '../stored-record';
+import { createStoredRecord, parseStored, recordOf } from '../stored-record';
 
-const schema = z.record(z.string(), z.string().min(1));
-type Names = z.infer<typeof schema>;
+type Names = Record<string, string>;
+const isNames = recordOf(
+  (value): value is string => typeof value === 'string' && value.length > 0,
+);
 const store = createStoredRecord<Names>(
   'safepoint.process-names.v1',
   'safepoint:process-names',
 );
-const parse = (value: string | null) => parseStored(schema, value, {});
+const parse = (value: string | null) => parseStored(isNames, value, {});
 
 export const PROCESS_NAME_MAX = 80;
 

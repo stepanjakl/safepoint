@@ -1,5 +1,3 @@
-import { z } from 'zod';
-
 const FAMILIES = [
   [
     'gemini-3.6-flash',
@@ -48,8 +46,7 @@ export const DRAFTING_MODELS = [
   ...FAMILIES.flat(),
   ...Object.keys(TRIAL_MODELS).filter(isTrialModel),
 ];
-export const draftingModelSchema = z.enum(DRAFTING_MODELS);
-export type DraftingModel = z.infer<typeof draftingModelSchema>;
+export type DraftingModel = (typeof DRAFTING_MODELS)[number];
 
 export function fallbackChain(model: DraftingModel): DraftingModel[] {
   if (isTrialModel(model)) return [model];
@@ -69,13 +66,15 @@ const MODEL_FLEETS = {
   openrouter: 'OpenRouter fleet',
 } as const;
 
-export const modelPlanSchema = z.enum([
+export const MODEL_PLANS = [
   'gemini',
   'groq',
   'openrouter',
   ...DRAFTING_MODELS,
-]);
-export type ModelPlan = z.infer<typeof modelPlanSchema>;
+] as const;
+export type ModelPlan = (typeof MODEL_PLANS)[number];
+export const isModelPlan = (value: string): value is ModelPlan =>
+  (MODEL_PLANS as readonly string[]).includes(value);
 export type ModelPreference = DraftingModel | { plan: ModelPlan };
 
 export const GEMINI_FIND = FAMILIES[0][0];

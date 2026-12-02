@@ -4,7 +4,8 @@ import { z } from 'zod';
 
 import { limitsOf, limitsReady } from '@/lib/engine/limits';
 import { availableModels } from '@/lib/engine/model-provider';
-import { DRAFTING_MODELS, draftingModelSchema } from '@/lib/models';
+import { DRAFTING_MODELS } from '@/lib/models';
+import { draftingModelSchema } from '../model-schemas';
 
 import { gatedProcedure, router } from '../trpc';
 

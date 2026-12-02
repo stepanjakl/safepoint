@@ -3,42 +3,57 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { inferRouterOutputs } from '@trpc/server';
 import { useMemo, useSyncExternalStore } from 'react';
-import { z } from 'zod';
 import { useTRPC } from '@/components/trpc/provider';
-import { createStoredRecord, parseStored } from '../stored-record';
+import {
+  createStoredRecord,
+  isNullableText,
+  isObject,
+  parseStored,
+  recordOf,
+} from '../stored-record';
 import type { ProcessSummary } from '@/lib/shell/model';
 import type { AppRouter } from '@/server/api/root';
 
-const draftSchema = z.record(
-  z.string(),
-  z.object({ draft: z.string().nullable() }),
+type Drafts = Record<string, { draft: string | null }>;
+const isDrafts = recordOf(
+  (value): value is Drafts[string] =>
+    isObject(value) && isNullableText(value.draft),
 );
-const store = createStoredRecord<z.infer<typeof draftSchema>>(
+const store = createStoredRecord<Drafts>(
   'safepoint.instructions.v3',
   'safepoint:instructions',
 );
-const parse = (value: string | null) => parseStored(draftSchema, value, {});
+const parse = (value: string | null) => parseStored(isDrafts, value, {});
 
-const earlierSchema = z.record(
-  z.string(),
-  z.object({
-    published: z.array(
-      z.object({
-        text: z.string().min(1),
-        publishedAt: z.string(),
-        note: z.string().nullable(),
-      }),
-    ),
-    draft: z.string().nullable(),
-  }),
+type Earlier = Record<
+  string,
+  {
+    published: { text: string; publishedAt: string; note: string | null }[];
+    draft: string | null;
+  }
+>;
+const isPublished = (
+  value: unknown,
+): value is Earlier[string]['published'][number] =>
+  isObject(value) &&
+  typeof value.text === 'string' &&
+  value.text.length > 0 &&
+  typeof value.publishedAt === 'string' &&
+  isNullableText(value.note);
+const isEarlier = recordOf(
+  (value): value is Earlier[string] =>
+    isObject(value) &&
+    Array.isArray(value.published) &&
+    value.published.every(isPublished) &&
+    isNullableText(value.draft),
 );
 const EARLIER_KEY = 'safepoint.instructions.v2';
-const earlierStore = createStoredRecord<z.infer<typeof earlierSchema>>(
+const earlierStore = createStoredRecord<Earlier>(
   EARLIER_KEY,
   'safepoint:instructions',
 );
 const parseEarlier = (value: string | null) =>
-  parseStored(earlierSchema, value, {});
+  parseStored(isEarlier, value, {});
 
 type Listed = inferRouterOutputs<AppRouter>['instructions']['list'];
 type Published = inferRouterOutputs<AppRouter>['instructions']['publish'];

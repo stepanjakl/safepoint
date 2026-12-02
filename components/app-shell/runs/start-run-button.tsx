@@ -21,7 +21,7 @@ import {
   DRAFTING_MODELS,
   isTrialModel,
   modelPlanLabel,
-  modelPlanSchema,
+  isModelPlan,
   type ModelPlan,
 } from '@/lib/models';
 import { useRunSelection } from './run-selection';
@@ -290,8 +290,8 @@ function RunModelSelect({
       aria-label="Models for this run"
       className="min-w-0"
       onChange={(event) => {
-        const picked = modelPlanSchema.safeParse(event.target.value);
-        if (picked.success) onChange(picked.data);
+        const picked = event.target.value;
+        if (isModelPlan(picked)) onChange(picked);
       }}
     >
       <option value="" disabled>

@@ -1,9 +1,5 @@
-import {
-  DISPOSITIONS,
-  type Disposition,
-  type Effect,
-  type ReleasePlan,
-} from './plan-contract';
+import { DISPOSITIONS, type Disposition } from './dispositions';
+import type { Effect, ReleasePlan } from './plan-contract';
 
 export type DispositionCounts = Record<Disposition, number>;
 

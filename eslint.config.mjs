@@ -77,11 +77,23 @@ const engine = (serverGroup = ALL_SERVER) => ({
 });
 
 const client = (extra = [], fenced = false) => ({
-  paths: ['fs', 'fs/promises', 'path'].map((name) => ({
-    name,
-    message:
-      'The browser has no files: fetch from a route, or move this to server/.',
-  })),
+  paths: [
+    ...['fs', 'fs/promises', 'path'].map((name) => ({
+      name,
+      message:
+        'The browser has no files: fetch from a route, or move this to server/.',
+    })),
+    ...(fenced
+      ? []
+      : [
+          {
+            name: 'zod',
+            allowTypeImports: true,
+            message:
+              'zod is over 100 KB in the browser: check stored values with the guards in stored-record.ts, and keep schemas on the server.',
+          },
+        ]),
+  ],
   patterns: [
     {
       group: ['node:*'],

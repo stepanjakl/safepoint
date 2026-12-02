@@ -1,14 +1,10 @@
 import { z } from 'zod';
 
-export const DISPOSITIONS = [
-  'blocked',
-  'needs_decision',
-  'deferred',
-  'will_apply',
-] as const;
+import { DISPOSITIONS } from './dispositions';
+
+export { DISPOSITIONS, type Disposition } from './dispositions';
 
 const dispositionSchema = z.enum(DISPOSITIONS);
-export type Disposition = (typeof DISPOSITIONS)[number];
 
 const displayHintSchema = z.strictObject({
   prefix: z.string().optional(),

@@ -7,7 +7,7 @@ import { fingerprintOf } from '@/lib/engine/fingerprint';
 import { checkProposal } from '@/lib/engine/propose';
 import { namesOf, type KeptRead } from '@/lib/engine/records';
 import type { DefinitionProcess, DefinitionSet } from '@/lib/engine/types';
-import { draftingModelSchema } from '@/lib/models';
+import { draftingModelSchema } from '../model-schemas';
 import { proposalProgress, startProposal } from '@/server/jobs/proposal';
 import { evaluationSchema } from '@/server/operations/kept-processes';
 import { keptProposal } from '@/server/storage/reads/proposals';

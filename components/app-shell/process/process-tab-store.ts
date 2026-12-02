@@ -1,11 +1,12 @@
 'use client';
 
 import { useCallback, useSyncExternalStore } from 'react';
-import { z } from 'zod';
 import { PROCESS_TAB_KEY as STORAGE_KEY } from '@/lib/shell/navigation';
 import {
   createStoredRecord,
+  oneOf,
   parseStored,
+  recordOf,
   writePreferenceCookie,
 } from '../stored-record';
 
@@ -20,12 +21,12 @@ export const PROCESS_TABS = [
 
 export type ProcessTab = (typeof PROCESS_TABS)[number];
 
-const schema = z.record(z.string(), z.enum(PROCESS_TABS));
-const store = createStoredRecord<z.infer<typeof schema>>(
+const isTabs = recordOf(oneOf(PROCESS_TABS));
+const store = createStoredRecord<Record<string, ProcessTab>>(
   STORAGE_KEY,
   'safepoint:process-tab',
 );
-const parse = (value: string | null) => parseStored(schema, value, {});
+const parse = (value: string | null) => parseStored(isTabs, value, {});
 
 function subscribe(notify: () => void) {
   try {

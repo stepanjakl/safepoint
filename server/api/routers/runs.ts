@@ -3,7 +3,8 @@ import 'server-only';
 import { z } from 'zod';
 
 import { availableModels } from '@/lib/engine/model-provider';
-import { availableModelPlan, modelPlanSchema } from '@/lib/models';
+import { availableModelPlan } from '@/lib/models';
+import { modelPlanSchema } from '../model-schemas';
 import {
   runProcess,
   runProcessIdSchema,

@@ -6,7 +6,7 @@ import { calculate } from '@/lib/engine/calculate';
 import { fingerprintOf, hashOf } from '@/lib/engine/fingerprint';
 import type { KeptRead } from '@/lib/engine/records';
 import type { DefinitionProcess, DefinitionSet } from '@/lib/engine/types';
-import { draftingModelSchema } from '@/lib/models';
+import { draftingModelSchema } from '../model-schemas';
 import { rulebookProcess } from '@/server/operations/kept-processes';
 import {
   crossCheck,
