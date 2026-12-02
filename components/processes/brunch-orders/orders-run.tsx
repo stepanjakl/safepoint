@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import {
   useCallback,
   useContext,
@@ -51,14 +52,16 @@ import {
   useRunDebug,
 } from '@/components/engine/run-parts';
 
-import { OrdersMockRun } from './orders-mock-run';
-
 import {
   ordersAnnouncement,
   ordersRunStatus,
   orderSteps,
 } from './orders-progress';
 import { prefersReducedMotion } from '@/lib/ui/motion';
+
+const OrdersMockRun = dynamic(() =>
+  import('./orders-mock-run').then((module) => module.OrdersMockRun),
+);
 
 const PREFETCH_FRESH_MS = 10_000;
 

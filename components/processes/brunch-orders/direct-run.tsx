@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { inferRouterOutputs } from '@trpc/server';
 import { useEffect, useRef, useState } from 'react';
@@ -45,8 +46,12 @@ import { SOURCE_KINDS, sourceById } from '@/lib/sources/model';
 import { motionTime } from '@/lib/ui/motion-time';
 import type { AppRouter } from '@/server/api/root';
 
-import { DirectMockRun } from './direct-mock-run';
 import { prefersReducedMotion } from '@/lib/ui/motion';
+
+const DirectMockRun = dynamic(() =>
+  import('./direct-mock-run').then((module) => module.DirectMockRun),
+);
+
 type ApplyReplies = inferRouterOutputs<AppRouter>['application'];
 type ApplyReply =
   ApplyReplies['preview'] | ApplyReplies['write'] | ApplyReplies['undo'];
