@@ -1,11 +1,7 @@
 'use client';
 
-import {
-  AnimatePresence,
-  LayoutGroup,
-  motion,
-  useReducedMotion,
-} from 'motion/react';
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
+import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { useWalkthrough } from '@/components/app-shell/walkthrough';

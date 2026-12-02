@@ -4,12 +4,8 @@ import ArrowRotateCounterClockwise from 'blode-icons-react/icons/arrow-rotate-co
 import ChevronTriangleUp from 'blode-icons-react/icons/chevron-triangle-up-small-filled';
 import Cross from 'blode-icons-react/icons/cross-small';
 import Pencil from 'blode-icons-react/icons/pencil';
-import {
-  AnimatePresence,
-  motion,
-  useIsPresent,
-  useReducedMotion,
-} from 'motion/react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
+import { useReducedMotion } from '@/components/ui/reduced-motion';
 import {
   Fragment,
   useCallback,

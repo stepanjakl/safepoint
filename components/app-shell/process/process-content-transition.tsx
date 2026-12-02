@@ -1,6 +1,7 @@
 'use client';
 
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
+import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { useState, type ReactNode } from 'react';
 import { useShellPageNavigation } from '@/components/app-shell/shell-page-transition';
 import { SettledLayer } from '@/components/ui/screen-settled';

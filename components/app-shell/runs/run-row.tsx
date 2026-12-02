@@ -5,7 +5,8 @@ import ArrowRotateClockwise from 'blode-icons-react/icons/arrow-rotate-clockwise
 import BoltFilled from 'blode-icons-react/icons/bolt-filled';
 import Clock from 'blode-icons-react/icons/clock-filled';
 import Cursor from 'blode-icons-react/icons/cursor-1-filled';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { Glyph } from '@/components/ui/glyph';
 import { MorphingText } from '@/components/ui/morphing-text';
 import { RunStatusIcon } from '@/components/ui/run-status-icon';

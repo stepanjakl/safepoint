@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
-import { useReducedMotion } from 'motion/react';
+import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { Button } from '@/components/ui/button';
 import { MorphingText, MORPH_WORDS_MS } from '@/components/ui/morphing-text';
 

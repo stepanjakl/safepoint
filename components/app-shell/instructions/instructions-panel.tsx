@@ -1,6 +1,7 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { Dialog, DialogTrigger, Heading, Popover } from 'react-aria-components';
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { DURATION_PANE, DURATION_STATE } from '@/lib/ui/motion';

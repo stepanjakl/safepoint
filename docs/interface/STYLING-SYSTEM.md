@@ -374,6 +374,15 @@ detail columns, empty states and loading marks obey the same sequence. Keep
 reduced motion immediate. Interaction feedback and ongoing activity retain
 their own timing.
 
+**Read reduced motion with `useReducedMotion` from
+`components/ui/reduced-motion.ts`, never from `motion/react`.** Motion's hook
+keeps the value it read at mount, so a component mounted under one setting
+ignored a change of it: a write section mounted while reduced motion was on
+swapped its content without the fade-out, hidden resize and fade-in once motion
+was back. The project's hook follows `prefers-reduced-motion` as it changes and
+reads `false` while hydrating, as the server rendered. Outside React, use
+`prefersReducedMotion()` from `lib/ui/motion.ts`, which reads it at call time.
+
 **Safari before 26 does not transition registered properties.** While a
 registered custom property (`@property`, such as `--control-face-top`) is
 transitioning, Safari 18 resolves `rem` on that element as if it were `em`.

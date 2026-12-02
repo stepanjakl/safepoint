@@ -1,6 +1,6 @@
 'use client';
 
-import { useReducedMotion } from 'motion/react';
+import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import {
   createContext,

@@ -1,6 +1,7 @@
 'use client';
 
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
+import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 
 import { MORPH_WORDS_MS, MorphingText } from '@/components/ui/morphing-text';

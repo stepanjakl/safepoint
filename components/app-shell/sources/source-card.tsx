@@ -4,7 +4,7 @@ import ArrowRotateClockwise from 'blode-icons-react/icons/arrow-rotate-clockwise
 import CrossSmall from 'blode-icons-react/icons/cross-small';
 import PlusMedium from 'blode-icons-react/icons/plus-medium';
 import TrashCanSimple from 'blode-icons-react/icons/trash-can-simple';
-import { useReducedMotion } from 'motion/react';
+import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {

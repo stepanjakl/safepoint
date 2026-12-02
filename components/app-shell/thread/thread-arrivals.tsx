@@ -8,7 +8,8 @@ import {
   type RefObject,
 } from 'react';
 import ArrowDown from 'blode-icons-react/icons/arrow-down';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useReducedMotion } from '@/components/ui/reduced-motion';
 import type { ProcessStep } from '@/lib/shell/model';
 import { Button } from '@/components/ui/button';
 import { MorphingText } from '@/components/ui/morphing-text';

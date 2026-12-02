@@ -1,11 +1,7 @@
 'use client';
 
-import {
-  AnimatePresence,
-  motion,
-  useIsPresent,
-  useReducedMotion,
-} from 'motion/react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
+import { useReducedMotion } from '@/components/ui/reduced-motion';
 import {
   useCallback,
   useEffectEvent,

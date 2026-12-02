@@ -21,7 +21,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { useReducedMotion } from 'motion/react';
+import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { Button as AriaButton, type ButtonProps } from 'react-aria-components';
 import X from 'blode-icons-react/icons/x';
 import { TooltipArrowShape } from './tooltip';

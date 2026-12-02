@@ -133,6 +133,21 @@ const config = [
     rules: { 'no-restricted-imports': ['error', { patterns: [FENCE] }] },
   },
   {
+    files: ['**/*.{ts,tsx}'],
+    ignores: FENCED,
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "ImportDeclaration[source.value='motion/react'] > ImportSpecifier[imported.name='useReducedMotion']",
+          message:
+            'Use useReducedMotion from @/components/ui/reduced-motion: motion’s keeps the value it read at mount.',
+        },
+      ],
+    },
+  },
+  {
     files: ['lib/engine/**/*.{ts,tsx}'],
     ignores: ['lib/engine/**/*.{test,fixture}.{ts,tsx}'],
     rules: { 'no-restricted-imports': ['error', engine()] },

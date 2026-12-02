@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
+import { useReducedMotion } from '@/components/ui/reduced-motion';
 import ArrowUp from 'blode-icons-react/icons/arrow-up';
 import X from 'blode-icons-react/icons/x';
 import { Button as AriaButton } from 'react-aria-components';

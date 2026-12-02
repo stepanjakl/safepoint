@@ -1,6 +1,7 @@
 'use client';
 
-import { motion, useAnimationControls, useReducedMotion } from 'motion/react';
+import { motion, useAnimationControls } from 'motion/react';
+import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { useRef } from 'react';
 import { EASE_OUT_QUAD } from '@/lib/ui/motion';
 import { BiomorphicSymbol } from './biomorphic-symbol';

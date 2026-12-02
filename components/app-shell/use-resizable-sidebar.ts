@@ -9,7 +9,7 @@ import {
   useState,
   type PointerEvent,
 } from 'react';
-import { useReducedMotion } from 'motion/react';
+import { useReducedMotion } from '@/components/ui/reduced-motion';
 
 import type { SidebarPreferences } from './sidebar-preferences';
 

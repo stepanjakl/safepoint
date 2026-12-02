@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { Brand } from '@/components/ui/brand';
 import { useShellPageNavigation } from '@/components/app-shell/shell-page-transition';
-import { useReducedMotion } from 'motion/react';
+import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { Button as AriaButton } from 'react-aria-components';
 import { cx } from '@/lib/ui/cx';
 import {
