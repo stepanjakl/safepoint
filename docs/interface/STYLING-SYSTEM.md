@@ -10,7 +10,7 @@ Colocated CSS Modules were proposed, trialled on one component, and rejected on 
 
 ## The division
 
-`app/styles/index.css` is the one stylesheet the app loads. It imports everything else, and its import order is the cascade order. Tailwind reads class names from `app/`, `components/` and `lib/` only (`source(none)` and three `@source` lines): this guide, the scripts and the tests name classes nothing renders -- a bare `ground-popover`, `bg-row-hover` the app only writes as `hover:bg-row-hover` -- and each would otherwise be generated. A class written anywhere else is not.
+`app/styles/index.css` is the one stylesheet the app loads. It imports everything else, and its import order is the cascade order. Tailwind reads class names from `app/`, `components/` and `lib/` only (`source(none)` and three `@source` lines): this guide, the scripts and the tests name classes nothing renders -- a bare `ground-popover`, `bg-row-hover` the app only writes as `hover:bg-row-hover` -- and each would otherwise be generated. A class written anywhere else is not, and neither is a theme variable read only there: a test that measures against a token reads the role or geometry token the utility compiles to (`--edge-rule`), never a Tailwind theme variable such as `--default-border-width`.
 
 | Where                          | Holds                                                                                                         | Test for belonging                     |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
