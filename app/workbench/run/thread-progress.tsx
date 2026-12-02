@@ -22,7 +22,7 @@ import {
   type Scene,
 } from '../draft-progress/script';
 import { ScriptControls } from '../draft-progress/script-controls';
-import { SPEEDS, useSlowMotion } from './slow-motion';
+import { SpeedPicker, useSlowMotion } from './slow-motion';
 
 type Variant = 'pills' | 'name' | 'bar' | 'segments' | 'sticky';
 
@@ -285,18 +285,7 @@ export function ThreadProgress({
         >
           Whole cards
         </Button>
-        <div role="group" aria-label="Speed" className="flex gap-2">
-          {SPEEDS.map((speed) => (
-            <Button
-              key={speed.rate}
-              variant={speed.rate === rate ? 'primary' : 'secondary'}
-              aria-pressed={speed.rate === rate}
-              onPress={() => setRate(speed.rate)}
-            >
-              {speed.label}
-            </Button>
-          ))}
-        </div>
+        <SpeedPicker rate={rate} onChange={setRate} />
       </ScriptControls>
       <div ref={figure} className="draft-thread-options mt-6 gap-x-6 gap-y-10">
         {VARIANTS.map((variant) => (

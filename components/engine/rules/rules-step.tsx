@@ -408,29 +408,9 @@ export function RulesStep({
                 }
                 onDecide={(decision, note) => {
                   if (mock && current) {
-                    const now = new Date().toISOString();
                     keep({
                       ...current,
-                      set: {
-                        ...current.set,
-                        definitions: current.set.definitions.map((d) =>
-                          d.id === item.id
-                            ? decision === 'accept'
-                              ? {
-                                  ...d,
-                                  approvedAt: now,
-                                  deniedAt: null,
-                                  denial: null,
-                                }
-                              : {
-                                  ...d,
-                                  approvedAt: null,
-                                  deniedAt: now,
-                                  denial: note ?? null,
-                                }
-                            : d,
-                        ),
-                      },
+                      set: decidedHere(current.set, item.id, decision, note),
                     });
                     return;
                   }
@@ -508,28 +488,7 @@ export function RulesStep({
         onClose={() => setDebugging(null)}
       />
       {appliedRules ? (
-        <div className="grid gap-3">
-          <ul
-            role="list"
-            aria-label="Applied rules"
-            className="text-dense divide-rule-faint divide-y"
-          >
-            {appliedRules.map((rule) => (
-              <li key={rule.id} className="py-3 first:pt-0 last:pb-0">
-                {rule.text}
-              </li>
-            ))}
-          </ul>
-          {sheet?.showRules ? (
-            <Button
-              size="small"
-              className="justify-self-start"
-              onPress={sheet.showRules}
-            >
-              Open the Rules tab
-            </Button>
-          ) : null}
-        </div>
+        <AppliedRules rules={appliedRules} onShowRules={sheet?.showRules} />
       ) : rulebook ? (
         <p className="text-dense text-muted">
           {applied.isPending
@@ -683,20 +642,11 @@ export function RulesStep({
           ) : profile && !dataConfirmed ? (
             <p className="text-dense text-muted">{CONFIRM_FIRST}</p>
           ) : null}
-          <p
-            role="status"
-            className={
-              writing || drafting?.running || said !== null || drafting?.error
-                ? 'text-meta text-muted'
-                : 'sr-only'
-            }
-          >
-            {drafting?.running
-              ? drafting.step
-              : writing
-                ? 'Working… writing one can take a minute.'
-                : (said ?? drafting?.error ?? '')}
-          </p>
+          <DraftStatus
+            drafting={drafting}
+            writing={writing}
+            problem={said ?? (drafting?.error || null)}
+          />
         </section>
       ) : (
         <>
@@ -724,18 +674,7 @@ export function RulesStep({
               {said ?? drafting?.error}
             </AlertBox>
           </Reveal>
-          <p
-            role="status"
-            className={
-              writing || drafting?.running ? 'text-meta text-muted' : 'sr-only'
-            }
-          >
-            {drafting?.running
-              ? drafting.step
-              : writing
-                ? 'Working… writing one can take a minute.'
-                : ''}
-          </p>
+          <DraftStatus drafting={drafting} writing={writing} problem={null} />
         </>
       )}
 
@@ -765,6 +704,86 @@ export function RulesStep({
         </>
       )}
     </div>
+  );
+}
+
+function decidedHere(
+  set: DefinitionSet,
+  id: string,
+  decision: 'accept' | 'deny',
+  note: string | undefined,
+): DefinitionSet {
+  const now = new Date().toISOString();
+  return {
+    ...set,
+    definitions: set.definitions.map((d) =>
+      d.id !== id
+        ? d
+        : decision === 'accept'
+          ? { ...d, approvedAt: now, deniedAt: null, denial: null }
+          : { ...d, approvedAt: null, deniedAt: now, denial: note ?? null },
+    ),
+  };
+}
+
+function AppliedRules({
+  rules,
+  onShowRules,
+}: {
+  rules: readonly { id: string; text: string }[];
+  onShowRules: (() => void) | undefined;
+}) {
+  return (
+    <div className="grid gap-3">
+      <ul
+        role="list"
+        aria-label="Applied rules"
+        className="text-dense divide-rule-faint divide-y"
+      >
+        {rules.map((rule) => (
+          <li key={rule.id} className="py-3 first:pt-0 last:pb-0">
+            {rule.text}
+          </li>
+        ))}
+      </ul>
+      {onShowRules ? (
+        <Button
+          size="small"
+          className="justify-self-start"
+          onPress={onShowRules}
+        >
+          Open the Rules tab
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+function DraftStatus({
+  drafting,
+  writing,
+  problem,
+}: {
+  drafting: DraftProgress | null | undefined;
+  writing: boolean;
+  problem: string | null;
+}) {
+  const running = drafting?.running ?? false;
+  return (
+    <p
+      role="status"
+      className={
+        writing || running || problem !== null
+          ? 'text-meta text-muted'
+          : 'sr-only'
+      }
+    >
+      {running
+        ? drafting?.step
+        : writing
+          ? 'Working… writing one can take a minute.'
+          : (problem ?? '')}
+    </p>
   );
 }
 

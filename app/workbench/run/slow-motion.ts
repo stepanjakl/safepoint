@@ -1,4 +1,4 @@
 export {
-  PLAYER_SPEEDS as SPEEDS,
+  SpeedPicker,
   useSlowMotion,
 } from '@/components/app-shell/thread/thread-player';

@@ -9,7 +9,7 @@ import {
   type ThreadLook,
 } from '@/components/app-shell/thread/thread-step';
 import { Button } from '@/components/ui/button';
-import { SPEEDS, useSlowMotion } from './slow-motion';
+import { SpeedPicker, useSlowMotion } from './slow-motion';
 import { ShimmerDirections } from './shimmer-directions';
 import { ThreadProgress } from './thread-progress';
 import { BrunchPlayer, BrunchStages } from './brunch-player';
@@ -173,18 +173,7 @@ function MarkLifecycle() {
         <Button aria-pressed={auto} onPress={() => setAuto(!auto)}>
           {auto ? 'Stop loop' : 'Loop'}
         </Button>
-        <div role="group" aria-label="Speed" className="flex gap-2">
-          {SPEEDS.map((speed) => (
-            <Button
-              key={speed.rate}
-              variant={speed.rate === rate ? 'primary' : 'secondary'}
-              aria-pressed={speed.rate === rate}
-              onPress={() => setRate(speed.rate)}
-            >
-              {speed.label}
-            </Button>
-          ))}
-        </div>
+        <SpeedPicker rate={rate} onChange={setRate} />
         <p className="readout text-muted" aria-live="polite">
           {PHASE_LABELS[phase]}
         </p>

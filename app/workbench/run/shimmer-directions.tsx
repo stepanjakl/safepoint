@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
 import { SegmentedRing } from '@/components/app-shell/thread/thread-step';
 import { Button } from '@/components/ui/button';
-import { SPEEDS, useSlowMotion } from './slow-motion';
+import { SpeedPicker, useSlowMotion } from './slow-motion';
 
 type Direction = 'current' | 'count' | 'arcs' | 'letters' | 'quieten';
 
@@ -75,18 +75,7 @@ export function ShimmerDirections() {
         >
           Restart
         </Button>
-        <div role="group" aria-label="Speed" className="flex gap-2">
-          {SPEEDS.map((speed) => (
-            <Button
-              key={speed.rate}
-              variant={speed.rate === rate ? 'primary' : 'secondary'}
-              aria-pressed={speed.rate === rate}
-              onPress={() => setRate(speed.rate)}
-            >
-              {speed.label}
-            </Button>
-          ))}
-        </div>
+        <SpeedPicker rate={rate} onChange={setRate} />
       </div>
       <div
         key={run}

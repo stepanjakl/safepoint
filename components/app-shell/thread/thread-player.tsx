@@ -16,10 +16,42 @@ export type ThreadPlayerStep = {
   group?: 'main' | 'branch';
 };
 
-export const PLAYER_SPEEDS = [
+const PLAYER_SPEEDS = [
   { rate: 1, label: '1×' },
   { rate: 0.25, label: '¼×' },
 ] as const;
+
+export function SpeedPicker({
+  rate,
+  onChange,
+  label = 'Speed',
+  size,
+}: {
+  rate: number;
+  onChange: (rate: number) => void;
+  label?: string;
+  size?: 'small';
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={size ? 'flex items-center gap-1' : 'flex gap-2'}
+    >
+      {PLAYER_SPEEDS.map((speed) => (
+        <Button
+          key={speed.rate}
+          size={size}
+          variant={speed.rate === rate ? 'primary' : 'secondary'}
+          aria-pressed={speed.rate === rate}
+          onPress={() => onChange(speed.rate)}
+        >
+          {speed.label}
+        </Button>
+      ))}
+    </div>
+  );
+}
 
 export function useSlowMotion(
   container: RefObject<HTMLElement | null>,
@@ -204,23 +236,12 @@ export function ThreadPlayerBar({
         </Select>
       </label>
 
-      <div
-        role="group"
-        aria-label="Playback speed"
-        className="flex items-center gap-1"
-      >
-        {PLAYER_SPEEDS.map((speed) => (
-          <Button
-            key={speed.rate}
-            size="small"
-            variant={speed.rate === rate ? 'primary' : 'secondary'}
-            aria-pressed={speed.rate === rate}
-            onPress={() => onRateChange(speed.rate)}
-          >
-            {speed.label}
-          </Button>
-        ))}
-      </div>
+      <SpeedPicker
+        rate={rate}
+        onChange={onRateChange}
+        label="Playback speed"
+        size="small"
+      />
 
       <p role="status" className="sr-only">
         Stage {index + 1} of {steps.length}: {current.label}.
