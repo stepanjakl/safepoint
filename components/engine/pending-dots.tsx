@@ -96,7 +96,6 @@ export function PendingDots({
   }, [key]);
 
   if (!pending.length) return null;
-  const reduced = typeof window !== 'undefined' && prefersReducedMotion();
   return (
     <nav
       ref={nav}
@@ -125,7 +124,7 @@ export function PendingDots({
             className="rules-dot bg-severity-bar"
             onClick={() =>
               document.getElementById(anchorOf(item.id))?.scrollIntoView({
-                behavior: reduced ? 'auto' : 'smooth',
+                behavior: prefersReducedMotion() ? 'auto' : 'smooth',
                 block: 'start',
               })
             }
