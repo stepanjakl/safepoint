@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from 'react';
 
-const AGENTATION_SELECTOR =
-  'agentation-toolbar, [data-agentation-root], [data-feedback-toolbar], [data-annotation-popup], [data-annotation-marker], [data-agentation-portal]';
+const DEV_TOOLS_SELECTOR =
+  'agentation-toolbar, [data-agentation-root], [data-feedback-toolbar], [data-annotation-popup], [data-annotation-marker], [data-agentation-portal], [data-style-inspector]';
 
 export function useAgentationPopoverProps(
   triggerRef?: RefObject<HTMLElement | null>,
@@ -18,7 +18,7 @@ export function useAgentationPopoverProps(
   return {
     isNonModal: true,
     shouldCloseOnInteractOutside: (element) =>
-      !element.closest(AGENTATION_SELECTOR) &&
+      !element.closest(DEV_TOOLS_SELECTOR) &&
       !triggerRef?.current?.contains(element),
   };
 }
@@ -44,7 +44,7 @@ export function useAgentationPopoverDismiss(
       if (!(target instanceof Element)) return;
       if (popoverRef.current?.contains(target)) return;
       if (triggerRef?.current?.contains(target)) return;
-      if (target.closest(AGENTATION_SELECTOR)) return;
+      if (target.closest(DEV_TOOLS_SELECTOR)) return;
       onClose();
     };
     document.addEventListener('pointerdown', onPointerDown);
@@ -64,6 +64,8 @@ export function useNonModalPopover(
     isNonModal: true,
     shouldCloseOnInteractOutside:
       agentationProps.shouldCloseOnInteractOutside ??
-      ((element: Element) => !triggerRef.current?.contains(element)),
+      ((element: Element) =>
+        !element.closest(DEV_TOOLS_SELECTOR) &&
+        !triggerRef.current?.contains(element)),
   };
 }
