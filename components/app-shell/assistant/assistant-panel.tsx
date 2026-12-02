@@ -75,7 +75,11 @@ export function AssistantPanel({
   };
 
   return (
-    <div className="assistant-panel" data-docked={docked || undefined}>
+    <div
+      className="assistant-panel"
+      data-docked={docked || undefined}
+      data-closed={!assistant.open || undefined}
+    >
       <header className="assistant-bar flex items-center justify-between gap-3">
         {docked ? null : <h2 className="text-title font-medium">Assistant</h2>}
         <span className="ms-auto flex items-center gap-2">

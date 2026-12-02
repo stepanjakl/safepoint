@@ -62,6 +62,14 @@
     transform-origin: 50% 35.416667%;
     animation: assistant-blink var(--assistant-blink-cycle) ease-in-out infinite;
   }
+  .assistant-panel[data-closed] .assistant-mark-eyes {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .assistant-mark-eyes {
+      animation: none;
+    }
+  }
   @keyframes assistant-blink {
     0%,
     44%,
