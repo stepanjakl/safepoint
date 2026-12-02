@@ -290,12 +290,17 @@ test('a draft under way shows its last rule when it ends, through a failed reque
       drafting: { step: 'Writing 5 of 5: Rule 4…', error: null, running },
     }),
   });
-  let asked = 0;
-  await mockProcedure(page, 'rules.get', () => {
-    asked += 1;
-    if (asked <= 2) return rules(partial, true);
-    if (asked === 3) return { raw: { status: 500, body: '<!DOCTYPE html>' } };
-    return rules(frozen, false);
+  let drafting = true;
+  let draftedOnRead = false;
+  let failed = false;
+  await mockProcedure(page, 'rules.get', ({ readId }) => {
+    if (drafting) {
+      draftedOnRead ||= readId !== null;
+      return rules(partial, true);
+    }
+    if (failed) return rules(frozen, false);
+    failed = true;
+    return { raw: { status: 500, body: '<!DOCTYPE html>' } };
   });
 
   await page.goto('/processes/brunch-orders');
@@ -304,14 +309,23 @@ test('a draft under way shows its last rule when it ends, through a failed reque
     .getByRole('button', { name: 'Read the sheet', exact: true })
     .last()
     .click();
-  await expect(page.getByText('Not written').first()).toBeVisible();
+  const last = page
+    .getByRole('list', { name: 'Calculations and checks' })
+    .locator('> li')
+    .last();
+  const formula = last.getByRole('group', { name: /^Formula of / });
+  await expect(last.getByText('Writing', { exact: true })).toBeVisible();
+  await expect(formula).toHaveCount(0);
+  await expect.poll(() => draftedOnRead).toBe(true);
+  drafting = false;
   await expect(
     page.locator('ol.thread').getByText('0 of 5 accepted').first(),
   ).toBeVisible({
     timeout: 15_000,
   });
-  expect(asked).toBeGreaterThan(3);
-  await expect(page.getByText('Not written')).toHaveCount(0);
+  expect(failed).toBe(true);
+  await expect(formula).toBeVisible();
+  await expect(page.getByText('Writing', { exact: true })).toHaveCount(0);
 });
 
 test('what the model read as context is there to question', async ({
