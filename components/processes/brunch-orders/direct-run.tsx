@@ -48,8 +48,9 @@ import type { AppRouter } from '@/server/api/root';
 
 import { prefersReducedMotion } from '@/lib/ui/motion';
 
-const DirectMockRun = dynamic(() =>
-  import('./direct-mock-run').then((module) => module.DirectMockRun),
+const DirectMockRun = dynamic(
+  () => import('./direct-mock-run').then((module) => module.DirectMockRun),
+  { loading: () => null },
 );
 
 type ApplyReplies = inferRouterOutputs<AppRouter>['application'];

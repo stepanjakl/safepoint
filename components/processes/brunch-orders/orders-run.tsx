@@ -50,8 +50,9 @@ import {
 import { prefersReducedMotion } from '@/lib/ui/motion';
 import { useOrdersPrefetch } from './orders-prefetch';
 
-const OrdersMockRun = dynamic(() =>
-  import('./orders-mock-run').then((module) => module.OrdersMockRun),
+const OrdersMockRun = dynamic(
+  () => import('./orders-mock-run').then((module) => module.OrdersMockRun),
+  { loading: () => null },
 );
 
 export function OrdersRun({ process }: { process: ProcessSummary }) {

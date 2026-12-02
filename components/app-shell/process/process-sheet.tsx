@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'motion/react';
-import dynamic from 'next/dynamic';
+import { lazyComponent } from '@/components/ui/lazy-component';
 import {
   Activity,
   createContext,
@@ -48,9 +48,10 @@ import { TAB_PACE, useSwap } from '@/components/ui/swap';
 import { watchScrollBox } from '@/components/ui/edge-scroll';
 import { motionTime } from '@/lib/ui/motion-time';
 
-const ProcessPanels = dynamic(() =>
+const ProcessPanels = lazyComponent(() =>
   import('./process-panels').then((module) => module.ProcessPanels),
 );
+export const preloadProcessPanels = ProcessPanels.preload;
 
 const TAB_MOTION = (): 'fade' => 'fade';
 

@@ -66,8 +66,12 @@ import {
 } from '@/lib/engine/types';
 import { plural } from '@/lib/ui/plural';
 
-const RulesDebug = dynamic(() =>
-  import('@/components/engine/rules-debug').then((module) => module.RulesDebug),
+const RulesDebug = dynamic(
+  () =>
+    import('@/components/engine/rules-debug').then(
+      (module) => module.RulesDebug,
+    ),
+  { loading: () => null },
 );
 
 export type RulesProgress = {
