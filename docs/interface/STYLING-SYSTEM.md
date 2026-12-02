@@ -379,8 +379,9 @@ their own timing.
 keeps the value it read at mount, so a component mounted under one setting
 ignored a change of it: a write section mounted while reduced motion was on
 swapped its content without the fade-out, hidden resize and fade-in once motion
-was back. The project's hook follows `prefers-reduced-motion` as it changes and
-reads `false` while hydrating, as the server rendered. Outside React, use
+was back. The project's hook starts from the same value Motion's did, so the
+first render is unchanged, then follows `prefers-reduced-motion` as it changes.
+Outside React, use
 `prefersReducedMotion()` from `lib/ui/motion.ts`, which reads it at call time.
 
 **Safari before 26 does not transition registered properties.** While a
