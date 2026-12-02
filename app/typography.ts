@@ -1,4 +1,3 @@
-import { GeistMono } from 'geist/font/mono';
 import { GeistSans } from 'geist/font/sans';
 import {
   IBM_Plex_Mono,
@@ -29,6 +28,15 @@ const glide = localFont({
   ],
   variable: '--font-glide',
   display: 'swap',
+  preload: false,
+});
+
+const geistMono = localFont({
+  src: '../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2',
+  variable: '--font-geist-mono',
+  adjustFontFallback: false,
+  fallback: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+  weight: '100 900',
   preload: false,
 });
 
@@ -131,7 +139,7 @@ const orbitron = Orbitron({
 
 export const fontVariables = [
   GeistSans.variable,
-  GeistMono.variable,
+  geistMono.variable,
   glide.variable,
   glideMono.variable,
   inter.variable,
