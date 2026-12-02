@@ -199,7 +199,10 @@ test('accepted intent and rule keep the pressed button in place', async ({
 
   await page.goto('/processes/brunch-orders');
   await page.getByRole('button', { name: 'Start run' }).first().click();
-  await page.getByRole('button', { name: 'Read the sheet' }).last().click();
+  await page
+    .getByRole('button', { name: 'Read the sheet', exact: true })
+    .last()
+    .click();
 
   const intent = page
     .getByRole('button', { name: 'Accept', exact: true })
