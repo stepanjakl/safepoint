@@ -1,11 +1,14 @@
-import { TRPCError } from '@trpc/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { inScratchStorage } from '@/lib/engine/scratch.fixture';
-import { readWholeSheet, type SheetRead } from '@/lib/sheets/composio';
+import {
+  readWholeSheet,
+  SHEET_ENV,
+  type SheetRead,
+} from '@/lib/sheets/composio';
 import { sourceReads } from '@/server/db/schema';
 
-import { appRouter } from '../root';
+import { caller, failure } from '../run.fixture';
 
 vi.mock('@/lib/sheets/composio', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/sheets/composio')>()),
@@ -13,13 +16,6 @@ vi.mock('@/lib/sheets/composio', async (importOriginal) => ({
 }));
 
 const SOURCE = 'brunch-store-sheet';
-const SHEET_ENV = [
-  'COMPOSIO_API_KEY',
-  'COMPOSIO_USER_ID',
-  'COMPOSIO_GOOGLESHEETS_ACCOUNT_ID',
-  'GOOGLE_SHEETS_SPREADSHEET_ID',
-];
-
 const sheet: SheetRead = {
   readAt: '2026-11-13T09:00:00.000Z',
   connection: { userId: 'user', connectedAccountId: 'account' },
@@ -44,21 +40,6 @@ const sheet: SheetRead = {
     },
   ],
 };
-
-const caller = () =>
-  appRouter.createCaller({
-    request: new Request('http://localhost:3000/api/trpc'),
-  });
-
-async function failure(promise: Promise<unknown>) {
-  const error = await promise.then(
-    () => null,
-    (thrown: unknown) => thrown,
-  );
-  expect(error).toBeInstanceOf(TRPCError);
-  const { code, message } = error as TRPCError;
-  return { code, message };
-}
 
 describe('sources router', () => {
   const { database: db } = inScratchStorage();

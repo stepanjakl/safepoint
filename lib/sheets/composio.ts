@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 const GOOGLESHEETS_TOOLKIT_VERSION = '20261001_00';
 
-const SHEET_ENV = [
+export const SHEET_ENV = [
   'COMPOSIO_API_KEY',
   'COMPOSIO_USER_ID',
   'COMPOSIO_GOOGLESHEETS_ACCOUNT_ID',

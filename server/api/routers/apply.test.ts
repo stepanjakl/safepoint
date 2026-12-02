@@ -4,6 +4,7 @@ import type { DecisionMade, OutputSheet } from '@/lib/engine/apply';
 import { capturedRead, capturedTabs } from '@/lib/engine/captured.fixture';
 import { fingerprintOf, hashOf } from '@/lib/engine/fingerprint';
 import { inScratchStorage } from '@/lib/engine/scratch.fixture';
+import { SHEET_ENV } from '@/lib/sheets/composio';
 import type { Database } from '@/server/db/client';
 import { keepStandInRead } from '@/server/storage/reads.fixture';
 import type { DefinitionSet, Proposal } from '@/lib/engine/types';
@@ -68,13 +69,6 @@ vi.mock('@/server/storage/reads/run-reads', async (importOriginal) => {
 const PUBLISHED = brunchOrdersProcess.instructions.text;
 const EARLIER = `${PUBLISHED}\nAn earlier version.`;
 const THURSDAY = '2026-10-29T08:45:00.000Z';
-const SHEET_ENV = [
-  'COMPOSIO_API_KEY',
-  'COMPOSIO_USER_ID',
-  'COMPOSIO_GOOGLESHEETS_ACCOUNT_ID',
-  'GOOGLE_SHEETS_SPREADSHEET_ID',
-];
-
 const record = (order: number) => ({
   action: 'set' as const,
   values: { order },

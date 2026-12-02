@@ -7,7 +7,7 @@ import { inScratchStorage } from '@/lib/engine/scratch.fixture';
 import { keepText, TEXT } from '@/lib/engine/set.fixture';
 import { hashOf } from '@/lib/engine/fingerprint';
 import { BRUNCH_ORDERS_DEFINITIONS as owner } from '@/lib/processes/brunch-orders/process';
-import { readWholeSheet } from '@/lib/sheets/composio';
+import { readWholeSheet, SHEET_ENV } from '@/lib/sheets/composio';
 import { accepted, keepAsCurrent } from '@/server/api/run.fixture';
 
 import { GET, POST } from './route';
@@ -27,13 +27,6 @@ vi.mock('@/lib/sheets/composio', async (importOriginal) => ({
 }));
 
 const BASE = 'http://localhost:3000/api/trpc';
-const SHEET_ENV = [
-  'COMPOSIO_API_KEY',
-  'COMPOSIO_USER_ID',
-  'COMPOSIO_GOOGLESHEETS_ACCOUNT_ID',
-  'GOOGLE_SHEETS_SPREADSHEET_ID',
-];
-
 const call = (path: string, body: string) =>
   POST(
     new Request(`${BASE}/${path}`, {
