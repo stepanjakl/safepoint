@@ -50,7 +50,7 @@ export type AsideLayer = {
 };
 
 export const PANEL =
-  'control-face surface-floating rounded-shell relative h-full overflow-clip';
+  'control-face surface-floating rounded-drawer relative h-full overflow-clip';
 
 export const CLOSE_BUTTON =
   'control-face control-hairline control-drawer-close text-muted-strong interact:control-drawer-close-hover interact:text-primary grid size-8 flex-none cursor-pointer place-items-center rounded-full';

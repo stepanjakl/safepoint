@@ -122,6 +122,7 @@
   --font-weight-book: 450;
   --font-weight-label: 550;
   --radius-shell: 0.625rem;
+  --radius-drawer: var(--drawer-corner);
   --spacing-shell-inset: 10px;
   --spacing-shell-header: calc(
     var(--slant-height) + 2 *

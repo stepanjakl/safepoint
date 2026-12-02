@@ -182,9 +182,9 @@
       --slant-layout-border-width: 0px;
       --slant-paint-bleed: var(--spacing-control-edge);
       --notch-side-cover: '';
-      --notch-bend-top: var(--radius-icon);
-      --notch-corner: var(--radius-icon);
-      --slant-radius: var(--radius-icon);
+      --notch-bend-top: var(--notch-corner-narrow);
+      --notch-corner: var(--notch-corner-narrow);
+      --slant-radius: var(--notch-corner-narrow);
       --narrow-notch-edge: var(--edge-ring);
       --narrow-notch-floor-inset: calc(var(--notch-gap) + var(--narrow-notch-edge));
       --narrow-notch-slope-inset: calc(

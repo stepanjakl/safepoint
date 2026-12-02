@@ -181,6 +181,8 @@
   --notch-angle: 25deg;
   --notch-bend-top: var(--radius-shell);
   --notch-corner: var(--radius-shell);
+  --notch-corner-narrow: var(--radius-icon);
+  --drawer-corner: var(--notch-corner);
   --notch-gap: 0.3125rem;
   --slant-gap: 0.1875rem;
   --slant-corner-balance: 0.5;
@@ -190,4 +192,9 @@
     var(--sp-text-title) * var(--sp-text-title--lh) + 2 *
       (var(--spacing-shell-inset) + var(--spacing-control-edge))
   );
+}
+@media (width < 56.25rem) {
+  :root {
+    --drawer-corner: var(--notch-corner-narrow);
+  }
 }

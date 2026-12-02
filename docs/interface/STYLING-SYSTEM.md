@@ -136,6 +136,14 @@ Named for what they enclose. Pulled in from Tailwind's 4/8/12/16 so corners read
 | `icon`    | 8px   | icon squares, their tiles, 32px buttons         |
 | `shell`   | 10px  | panes, cards, dialogs, the drawer, 36px buttons |
 
+A drawer's panel rounds with `rounded-drawer`, which reads `--drawer-corner`
+(`app/styles/geometry.css`): the notch's corner, and below the narrow
+breakpoint `--notch-corner-narrow`, the radius the header's notch buttons take
+there. An open drawer lies over a notch button in the pane's corner, so the two
+radii are one token; a larger drawer corner would show the button's corner
+beneath it. The menu drawer, the assistant drawer and the process drawers all
+draw the same `PANEL` (`components/app-shell/drawer-aside.tsx`).
+
 ## Colour
 
 There is one colour system. Neutrals come from a generated ramp; every hue comes from Radix. Tailwind's palette is removed -- `@theme inline` opens with `--color-*: initial` -- so `bg-zinc-200` does not compile and colour completion offers only the app's roles. `@theme inline` emits no variables, so a stylesheet always reads an `--sp-*` role, never a `--color-*` name; `white` and `black` are written as keywords.
@@ -755,6 +763,7 @@ sheet draws under it, so the floor, the turn and the side are one line.
 | `--notch-bend-bottom`                                                  | unset: the first control's bottom-left radius + `--notch-gap`             | where the slope lands on the floor; unset, it stays concentric with the control beside it                                                                                                                                                                                           |
 | `--slant-height`                                                       | one title line + 2 × (`--spacing-shell-inset` + `--spacing-control-edge`) | a slanted control's height, sized so the heading -- centred in a header that holds the notch's inset evenly above and below the controls -- keeps at least the shell inset above and below; the edge-width either side gives back the icons' 1px optical lift evenly                |
 | `--notch-corner`                                                       | `--radius-shell`                                                          | where the floor turns down the pane's side                                                                                                                                                                                                                                          |
+| `--notch-corner-narrow`                                                | `--radius-icon`                                                           | the notch's corner, bend and slant radius below the narrow breakpoint, and the drawer's corner there                                                                                                                                                                                |
 | `--notch-gap`                                                          | 0.375rem                                                                  | canvas held between the controls and every edge round them -- the slope, the floor, the pane's top edge and side -- square to each; `.notch` insets by the gap plus `--spacing-control-edge` where the edge is drawn inside its box, and by the gap over cos(angle) along the slope |
 | `--slant-gap`                                                          | 0.25rem                                                                   | between two slants sharing a seam, square to it                                                                                                                                                                                                                                     |
 | `--slant-corner-balance`                                               | 0.5                                                                       | how far a slanted corner's radius follows its angle: 0 is one radius on every corner, 1 gives each the tangent length of a square corner                                                                                                                                            |

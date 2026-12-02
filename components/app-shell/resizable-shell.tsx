@@ -33,6 +33,7 @@ import {
 } from '@/components/app-shell/assistant/assistant-state';
 import { AssistantPanel } from '@/components/app-shell/assistant/assistant-panel';
 import { SidebarResizeHandle, SidebarSizeProbes } from './sidebar-resize';
+import { PANEL } from './drawer-aside';
 import { usePathname } from 'next/navigation';
 import { useShellPageNavigation } from './shell-page-transition';
 import { useProcessNames } from './process/process-names-store';
@@ -465,7 +466,7 @@ export function ResizableShell({
             data-resizing={right.preview !== null || undefined}
             data-dragging={right.isDragging || undefined}
           >
-            <Modal className="assistant-modal bg-canvas rounded-shell relative h-full min-h-0">
+            <Modal className="assistant-modal relative h-full min-h-0">
               <Dialog
                 id={right.navigationId}
                 aria-label="Assistant"
@@ -473,7 +474,7 @@ export function ResizableShell({
               >
                 <div className="h-full" onKeyDown={onPanelKeyDown}>
                   <SidebarResizeHandle controller={right} />
-                  {panel}
+                  <div className={`${PANEL} ground-floating`}>{panel}</div>
                 </div>
               </Dialog>
             </Modal>
