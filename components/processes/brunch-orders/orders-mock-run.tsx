@@ -73,7 +73,6 @@ import {
 } from '@/lib/processes/brunch-orders/data';
 import { BRUNCH_ORDERS_DEFINITIONS as owner } from '@/lib/processes/brunch-orders/process';
 import { COMING } from '@/lib/processes/brunch-orders/steps';
-import type { ProcessStep } from '@/lib/shell/model';
 import { sourceById } from '@/lib/sources/model';
 import { motionTime } from '@/lib/ui/motion-time';
 import { useWorkingFavicon } from '@/components/app-shell/runs/working-favicon';
@@ -785,49 +784,6 @@ export function OrdersMockRun({
   )
     finishRestoring();
 
-  const status = (step: ProcessStep): ProcessStep['status'] =>
-    step.id === 'instructions'
-      ? 'complete'
-      : step.id === 'read'
-        ? readId
-          ? 'complete'
-          : 'attention'
-        : step.id === 'rules'
-          ? rules?.running
-            ? 'running'
-            : rulesDone
-              ? 'complete'
-              : readId
-                ? 'attention'
-                : 'pending'
-          : step.id === 'calculate'
-            ? !rulesDone
-              ? 'pending'
-              : calculated?.checked
-                ? calculated.agreed === calculated.total
-                  ? 'complete'
-                  : 'attention'
-                : !debug && calculated
-                  ? 'complete'
-                  : 'attention'
-            : step.id === 'propose'
-              ? !canPropose
-                ? 'pending'
-                : proposed?.running
-                  ? 'running'
-                  : canApply
-                    ? 'complete'
-                    : 'attention'
-              : step.id === 'apply'
-                ? !canApply
-                  ? 'pending'
-                  : effectiveApplied?.status === 'verified'
-                    ? 'complete'
-                    : effectiveApplied?.status === 'mismatch'
-                      ? 'blocked'
-                      : 'attention'
-                : 'pending';
-
   const latest = !readId
     ? 'read'
     : !rulesDone
@@ -850,21 +806,20 @@ export function OrdersMockRun({
   });
   useRunProgress(selection, kept.id, kept.status, runStatus);
 
-  const steps = orderSteps(
-    {
-      rules,
-      rulesDone,
-      allAccepted: rulesDone,
-      calculated,
-      debug,
-      canPropose,
-      proposed,
-      canApply,
-      applied: effectiveApplied,
-      toWrite: previewChanges.length,
-    },
-    status,
-  );
+  const steps = orderSteps({
+    hasRead: Boolean(readId),
+    rules,
+    rulesDone,
+    allAccepted: rulesDone,
+    calculated,
+    debug,
+    canPropose,
+    proposed,
+    decided: canApply,
+    canApply,
+    applied: effectiveApplied,
+    toWrite: previewChanges.length,
+  });
 
   return (
     <div ref={container}>

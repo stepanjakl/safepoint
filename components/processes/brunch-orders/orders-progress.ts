@@ -84,6 +84,7 @@ export function stoppedFlag(error: string): string {
 }
 
 export type OrdersState = {
+  hasRead: boolean;
   rules: RulesProgress | undefined;
   rulesDone: boolean;
   allAccepted: boolean;
@@ -91,10 +92,47 @@ export type OrdersState = {
   debug: boolean;
   canPropose: boolean;
   proposed: ProposeProgress | undefined;
+  decided: boolean;
   canApply: boolean;
   applied: ApplyProgress | undefined;
   toWrite: number;
 };
+
+function stepStatus(
+  step: ProcessStep,
+  state: OrdersState,
+): ProcessStep['status'] {
+  const { rules, calculated, proposed, applied } = state;
+  switch (step.id) {
+    case 'instructions':
+      return 'complete';
+    case 'read':
+      return state.hasRead ? 'complete' : 'attention';
+    case 'rules':
+      if (rules?.running) return 'running';
+      if (state.rulesDone) return 'complete';
+      return state.hasRead ? 'attention' : 'pending';
+    case 'calculate':
+      if (!state.rulesDone) return 'pending';
+      if (calculated?.checked)
+        return calculated.agreed === calculated.total
+          ? 'complete'
+          : 'attention';
+      return !state.debug && calculated ? 'complete' : 'attention';
+    case 'propose':
+      if (!state.canPropose) return 'pending';
+      if (proposed?.running) return 'running';
+      return state.decided ? 'complete' : 'attention';
+    case 'apply':
+      if (!state.canApply) return 'pending';
+      if (applied?.status === 'mismatch') return 'blocked';
+      return state.toWrite === 0 || applied?.status === 'verified'
+        ? 'complete'
+        : 'attention';
+    default:
+      return 'pending';
+  }
+}
 
 function stepLabel(step: ProcessStep, state: OrdersState) {
   const { rules, calculated, proposed, applied } = state;
@@ -152,14 +190,11 @@ function stepFlag(
   return undefined;
 }
 
-export function orderSteps(
-  state: OrdersState,
-  status: (step: ProcessStep) => ProcessStep['status'],
-): ProcessStep[] {
+export function orderSteps(state: OrdersState): ProcessStep[] {
   const { rules } = state;
   return ORDER_STEPS.map<ProcessStep>((step) => ({
     ...step,
-    status: status(step),
+    status: stepStatus(step, state),
     label: stepLabel(step, state),
     labelTone:
       step.id === 'apply' && state.applied?.status === 'verified'

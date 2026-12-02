@@ -23,7 +23,7 @@ import {
 import { Thread } from '@/components/app-shell/thread/thread-arrivals';
 import { ResponseSection } from '@/components/app-shell/thread/thread-page';
 import { AlertBox } from '@/components/ui/alert-box';
-import type { ProcessStep, ProcessSummary } from '@/lib/shell/model';
+import type { ProcessSummary } from '@/lib/shell/model';
 import { SHEET_USE, SUBJECT } from '@/lib/processes/brunch-orders/data';
 import { COMING } from '@/lib/processes/brunch-orders/steps';
 import { sourceById } from '@/lib/sources/model';
@@ -196,48 +196,6 @@ function OrdersThread({
     (!canApply || applyReady)
   )
     finishRestoring();
-  const status = (step: ProcessStep): ProcessStep['status'] =>
-    step.id === 'instructions'
-      ? 'complete'
-      : step.id === 'read'
-        ? readId
-          ? 'complete'
-          : 'attention'
-        : step.id === 'rules'
-          ? rules?.running
-            ? 'running'
-            : rulesDone
-              ? 'complete'
-              : readId
-                ? 'attention'
-                : 'pending'
-          : step.id === 'calculate'
-            ? !rulesDone
-              ? 'pending'
-              : calculated?.checked
-                ? calculated.agreed === calculated.total
-                  ? 'complete'
-                  : 'attention'
-                : !debug && calculated
-                  ? 'complete'
-                  : 'attention'
-            : step.id === 'propose'
-              ? !canPropose
-                ? 'pending'
-                : proposed?.running
-                  ? 'running'
-                  : allDecided && confirmed
-                    ? 'complete'
-                    : 'attention'
-              : step.id === 'apply'
-                ? !canApply
-                  ? 'pending'
-                  : applied?.status === 'mismatch'
-                    ? 'blocked'
-                    : proposed.writes === 0 || applied?.status === 'verified'
-                      ? 'complete'
-                      : 'attention'
-                : 'pending';
   const latest =
     !readId || revealingReadId === readId
       ? 'read'
@@ -267,21 +225,20 @@ function OrdersThread({
   });
   useRunProgress(selection, kept.id, kept.status, restoring ? null : runStatus);
 
-  const steps = orderSteps(
-    {
-      rules,
-      rulesDone,
-      allAccepted: false,
-      calculated,
-      debug,
-      canPropose,
-      proposed,
-      canApply,
-      applied,
-      toWrite: proposed?.writes ?? 0,
-    },
-    status,
-  );
+  const steps = orderSteps({
+    hasRead: Boolean(readId),
+    rules,
+    rulesDone,
+    allAccepted: false,
+    calculated,
+    debug,
+    canPropose,
+    proposed,
+    decided: allDecided && confirmed,
+    canApply,
+    applied,
+    toWrite: proposed?.writes ?? 0,
+  });
   const pin = (progress: CalculateProgress) => {
     setCalculated(progress);
     if (progress.fingerprint !== kept.rulebook)
