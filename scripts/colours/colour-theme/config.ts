@@ -47,6 +47,7 @@ export type NeutralFamily = {
   name: string;
   hue: number;
   chromaScale: number;
+  toneTrim: Record<Theme, number>;
   note: string;
 };
 
@@ -56,6 +57,7 @@ export const NEUTRAL_FAMILIES: readonly NeutralFamily[] = [
     name: 'Graphite',
     hue: 286,
     chromaScale: 1,
+    toneTrim: { light: -0.0117, dark: -0.0212 },
     note: "Cool violet-grey on Tailwind zinc's hue and chroma. The restrained default.",
   },
   {
@@ -63,6 +65,7 @@ export const NEUTRAL_FAMILIES: readonly NeutralFamily[] = [
     name: 'Steel',
     hue: 250,
     chromaScale: 2.4,
+    toneTrim: { light: -0.0178, dark: -0.0384 },
     note: 'Blue and colder. Earns its distinctness with chroma, as Tailwind slate does against zinc.',
   },
   {
@@ -70,6 +73,7 @@ export const NEUTRAL_FAMILIES: readonly NeutralFamily[] = [
     name: 'Clay',
     hue: 70,
     chromaScale: 1.5,
+    toneTrim: { light: -0.0028, dark: -0.0058 },
     note: 'Warm amber-grey, near Tailwind stone.',
   },
   {
@@ -77,6 +81,7 @@ export const NEUTRAL_FAMILIES: readonly NeutralFamily[] = [
     name: 'Moss',
     hue: 155,
     chromaScale: 1.5,
+    toneTrim: { light: -0.0139, dark: -0.0229 },
     note: 'Green-grey, between Radix sage and olive.',
   },
   {
@@ -84,6 +89,7 @@ export const NEUTRAL_FAMILIES: readonly NeutralFamily[] = [
     name: 'Ash',
     hue: 286,
     chromaScale: 0,
+    toneTrim: { light: -0.008, dark: -0.006 },
     note: 'No tint at all. Graphite with the chroma removed, for a true neutral.',
   },
 ];

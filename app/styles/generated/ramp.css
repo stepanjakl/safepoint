@@ -41,6 +41,8 @@
   --sp-neutral-950: rgb(9.757 9.742 12.233);
   --sp-neutral-975: rgb(5.877 5.863 7.696);
   --sp-neutral-1000: rgb(3.192 3.18 4.374);
+  --sp-neutral-tone-trim-light: -0.0117;
+  --sp-neutral-tone-trim-dark: -0.0212;
 }
 
 :root[data-neutral='steel'] {
@@ -85,6 +87,8 @@
   --sp-neutral-950: rgb(6.432 10.509 15.284);
   --sp-neutral-975: rgb(3.596 6.382 10.334);
   --sp-neutral-1000: rgb(1.737 3.502 6.13);
+  --sp-neutral-tone-trim-light: -0.0178;
+  --sp-neutral-tone-trim-dark: -0.0384;
 }
 
 :root[data-neutral='clay'] {
@@ -129,6 +133,8 @@
   --sp-neutral-950: rgb(12.262 9.509 6.809);
   --sp-neutral-975: rgb(7.715 5.698 3.86);
   --sp-neutral-1000: rgb(4.383 3.07 1.911);
+  --sp-neutral-tone-trim-light: -0.0028;
+  --sp-neutral-tone-trim-dark: -0.0058;
 }
 
 :root[data-neutral='moss'] {
@@ -173,6 +179,8 @@
   --sp-neutral-950: rgb(7.65 11.075 8.628);
   --sp-neutral-975: rgb(4.422 6.806 5.098);
   --sp-neutral-1000: rgb(2.255 3.789 2.691);
+  --sp-neutral-tone-trim-light: -0.0139;
+  --sp-neutral-tone-trim-dark: -0.0229;
 }
 
 :root[data-neutral='ash'] {
@@ -217,4 +225,6 @@
   --sp-neutral-950: rgb(9.992 9.992 9.992);
   --sp-neutral-975: rgb(6.038 6.038 6.038);
   --sp-neutral-1000: rgb(3.295 3.295 3.295);
+  --sp-neutral-tone-trim-light: -0.008;
+  --sp-neutral-tone-trim-dark: -0.006;
 }

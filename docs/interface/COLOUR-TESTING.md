@@ -163,6 +163,25 @@ in dark (`--filter-trim-dark` in `components/ui/filter-tabs.css`: red +0.014,
 iris −0.003, grass −0.011), taken from the same report; the spread is now under
 the 0.02 target in every state and the advisory is gone.
 
+**The neutral reads lighter in tinted families.** The neutral pill is built
+from the family's own ramp, and a tinted grey looks brighter than its lightness
+says (H-K), so the gap grew with the family's chroma: steel (chroma ×2.4) sat
++1.6 to +5.0 J above the tones and failed the ±3.5 limit, graphite and moss sat
++0.5 to +3.4, clay and ash +0.5 to +1.9. Each family now carries a measured
+`toneTrim` per theme in `NEUTRAL_FAMILIES` (`scripts/colours/colour-theme/config.ts`),
+written by `pnpm colors:custom` as `--sp-neutral-tone-trim-*`. The filter tabs
+add it to the neutral's chips and pills only (`--filter-part-lift-*`); its wash
+and edge keep their distance from the ground, which the trim would erode. The
+trims were fitted to the report, not chosen: one OKLab lightness step moves the
+neutral about 1.5 J in light and 0.85 J in dark, and each trim puts the middle of
+that family's gaps (every part, surface and adapting luminance) on zero. Every
+family now sits within ±1.2 J, centred to 0.05. The cost is in dark steel: its
+chips sit ΔE2000 4.4 to 4.7 from the ground, above the floor of 4 and under the
+target of 5; keeping 5 would leave the gap near +2.4 J. This is the model's
+answer; a person's check on `/workbench/calibration` still goes into
+`PERCEPTUAL_OFFSETS` if the eye disagrees. To refit after a ramp change, run
+`pnpm check:perception:report` and move each trim by its centre over the slope.
+
 **The chosen tab disappears in forced colours.** Found by
 `forced colours keep the chosen tab visible`: the pill's gradient and the chip
 were backgrounds, so under `forced-colors: active` the chosen tab looked exactly

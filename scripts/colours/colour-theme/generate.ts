@@ -461,6 +461,12 @@ function renderCss(families: Map<string, Record<Theme, GeneratedTheme>>) {
     const steps = families
       .get(family.id)!
       .light.steps.map(({ step, css }) => `  --sp-neutral-${step}: ${css};`)
+      .concat(
+        THEMES.map(
+          (theme) =>
+            `  --sp-neutral-tone-trim-${theme}: ${family.toneTrim[theme]};`,
+        ),
+      )
       .join('\n');
     const selector =
       family.id === DEFAULT_NEUTRAL_FAMILY
