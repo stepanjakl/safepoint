@@ -29,7 +29,7 @@ The sidebar's icons sit on three vertical axes. Do not measure them by hand and
 do not work out the offsets on paper — that is how three half-pixel
 misalignments were shipped, each invisible until something measured it.
 
-```
+```sh
 pnpm dev                                    # the guides are development-only
 pnpm exec playwright test e2e/shell/rail.spec.ts  # pass/fail, in the suite
 pnpm check:rail
@@ -63,7 +63,7 @@ When touching borders, highlights, `control-face` rings, or sheet chrome
 transitions, run `pnpm check:edges` (with `pnpm dev` running) to verify `2×`
 retina edge invariants across live routes:
 
-```
+```sh
 pnpm check:edges
 pnpm check:edges -- --theme dark --url /processes/brunch-orders
 pnpm check:edges -- --help
@@ -80,7 +80,7 @@ running). It reads `/workbench/edge-lab` by default and any route given with
 `--route`, in Chromium and WebKit, and Safari itself with
 `--browser chromium,webkit,safari`:
 
-```
+```sh
 pnpm check:lines
 pnpm check:lines -- --route /processes/brunch-orders --theme dark
 pnpm check:lines -- --help
