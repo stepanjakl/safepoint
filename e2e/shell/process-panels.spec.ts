@@ -262,6 +262,10 @@ test('returning to a tab during its fade restores the page immediately', async (
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/processes/brunch-orders');
+  await page.evaluate(
+    () => new Promise((settle) => requestIdleCallback(settle)),
+  );
+  await page.waitForLoadState('networkidle');
   const tab = (name: string) =>
     page.getByRole('button', { name: new RegExp(`^${name}`) }).first();
   const layer = page.locator('.process-sheet-swap').first();
