@@ -78,7 +78,10 @@ test.beforeEach(async ({ page, colorScheme }) => {
   secondId = (await startKeptRun(page, 'brunch-orders', 'Second run.')).id;
   await page.goto(`/processes/brunch-orders?run=${secondId}`);
   await expect(page.getByText('Second run.', { exact: true })).toBeVisible();
-  await expect(page.locator('.run-view > div')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.run-view > div:first-child')).toHaveCSS(
+    'opacity',
+    '1',
+  );
 });
 
 test('switching live runs keeps the outgoing thread until the new one arrives', async ({
@@ -342,11 +345,17 @@ test('reduced-motion run selection works from the keyboard', async ({
   await expect(page.getByText('First run.', { exact: true })).toBeVisible();
   await expect(page.getByText('Second run.', { exact: true })).toHaveCount(0);
   await expect(first).toBeFocused();
-  await expect(page.locator('.run-view > div')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.run-view > div:first-child')).toHaveCSS(
+    'opacity',
+    '1',
+  );
   await page.keyboard.press('Space');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'No run selected',
   );
-  await expect(page.locator('.run-view > div')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.run-view > div:first-child')).toHaveCSS(
+    'opacity',
+    '1',
+  );
   await expect(first).toBeFocused();
 });
