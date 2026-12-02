@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import dynamic from 'next/dynamic';
 import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import {
@@ -13,7 +14,7 @@ import { useWorkingFavicon } from '@/components/app-shell/runs/working-favicon';
 import Bug from 'blode-icons-react/icons/bug';
 
 import { DecisionButton } from '@/components/engine/decision-button';
-import { RulesDebug, type Debugging } from '@/components/engine/rules-debug';
+import type { Debugging } from '@/components/engine/rules-debug';
 import { HeadIconButton } from '@/components/app-shell/head-icon-button';
 import { PendingDots } from '@/components/engine/pending-dots';
 import { anchorOf } from '@/components/engine/rules/card-anchor';
@@ -64,6 +65,10 @@ import {
   type DraftProgress,
 } from '@/lib/engine/types';
 import { plural } from '@/lib/ui/plural';
+
+const RulesDebug = dynamic(() =>
+  import('@/components/engine/rules-debug').then((module) => module.RulesDebug),
+);
 
 export type RulesProgress = {
   approved: number;
@@ -480,13 +485,15 @@ export function RulesStep({
 
   return (
     <div className="rules-review grid gap-4">
-      <RulesDebug
-        debugging={debugging}
-        text={text}
-        readId={readId}
-        runId={rulebookRun}
-        onClose={() => setDebugging(null)}
-      />
+      {debug ? (
+        <RulesDebug
+          debugging={debugging}
+          text={text}
+          readId={readId}
+          runId={rulebookRun}
+          onClose={() => setDebugging(null)}
+        />
+      ) : null}
       {appliedRules ? (
         <AppliedRules rules={appliedRules} onShowRules={sheet?.showRules} />
       ) : rulebook ? (
