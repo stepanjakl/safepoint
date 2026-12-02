@@ -66,6 +66,7 @@ export default defineConfig({
           WORKFLOW_TARGET_WORLD: 'local',
           WORKFLOW_LOCAL_DATA_DIR: TEST_WORKFLOWS,
           AGENTATION: 'off',
+          SAFEPOINT_BROWSER_LOGS: 'error',
           DEVTOOLS: 'off',
         },
         url: baseURL,

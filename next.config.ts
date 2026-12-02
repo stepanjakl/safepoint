@@ -18,6 +18,11 @@ const nextConfig: NextConfig = {
 
   devIndicators: false,
 
+  logging: {
+    browserToTerminal:
+      process.env.SAFEPOINT_BROWSER_LOGS === 'error' ? 'error' : 'warn',
+  },
+
   allowedDevOrigins: [
     '127.0.0.1',
     '[::1]',

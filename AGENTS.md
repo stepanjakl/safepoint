@@ -376,6 +376,9 @@ In development the owner annotates the running app with the Agentation toolbar
 `AGENTATION=off` in the environment of `pnpm dev` starts no server and draws no
 toolbar (`scripts/runtime/dev.ts` sets `NEXT_PUBLIC_AGENTATION`; Playwright's
 server is started that way).
+Playwright's server also sets `SAFEPOINT_BROWSER_LOGS=error`, so only browser
+errors reach its log (`next.config.ts`); React Aria's development warning about
+tooltip triggers inside `inert` regions would otherwise fill it.
 
 "Check my annotations" without waiting means `agentation_get_all_pending` now.
 Annotations are held in memory, so they last as long as `pnpm dev`.
