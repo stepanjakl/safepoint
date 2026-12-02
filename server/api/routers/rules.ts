@@ -109,12 +109,17 @@ async function changeProfile(
 async function historyOf(at: RulebookAt) {
   const text = textOf(at);
   const history = await listRevisions(owner, at);
+  const loaded = new Map<string, Promise<DefinitionSet | null>>();
+  const load = (id: string) => {
+    if (!loaded.has(id)) loaded.set(id, loadRevision(owner, text, id));
+    return loaded.get(id)!;
+  };
   const revisions = await Promise.all(
     history.revisions.map(async (revision) => {
-      const set = await loadRevision(owner, text, revision.id);
-      const parent = revision.parent
-        ? await loadRevision(owner, text, revision.parent)
-        : null;
+      const [set, parent] = await Promise.all([
+        load(revision.id),
+        revision.parent ? load(revision.parent) : null,
+      ]);
       return {
         ...revision,
         changes: set ? revisionChanges(parent, set) : null,
@@ -130,10 +135,18 @@ async function reply(
   set: DefinitionSet | null,
   drafting: Awaited<ReturnType<typeof draftProgress>>,
 ) {
-  const profile = await profileState(readId);
-  if (!set) return { kind: 'none' as const, drafting, profile };
-  const read = set.readId ? await keptRead(set.readId) : null;
-  const reading = await ownerFor(owner, set);
+  if (!set)
+    return {
+      kind: 'none' as const,
+      drafting,
+      profile: await profileState(readId),
+    };
+  const [profile, read, reading, history] = await Promise.all([
+    profileState(readId),
+    set.readId ? keptRead(set.readId) : null,
+    ownerFor(owner, set),
+    historyOf(at),
+  ]);
   return {
     kind: 'rules' as const,
     set,
@@ -146,7 +159,7 @@ async function reply(
     sentences: read ? sentencesOf(reading.subject, set, read) : {},
     drafting,
     profile,
-    history: await historyOf(at),
+    history,
   };
 }
 
