@@ -335,6 +335,9 @@ placeholders such as `values.<id>`, because a real example steers the model.
   The browser tests' server runs on PGlite in `data/pglite-e2e/` whatever
   `.env.local` says (`playwright.config.ts`), seeded from `fixtures/` as its
   first request needs.
+  Before the first test, Playwright's global setup opens the main routes
+  once (`e2e/support/warm-routes.ts`): a route's first compile can make the
+  dev server reload the open page, which loses whatever the test was doing.
   `e2e/fixtures/` are frozen copies, held to the engine by
   `lib/engine/e2e-fixtures.test.ts`. A browser test that starts a run does
   so on that same database, which every test shares, so it selects its runs by
