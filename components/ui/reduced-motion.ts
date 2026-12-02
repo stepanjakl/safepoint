@@ -1,20 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 const QUERY = '(prefers-reduced-motion: reduce)';
 
-const reducedNow = () =>
-  typeof matchMedia === 'function' && matchMedia(QUERY).matches;
+function subscribe(notify: () => void) {
+  const query = matchMedia(QUERY);
+  query.addEventListener('change', notify);
+  return () => query.removeEventListener('change', notify);
+}
+
+const reducedNow = () => matchMedia(QUERY).matches;
+const reducedOnServer = () => false;
 
 export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(reducedNow);
-  useEffect(() => {
-    const query = matchMedia(QUERY);
-    const update = () => setReduced(query.matches);
-    update();
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
-  return reduced;
+  return useSyncExternalStore(subscribe, reducedNow, reducedOnServer);
 }

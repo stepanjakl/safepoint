@@ -387,8 +387,12 @@ their own timing.
 keeps the value it read at mount, so a component mounted under one setting
 ignored a change of it: a write section mounted while reduced motion was on
 swapped its content without the fade-out, hidden resize and fade-in once motion
-was back. The project's hook starts from the same value Motion's did, so the
-first render is unchanged, then follows `prefers-reduced-motion` as it changes.
+was back. The project's hook follows `prefers-reduced-motion` as it changes,
+through `useSyncExternalStore`: the server cannot know the setting, so a
+server-rendered component hydrates as if motion were allowed and re-renders at
+once with the real value. Reading the media query in the first render instead
+broke hydration under reduced motion -- the workspace intro's server markup was
+hidden and offset, the client's shown in place.
 Outside React, use
 `prefersReducedMotion()` from `lib/ui/motion.ts`, which reads it at call time.
 
