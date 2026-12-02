@@ -6,8 +6,8 @@ test('a first visit to the root opens the workspace', async ({ page }) => {
 });
 
 test('a query opens a process, with the query carried', async ({ page }) => {
-  await page.goto('/?run=run-104');
-  await expect(page).toHaveURL(/\/processes\/[a-z-]+\?run=run-104$/);
+  const response = await page.goto('/?run=run-104');
+  expect(response?.url()).toMatch(/\/processes\/[a-z-]+\?run=run-104$/);
 });
 
 test('the root opens the process last open', async ({ page }) => {
