@@ -149,3 +149,10 @@ export const failed = (
     message: error instanceof Error ? error.message : otherwise,
     cause: error,
   });
+
+export const surfacedProcedure = gatedProcedure.use(async ({ next }) => {
+  const result = await next();
+  if (!result.ok && result.error.code === 'INTERNAL_SERVER_ERROR')
+    throw failed(result.error.cause ?? result.error);
+  return result;
+});

@@ -61,7 +61,7 @@ import { TRPCError } from '@trpc/server';
 
 import { sharedRulesLocked } from '@/server/access/shared-rules';
 
-import { failed, gatedProcedure, limited, router } from '../trpc';
+import { limited, router, surfacedProcedure } from '../trpc';
 
 const { definitions: owner, reads } = rulebookProcess().runs;
 const keptRead = (id: string) => keptReadOf(reads, id);
@@ -72,12 +72,7 @@ const model = draftingModelSchema.optional();
 const column = z.string().min(1).max(160);
 
 const rulesProcedure = <Schema extends z.ZodType>(input: Schema) =>
-  gatedProcedure.input(input).use(async ({ next }) => {
-    const result = await next();
-    if (!result.ok && result.error.code === 'INTERNAL_SERVER_ERROR')
-      throw failed(result.error.cause ?? result.error);
-    return result;
-  });
+  surfacedProcedure.input(input);
 
 async function profileState(readId: string | null): Promise<ProfileState> {
   const profile = await loadProfile(owner);

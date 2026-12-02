@@ -29,7 +29,7 @@ import {
   type KeptRun,
 } from '@/server/storage/runs/runs';
 
-import { failed, gatedProcedure } from './trpc';
+import { failed, surfacedProcedure } from './trpc';
 
 export const runFields = {
   text: z.string().min(1).max(20_000),
@@ -107,7 +107,7 @@ const opening = (error: unknown) =>
 export const runProcedure = <Schema extends z.ZodType<RunInput>>(
   input: Schema,
 ) =>
-  gatedProcedure.input(input).use(async ({ input, next }) => {
+  surfacedProcedure.input(input).use(async ({ input, next }) => {
     let run;
     try {
       const named = input as RunInput;
@@ -118,17 +118,14 @@ export const runProcedure = <Schema extends z.ZodType<RunInput>>(
     } catch (error) {
       throw opening(error);
     }
-    const result = await next({ ctx: run });
-    if (!result.ok && result.error.code === 'INTERNAL_SERVER_ERROR')
-      throw failed(result.error.cause ?? result.error);
-    return result;
+    return next({ ctx: run });
   });
 
 export const keptRunProcedure = <Schema extends z.ZodType<KeptRunInput>>(
   input: Schema,
   { discarded = 'refuse' }: { discarded?: 'refuse' | 'allow' } = {},
 ) =>
-  gatedProcedure.input(input).use(async ({ input, next }) => {
+  surfacedProcedure.input(input).use(async ({ input, next }) => {
     let run;
     try {
       const given = input as KeptRunInput;
@@ -143,8 +140,5 @@ export const keptRunProcedure = <Schema extends z.ZodType<KeptRunInput>>(
     } catch (error) {
       throw opening(error);
     }
-    const result = await next({ ctx: run });
-    if (!result.ok && result.error.code === 'INTERNAL_SERVER_ERROR')
-      throw failed(result.error.cause ?? result.error);
-    return result;
+    return next({ ctx: run });
   });
