@@ -6,6 +6,7 @@ import {
   useEffectEvent,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -46,6 +47,11 @@ import {
 const WIDE_SHELL = '(width >= 56.25rem)';
 const wideShell = () => window.matchMedia(WIDE_SHELL).matches;
 const serverWideShell = () => true;
+const revealAssistant = () =>
+  saveAssistantPreferences({
+    ...parseAssistantPreferences(readAssistantPreferences()),
+    collapsed: false,
+  });
 
 export function ResizableShell({
   navigation,
@@ -251,21 +257,16 @@ export function ResizableShell({
     return () => cancelAnimationFrame(frame);
   }, [open]);
 
-  const close = () => {
+  const close = useCallback(() => {
     restoreFocus.current = true;
-    right.cancelDrag();
+    cancelAssistantDrag();
     saveAssistantPreferences({
       ...parseAssistantPreferences(readAssistantPreferences()),
       collapsed: true,
     });
-  };
-  const reveal = () =>
-    saveAssistantPreferences({
-      ...parseAssistantPreferences(readAssistantPreferences()),
-      collapsed: false,
-    });
+  }, [cancelAssistantDrag]);
   const onShortcut = useEffectEvent(() => {
-    if (!open) reveal();
+    if (!open) revealAssistant();
     else if (rightContentRef.current?.contains(document.activeElement)) close();
     else composer.current?.focus({ preventScroll: true });
   });
@@ -286,41 +287,58 @@ export function ResizableShell({
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [menuOpen]);
-  const assistantContext = {
-    id: right.navigationId,
-    open,
-    close,
-    opener,
-    toggle: () => {
-      if (open) close();
-      else reveal();
-    },
-    ask: (prompt: string) => {
-      setDraft(prompt);
-      if (open) composer.current?.focus({ preventScroll: true });
-      else reveal();
-    },
-    consult: (question: string, load: () => Promise<ReactNode>) => {
-      const turn = (asked.current += 1);
-      setConsultation({ question, state: 'asking' });
-      if (!open) reveal();
-      load().then(
-        (answer) => {
-          if (turn === asked.current)
-            setConsultation({ question, state: 'answered', answer });
-        },
-        (error: unknown) => {
-          if (turn === asked.current)
-            setConsultation({
-              question,
-              state: 'failed',
-              message:
-                error instanceof Error ? error.message : 'No answer came back.',
-            });
-        },
-      );
-    },
-  };
+  const assistantContext = useMemo(
+    () => ({
+      id: right.navigationId,
+      open,
+      close,
+      opener,
+      toggle: () => {
+        if (open) close();
+        else revealAssistant();
+      },
+      ask: (prompt: string) => {
+        setDraft(prompt);
+        if (open) composer.current?.focus({ preventScroll: true });
+        else revealAssistant();
+      },
+      consult: (question: string, load: () => Promise<ReactNode>) => {
+        const turn = (asked.current += 1);
+        setConsultation({ question, state: 'asking' });
+        if (!open) revealAssistant();
+        load().then(
+          (answer) => {
+            if (turn === asked.current)
+              setConsultation({ question, state: 'answered', answer });
+          },
+          (error: unknown) => {
+            if (turn === asked.current)
+              setConsultation({
+                question,
+                state: 'failed',
+                message:
+                  error instanceof Error
+                    ? error.message
+                    : 'No answer came back.',
+              });
+          },
+        );
+      },
+    }),
+    [right.navigationId, open, close],
+  );
+  const drawer = useMemo(
+    () => ({
+      id: drawerId,
+      narrow: !wide,
+      registerOpener,
+      open: menuOpen,
+      searchOnOpen: menu === 'search',
+      show: () => setMenu('open'),
+      close: () => setMenu('closed'),
+    }),
+    [drawerId, wide, registerOpener, menuOpen, menu],
+  );
   const style: CSSProperties &
     Record<`--${string}`, string | number | undefined> = {
     '--sidebar-width': left.bounds ? `${left.width}px` : undefined,
@@ -367,17 +385,7 @@ export function ResizableShell({
   };
 
   return (
-    <NavigationDrawerContext
-      value={{
-        id: drawerId,
-        narrow: !wide,
-        registerOpener,
-        open: menuOpen,
-        searchOnOpen: menu === 'search',
-        show: () => setMenu('open'),
-        close: () => setMenu('closed'),
-      }}
-    >
+    <NavigationDrawerContext value={drawer}>
       <AssistantContext value={assistantContext}>
         <div
           className="resizable-shell bg-canvas p-shell-inset max-shell:gap-3.5 shell:h-dvh shell:overflow-hidden relative grid"
