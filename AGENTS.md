@@ -340,7 +340,11 @@ placeholders such as `values.<id>`, because a real example steers the model.
   so on that same database, which every test shares, so it selects its runs by
   the id the server gave (`data-run-id` on a row, `e2e/support/kept-runs.ts`), never by
   position; `e2e/support/kept-decisions.ts` stands in for the decisions procedures
-  where a test serves its own proposal.
+  where a test serves its own proposal. Name a step's button with
+  `exact: true`: a run row's name carries its step ("Your turn · Read the
+  sheet"), so a loose name matches rows that other tests left behind. A mocked
+  poll sequence advances on what the test has seen, never on a count of
+  requests.
 - `docs/processes/brunch-orders/DEVELOPMENT-LOG.md` records what went wrong and why. Add to it when
   something non-obvious does.
 
