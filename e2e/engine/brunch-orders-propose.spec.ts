@@ -252,6 +252,8 @@ for (const width of [1440, 390]) {
       const pill = footer?.querySelector('span');
       if (!footer || !card || !table || !pill)
         throw new Error('Missing proposal layout');
+      if (footer instanceof HTMLElement)
+        footer.style.setProperty('--fold-min', '350ms');
 
       button.addEventListener(
         'keydown',
