@@ -137,14 +137,14 @@ export function useResizableSidebar({
     (side === 'right' || bounds !== null) && preferences.collapsed;
   const clamp = (width: number) =>
     bounds ? Math.min(bounds.max, Math.max(bounds.min, width)) : width;
-  const width = bounds
+  const restingWidth = bounds
     ? clamp(
-        preview ??
-          (preferences.width === null
-            ? bounds.normal
-            : preferences.width * bounds.unit),
+        preferences.width === null
+          ? bounds.normal
+          : preferences.width * bounds.unit,
       )
     : 0;
+  const width = preview === null ? restingWidth : clamp(preview);
   const snapThreshold = bounds ? (bounds.min + bounds.closed) / 2 : 0;
   const willClose = preview !== null && preview <= snapThreshold;
   const willSnapOpen =
@@ -352,6 +352,7 @@ export function useResizableSidebar({
     willClose,
     willSnapOpen,
     dragOpacity,
+    restingWidth,
     gripPath,
     cancelDrag,
     toggle,

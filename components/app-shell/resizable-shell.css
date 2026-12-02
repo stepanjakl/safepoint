@@ -1,3 +1,24 @@
+@property --sidebar-track {
+  syntax: '*';
+  inherits: false;
+}
+@property --sidebar-drag-track {
+  syntax: '*';
+  inherits: false;
+}
+@property --assistant-track {
+  syntax: '*';
+  inherits: false;
+}
+@property --sidebar-width {
+  syntax: '*';
+  inherits: false;
+}
+@property --assistant-width {
+  syntax: '*';
+  inherits: false;
+}
+
 @layer components {
   .resizable-shell {
     grid-template-columns: minmax(0, 1fr);
@@ -15,16 +36,17 @@
   @media (width >= 56.25rem) {
     .resizable-shell {
       --sidebar-width: var(--spacing-sidebar-default);
-      --sidebar-track: var(--sidebar-width);
+      --sidebar-rest: var(--sidebar-width);
+      --sidebar-track: var(--sidebar-rest);
       grid-template-columns: var(--sidebar-track) minmax(0, 1fr);
       transition: grid-template-columns var(--duration-pane) var(--ease-out-emphasized);
     }
 
     .resizable-shell[data-collapsed] {
-      --sidebar-track: var(--spacing-sidebar-closed);
+      --sidebar-rest: var(--spacing-sidebar-closed);
     }
     .resizable-shell[data-workspace-reveal='waiting'] {
-      --sidebar-track: 0px;
+      --sidebar-rest: 0px;
       transition: none;
     }
 
@@ -39,7 +61,7 @@
     }
 
     .sidebar-navigation {
-      width: var(--sidebar-width);
+      width: var(--sidebar-width, var(--spacing-sidebar-default));
       isolation: isolate;
       opacity: 1;
       translate: 0;
@@ -255,7 +277,7 @@
         var(--spacing-assistant-min),
         min(
           var(--spacing-assistant-max),
-          calc(100vw - var(--sidebar-track) - 40rem - 2 * var(--spacing-shell-inset))
+          calc(100vw - var(--sidebar-rest) - 40rem - 2 * var(--spacing-shell-inset))
         )
       );
       grid-template-columns: var(--sidebar-track) minmax(0, 1fr) var(--assistant-track, 0px);

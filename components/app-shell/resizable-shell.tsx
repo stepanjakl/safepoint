@@ -339,20 +339,26 @@ export function ResizableShell({
     }),
     [drawerId, wide, registerOpener, menuOpen, menu],
   );
+  const sidebarWidth = left.bounds ? `${left.width}px` : undefined;
+  const navigationStyle = {
+    '--sidebar-width': sidebarWidth,
+    '--sidebar-drag-opacity': left.dragOpacity,
+  } as CSSProperties;
+  const panelStyle = {
+    '--assistant-width': right.bounds ? `${right.width}px` : undefined,
+    '--assistant-opacity': right.dragOpacity,
+  } as CSSProperties;
   const style: CSSProperties &
     Record<`--${string}`, string | number | undefined> = {
-    '--sidebar-width': left.bounds ? `${left.width}px` : undefined,
+    '--sidebar-width': left.bounds ? `${left.restingWidth}px` : undefined,
     '--sidebar-drag-track':
       left.preview === null ? undefined : `${left.preview}px`,
-    '--sidebar-drag-opacity': left.dragOpacity,
-    '--assistant-width': right.bounds ? `${right.width}px` : undefined,
     '--assistant-track':
       right.preview !== null
         ? `${right.preview}px`
         : open
           ? `${right.width}px`
           : '0px',
-    '--assistant-opacity': right.dragOpacity,
     '--assistant-viewport-height': viewport
       ? `${viewport.height}px`
       : undefined,
@@ -362,6 +368,7 @@ export function ResizableShell({
     <div
       ref={rightContentRef}
       className="assistant-content h-full min-h-0"
+      style={panelStyle}
       inert={!open || right.preview !== null}
       aria-hidden={!open || right.preview !== null || undefined}
     >
@@ -420,6 +427,7 @@ export function ResizableShell({
                 id={left.navigationId}
                 ref={leftContentRef}
                 className="sidebar-navigation shell:h-full"
+                style={navigationStyle}
                 inert={
                   left.collapsed ||
                   workspaceRevealLocked ||
@@ -474,7 +482,14 @@ export function ResizableShell({
             data-resizing={right.preview !== null || undefined}
             data-dragging={right.isDragging || undefined}
           >
-            <Modal className="assistant-modal relative h-full min-h-0">
+            <Modal
+              className="assistant-modal relative h-full min-h-0"
+              style={
+                {
+                  '--assistant-track': style['--assistant-track'],
+                } as CSSProperties
+              }
+            >
               <Dialog
                 id={right.navigationId}
                 aria-label="Assistant"
