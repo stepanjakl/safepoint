@@ -63,6 +63,7 @@ import {
   type Application,
   type Definition,
   type DefinitionSet,
+  type DraftProgress,
   type Proposal,
 } from '@/lib/engine/types';
 import {
@@ -256,120 +257,199 @@ type OrdersStageKey =
   | 'branch-propose-quota'
   | 'branch-apply-mismatch';
 
+const REACHED = ['read', 'rules', 'calculate', 'propose', 'apply'] as const;
+
 const ORDERS_MOCK_STAGES: readonly (ThreadPlayerStep & {
   key: OrdersStageKey;
+  reaches: (typeof REACHED)[number];
 })[] = [
-  { key: 'read-waiting', label: 'Read the sheet · waiting', group: 'main' },
-  { key: 'read-done', label: 'Read the sheet · 5 tabs read', group: 'main' },
+  {
+    key: 'read-waiting',
+    label: 'Read the sheet · waiting',
+    group: 'main',
+    reaches: 'read',
+  },
+  {
+    key: 'read-done',
+    label: 'Read the sheet · 5 tabs read',
+    group: 'main',
+    reaches: 'read',
+  },
   {
     key: 'rules-finding',
     label: 'Rules · finding the definitions',
     group: 'main',
+    reaches: 'rules',
   },
   {
     key: 'rules-writing-1',
     label: 'Rules · first rule writing, rest queued',
     group: 'main',
+    reaches: 'rules',
   },
   {
     key: 'rules-writing-3',
     label: 'Rules · 2 written, 3rd writing',
     group: 'main',
+    reaches: 'rules',
   },
   {
     key: 'rules-waiting-slot',
     label: 'Rules · waiting for a request slot',
     group: 'main',
+    reaches: 'rules',
   },
   {
     key: 'rules-fixing',
     label: 'Rules · 3 written, 4th fixing 1 problem',
     group: 'main',
+    reaches: 'rules',
   },
   {
     key: 'rules-ready',
     label: 'Rules · all 5 drafted, waiting for you',
     group: 'main',
+    reaches: 'rules',
   },
   {
     key: 'rules-accepted',
     label: 'Rules · all rules accepted',
     group: 'main',
+    reaches: 'rules',
   },
   {
     key: 'calculate-worked',
     label: 'Calculate · values worked out',
     group: 'main',
+    reaches: 'calculate',
   },
   {
     key: 'calculate-checked',
     label: 'Calculate · all match the model',
     group: 'main',
+    reaches: 'calculate',
   },
-  { key: 'propose-running', label: 'Propose · proposing…', group: 'main' },
+  {
+    key: 'propose-running',
+    label: 'Propose · proposing…',
+    group: 'main',
+    reaches: 'propose',
+  },
   {
     key: 'propose-review',
     label: 'Propose · 11 proposed, 3 need you',
     group: 'main',
+    reaches: 'propose',
   },
-  { key: 'propose-some', label: 'Propose · 8 of 11 decided', group: 'main' },
-  { key: 'apply-preview', label: 'Apply · ready to write', group: 'main' },
+  {
+    key: 'propose-some',
+    label: 'Propose · 8 of 11 decided',
+    group: 'main',
+    reaches: 'propose',
+  },
+  {
+    key: 'apply-preview',
+    label: 'Apply · ready to write',
+    group: 'main',
+    reaches: 'apply',
+  },
   {
     key: 'apply-written',
     label: 'Apply · written and read back',
     group: 'main',
+    reaches: 'apply',
   },
   {
     key: 'branch-rules-quota',
     label: 'Stopped · Rules draft out of quota',
     group: 'branch',
+    reaches: 'rules',
   },
   {
     key: 'branch-calc-differ',
     label: 'Disagreement · Calculate cross-check differs',
     group: 'branch',
+    reaches: 'calculate',
   },
   {
     key: 'branch-propose-quota',
     label: 'Stopped · Propose out of quota',
     group: 'branch',
+    reaches: 'propose',
   },
   {
     key: 'branch-apply-mismatch',
     label: 'Needs intervention · Apply read back differently',
     group: 'branch',
+    reaches: 'apply',
   },
 ];
 
 const STEP_MS = 3800;
 
+const indexOfStage = (key: OrdersStageKey) =>
+  ORDERS_MOCK_STAGES.findIndex((s) => s.key === key);
+
+const reached = (
+  stage: (typeof ORDERS_MOCK_STAGES)[number],
+  step: (typeof REACHED)[number],
+) => REACHED.indexOf(stage.reaches) >= REACHED.indexOf(step);
+
+const confirmedProfileState = {
+  state: 'confirmed' as const,
+  profile: confirmedProfile,
+};
+
+const acceptedHistory = {
+  head: calculation.fingerprint,
+  revisions: [
+    {
+      id: calculation.fingerprint,
+      parent: null,
+      reason: 'accepted' as const,
+      at: AT,
+      schemaVersion: RULEBOOK_SCHEMA,
+      note: null,
+      changes: null,
+    },
+  ],
+};
+
+const drafted = (
+  set: DefinitionSet,
+  drafting: DraftProgress | null,
+): RulesReply => ({
+  kind: 'rules',
+  set,
+  names: proposalData.names,
+  working: {},
+  sentences: {},
+  drafting,
+  profile: confirmedProfileState,
+  history: acceptedHistory,
+});
+
+const writing = (written: number, step: string): RulesReply =>
+  drafted(setWithWritten(rulesSet, written), {
+    step,
+    error: null,
+    running: true,
+    writing: rulesSet.definitions[written]!.id,
+  });
+
+const stopped = (written: number, step: string, error: string | null) =>
+  drafted(setWithWritten(rulesSet, written), {
+    step,
+    error,
+    running: false,
+    writing: null,
+  });
+
 function rulesReplyForStage(stage: OrdersStageKey): RulesReply {
-  const baseProfile = {
-    state: 'confirmed' as const,
-    profile: confirmedProfile,
-  };
-  const baseHistory = {
-    head: calculation.fingerprint,
-    revisions: [
-      {
-        id: calculation.fingerprint,
-        parent: null,
-        reason: 'accepted' as const,
-        at: AT,
-        schemaVersion: RULEBOOK_SCHEMA,
-        note: null,
-        changes: null,
-      },
-    ],
-  };
   switch (stage) {
     case 'read-waiting':
     case 'read-done':
-      return {
-        kind: 'none',
-        drafting: null,
-        profile: baseProfile,
-      };
+      return { kind: 'none', drafting: null, profile: confirmedProfileState };
     case 'rules-finding':
       return {
         kind: 'none',
@@ -379,115 +459,22 @@ function rulesReplyForStage(stage: OrdersStageKey): RulesReply {
           running: true,
           writing: null,
         },
-        profile: baseProfile,
+        profile: confirmedProfileState,
       };
     case 'rules-writing-1':
-      return {
-        kind: 'rules',
-        set: setWithWritten(rulesSet, 0),
-        names: proposalData.names,
-        working: {},
-        sentences: {},
-        drafting: {
-          step: 'Asking the model for a formula',
-          error: null,
-          running: true,
-          writing: rulesSet.definitions[0]!.id,
-        },
-        profile: baseProfile,
-        history: baseHistory,
-      };
+      return writing(0, 'Asking the model for a formula');
     case 'rules-writing-3':
-      return {
-        kind: 'rules',
-        set: setWithWritten(rulesSet, 2),
-        names: proposalData.names,
-        working: {},
-        sentences: {},
-        drafting: {
-          step: 'Trying a formula on real data · attempt 2',
-          error: null,
-          running: true,
-          writing: rulesSet.definitions[2]!.id,
-        },
-        profile: baseProfile,
-        history: baseHistory,
-      };
+      return writing(2, 'Trying a formula on real data · attempt 2');
     case 'rules-waiting-slot':
-      return {
-        kind: 'rules',
-        set: setWithWritten(rulesSet, 2),
-        names: proposalData.names,
-        working: {},
-        sentences: {},
-        drafting: {
-          step: 'Waiting 40 s for a request slot',
-          error: null,
-          running: true,
-          writing: rulesSet.definitions[2]!.id,
-        },
-        profile: baseProfile,
-        history: baseHistory,
-      };
+      return writing(2, 'Waiting 40 s for a request slot');
     case 'rules-fixing':
-      return {
-        kind: 'rules',
-        set: setWithWritten(rulesSet, 3),
-        names: proposalData.names,
-        working: {},
-        sentences: {},
-        drafting: {
-          step: 'Fixing 1 problem',
-          error: null,
-          running: true,
-          writing: rulesSet.definitions[3]!.id,
-        },
-        profile: baseProfile,
-        history: baseHistory,
-      };
+      return writing(3, 'Fixing 1 problem');
     case 'rules-ready':
-      return {
-        kind: 'rules',
-        set: setWithWritten(rulesSet, 5),
-        names: proposalData.names,
-        working: {},
-        sentences: {},
-        drafting: {
-          step: 'Drafted 5 definitions.',
-          error: null,
-          running: false,
-          writing: null,
-        },
-        profile: baseProfile,
-        history: baseHistory,
-      };
+      return stopped(5, 'Drafted 5 definitions.', null);
     case 'branch-rules-quota':
-      return {
-        kind: 'rules',
-        set: setWithWritten(rulesSet, 3),
-        names: proposalData.names,
-        working: {},
-        sentences: {},
-        drafting: {
-          step: '',
-          error: QUOTA,
-          running: false,
-          writing: null,
-        },
-        profile: baseProfile,
-        history: baseHistory,
-      };
+      return stopped(3, '', QUOTA);
     default:
-      return {
-        kind: 'rules',
-        set: acceptedSet,
-        names: proposalData.names,
-        working: {},
-        sentences: {},
-        drafting: null,
-        profile: baseProfile,
-        history: baseHistory,
-      };
+      return drafted(acceptedSet, null);
   }
 }
 
@@ -524,10 +511,7 @@ export function OrdersMockRun({
   const atLastMain = !isBranch && index >= lastMainIndex;
   const running = playing && !isBranch && !atLastMain;
 
-  const confirmed =
-    stage.key === 'apply-preview' ||
-    stage.key === 'apply-written' ||
-    stage.key === 'branch-apply-mismatch';
+  const confirmed = stage.reaches === 'apply';
 
   const hasRead = stage.key !== 'read-waiting';
   const read = hasRead ? mockRunRead : undefined;
@@ -563,28 +547,8 @@ export function OrdersMockRun({
     return () => clearTimeout(timer);
   }, [stage.key, proposedShown, totalProposals, rate]);
 
-  const reachedCalculate = [
-    'calculate-worked',
-    'calculate-checked',
-    'propose-running',
-    'propose-review',
-    'propose-some',
-    'apply-preview',
-    'apply-written',
-    'branch-calc-differ',
-    'branch-propose-quota',
-    'branch-apply-mismatch',
-  ].includes(stage.key);
-
-  const reachedPropose = [
-    'propose-running',
-    'propose-review',
-    'propose-some',
-    'apply-preview',
-    'apply-written',
-    'branch-propose-quota',
-    'branch-apply-mismatch',
-  ].includes(stage.key);
+  const reachedCalculate = reached(stage, 'calculate');
+  const reachedPropose = reached(stage, 'propose');
 
   const pinned = reachedPropose ? calculation.fingerprint : null;
 
@@ -779,36 +743,30 @@ export function OrdersMockRun({
       : (confirmedDecisions ?? allDecisions);
   const previewChanges = previewFor(previewDecisions);
 
-  const mockApplication: Application | null =
+  const written = (
+    status: Application['status'],
+    error: string | null,
+  ): Application => ({
+    proposedAt: proposalData.proposal.at,
+    tab: 'Orders',
+    at: AT,
+    status,
+    error,
+    undoneAt: null,
+    range: 'A1:B12',
+    before: [],
+    after: [],
+    changes: previewChanges,
+    decisions: {},
+  });
+  const mockApplication =
     stage.key === 'apply-written'
-      ? {
-          proposedAt: proposalData.proposal.at,
-          tab: 'Orders',
-          at: AT,
-          status: 'verified',
-          error: null,
-          undoneAt: null,
-          range: 'A1:B12',
-          before: [],
-          after: [],
-          changes: previewChanges,
-          decisions: {},
-        }
+      ? written('verified', null)
       : stage.key === 'branch-apply-mismatch'
-        ? {
-            proposedAt: proposalData.proposal.at,
-            tab: 'Orders',
-            at: AT,
-            status: 'mismatch',
-            error:
-              'Orders!B3 reads back 40, not 46: someone changed it as it was written.',
-            undoneAt: null,
-            range: 'A1:B12',
-            before: [],
-            after: [],
-            changes: previewChanges,
-            decisions: {},
-          }
+        ? written(
+            'mismatch',
+            'Orders!B3 reads back 40, not 46: someone changed it as it was written.',
+          )
         : null;
 
   const effectiveApplied: ApplyProgress | undefined = mockApplication
@@ -1021,14 +979,9 @@ export function OrdersMockRun({
                   onConfirm={
                     allDecided
                       ? () => {
-                          if (!allDecided) return;
                           setPlaying(false);
                           setConfirmedDecisions(proposed.decisions);
-                          setIndex(
-                            ORDERS_MOCK_STAGES.findIndex(
-                              (s) => s.key === 'apply-preview',
-                            ),
-                          );
+                          setIndex(indexOfStage('apply-preview'));
                         }
                       : undefined
                   }
@@ -1059,17 +1012,9 @@ export function OrdersMockRun({
                     },
                     onWrite: () => {
                       setConfirmedDecisions(previewDecisions);
-                      const writtenIdx = ORDERS_MOCK_STAGES.findIndex(
-                        (s) => s.key === 'apply-written',
-                      );
-                      if (writtenIdx >= 0) setIndex(writtenIdx);
+                      setIndex(indexOfStage('apply-written'));
                     },
-                    onUndo: () => {
-                      const previewIdx = ORDERS_MOCK_STAGES.findIndex(
-                        (s) => s.key === 'apply-preview',
-                      );
-                      if (previewIdx >= 0) setIndex(previewIdx);
-                    },
+                    onUndo: () => setIndex(indexOfStage('apply-preview')),
                   }}
                 />
               </ResponseSection>
