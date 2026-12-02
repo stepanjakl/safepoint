@@ -22,21 +22,8 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
-import { Button as AriaButton, type ButtonProps } from 'react-aria-components';
-import X from 'blode-icons-react/icons/x';
 import { TooltipArrowShape } from './tooltip';
-
-export function WalkthroughDismiss({ onPress }: Pick<ButtonProps, 'onPress'>) {
-  return (
-    <AriaButton
-      aria-label="Dismiss walkthrough hint"
-      className="walkthrough-dismiss"
-      onPress={onPress}
-    >
-      <X aria-hidden size={12} />
-    </AriaButton>
-  );
-}
+import { WalkthroughDismiss } from './walkthrough-dismiss';
 
 type WalkthroughPlacement = 'right-start' | 'bottom' | 'bottom-start';
 
@@ -105,7 +92,7 @@ function applyCutout(cutout: SVGRectElement, box: TargetBox) {
   cutout.setAttribute('ry', String(box.radius));
 }
 
-export function WalkthroughHint({
+export function WalkthroughHintBody({
   isOpen,
   targetRef,
   focusRef,
