@@ -310,11 +310,13 @@ export function ProcessList({
               );
             })}
           </ol>
-          {visibleOrder.length === 0 ? (
-            <p className="text-muted text-meta px-2.5 py-3">
-              No matching processes.
-            </p>
-          ) : null}
+          <div role="status">
+            {visibleOrder.length === 0 ? (
+              <p className="text-muted text-meta px-2.5 py-3">
+                No matching processes.
+              </p>
+            ) : null}
+          </div>
           <div inert={!mockRunProcess}>
             <Reveal show={Boolean(mockRunProcess)} gap="pt-2">
               {mockRunProcess ? (

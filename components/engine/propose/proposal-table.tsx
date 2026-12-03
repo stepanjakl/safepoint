@@ -351,7 +351,11 @@ export function ProposalTable({
                                       ),
                                       `${ready.length} ${unchecked ? 'not checked' : 'ready'} approved`,
                                     );
-                                    if (needYou.length)
+                                    if (
+                                      needYou.length ||
+                                      !onConfirm ||
+                                      confirmed
+                                    )
                                       summaryRef.current?.focus({
                                         preventScroll: true,
                                       });

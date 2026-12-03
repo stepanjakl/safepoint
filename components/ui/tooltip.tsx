@@ -93,7 +93,13 @@ export function Tooltip({
       isOpen={isOpen}
       onOpenChange={onOpenChange}
     >
-      <Focusable>{children}</Focusable>
+      <Focusable
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') event.continuePropagation();
+        }}
+      >
+        {children}
+      </Focusable>
       {isOpen === false ? null : (
         <AriaTooltip
           className="app-tooltip ground-tooltip group"

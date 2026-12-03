@@ -35,7 +35,8 @@ const FACE = {
     'control-header-button-caution text-header-ink interact:control-header-button-caution-hover interact:text-header-ink-hover',
   unavailable:
     'control-header-button-blocked text-header-ink interact:control-header-button-blocked-hover interact:text-header-ink-hover',
-  selected: 'control-header-button-selected text-header-ink-selected',
+  selected:
+    'control-header-button-selected text-header-ink-selected data-[focus-visible]:underline data-[focus-visible]:underline-offset-3',
 } as const;
 
 const COUNT =

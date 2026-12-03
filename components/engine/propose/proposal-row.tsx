@@ -106,6 +106,7 @@ export function ProposalRow({
   const [checked, setChecked] = useState<{
     verdict: Verdict;
     checks: CheckVerdict[];
+    of: Record<string, number>;
   } | null>(null);
   const check = useEffectEvent(onCheck);
   useEffect(() => {
@@ -114,7 +115,8 @@ export function ProposalRow({
     const timer = setTimeout(
       () =>
         void check(key, changing).then((response) => {
-          if (current && response?.kind === 'check') setChecked(response);
+          if (current && response?.kind === 'check')
+            setChecked({ ...response, of: changing });
         }),
       300,
     );
@@ -132,6 +134,27 @@ export function ProposalRow({
         ? { verdict: decision.verdict, checks: decision.checks }
         : record;
   const { checks, verdict } = assessment;
+  const savable =
+    changing && checked?.of === changing && checked.verdict !== 'blocked'
+      ? { values: changing, checked }
+      : null;
+  const save = () => {
+    if (!savable) return;
+    onDecide(
+      {
+        [key]: madeNow('change', now(), {
+          values: savable.values,
+          checked: {
+            verdict: savable.checked.verdict,
+            checks: savable.checked.checks,
+          },
+        }),
+      },
+      `${key} changed to ${valuesWords(savable.values, fields)}`,
+    );
+    setChanging(null);
+  };
+  const cancel = () => setChanging(null);
   const startChange = () => {
     setChanging(
       Object.fromEntries(
@@ -248,6 +271,18 @@ export function ProposalRow({
                     aria-label={`${field.label} for ${key}`}
                     value={changing[field.id]}
                     autoFocus={index === 0}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        if (!savable) return;
+                        save();
+                        toggleRef.current?.focus({ preventScroll: true });
+                      } else if (event.key === 'Escape') {
+                        event.stopPropagation();
+                        cancel();
+                        toggleRef.current?.focus({ preventScroll: true });
+                      }
+                    }}
                     onChange={(event) =>
                       setChanging({
                         ...changing,
@@ -281,31 +316,20 @@ export function ProposalRow({
                       {...(icons
                         ? { label: `Save ${key}` }
                         : { children: 'Save' })}
-                      isDisabled={!checked || checked.verdict === 'blocked'}
-                      onPress={() => {
-                        onDecide(
-                          {
-                            [key]: madeNow('change', now(), {
-                              values: changing,
-                              checked: checked!,
-                            }),
-                          },
-                          `${key} changed to ${valuesWords(changing, fields)}`,
-                        );
-                        setChanging(null);
-                      }}
+                      isDisabled={!savable}
+                      onPress={save}
                     />
                     {icons ? (
                       <IconButton
-                        label="Cancel"
+                        label={`Cancel changing ${key}`}
                         face="quiet"
                         placement="top"
-                        onPress={() => setChanging(null)}
+                        onPress={cancel}
                       >
                         <Cross aria-hidden size={14} strokeWidth={2.5} />
                       </IconButton>
                     ) : (
-                      <Button size="small" onPress={() => setChanging(null)}>
+                      <Button size="small" onPress={cancel}>
                         Cancel
                       </Button>
                     )}

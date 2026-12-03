@@ -174,7 +174,7 @@ function MarkLifecycle() {
           {auto ? 'Stop loop' : 'Loop'}
         </Button>
         <SpeedPicker rate={rate} onChange={setRate} />
-        <p className="readout text-muted" aria-live="polite">
+        <p className="readout text-muted" aria-live={auto ? 'off' : 'polite'}>
           {PHASE_LABELS[phase]}
         </p>
       </div>

@@ -491,4 +491,14 @@ test('the assistant answers its shortcut from anywhere, and Enter in its field',
   await page.keyboard.press(`${modifier}+i`);
   await expect(opener).toHaveAttribute('aria-expanded', 'false');
   await expect(opener).toBeFocused();
+
+  await page.keyboard.press(`${modifier}+i`);
+  await expect(field).toBeFocused();
+  await page.locator('button[aria-label="Close assistant"]').focus();
+  await expect(page.getByRole('tooltip')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(opener).toHaveAttribute('aria-expanded', 'false');
+  await expect(opener).toBeFocused();
 });

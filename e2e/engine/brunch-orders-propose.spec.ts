@@ -918,6 +918,11 @@ for (const width of [1440, 390]) {
     expect(await geometry()).toEqual(before);
     await row.getByRole('button', { name: 'Cancel' }).click();
     expect(await geometry()).toEqual(before);
+    await change.click();
+    await expect(editor).toBeFocused();
+    await editor.press('Escape');
+    await expect(editor).toHaveCount(0);
+    await expect(row.getByRole('button', { name: /^AV-RR\b/ })).toBeFocused();
   });
 }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useWorkingFavicon } from '@/components/app-shell/runs/working-favicon';
 import type { ThreadLook } from '@/components/app-shell/thread/thread-step';
@@ -105,6 +105,13 @@ export function BrunchPlayer({
     () => setIndex((at) => Math.min(at + 1, stages.length - 1)),
   );
 
+  const play = useRef<HTMLButtonElement>(null);
+  const stepTo = (next: number) => {
+    setPlaying(false);
+    setIndex(next);
+    if (next === 0 || next === stages.length - 1) play.current?.focus();
+  };
+
   return (
     <section aria-labelledby="player" className="grid max-w-190 gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -112,16 +119,11 @@ export function BrunchPlayer({
           Player
         </h2>
         <div className="flex gap-2">
-          <Button
-            isDisabled={index === 0}
-            onPress={() => {
-              setPlaying(false);
-              setIndex((at) => at - 1);
-            }}
-          >
+          <Button isDisabled={index === 0} onPress={() => stepTo(index - 1)}>
             Back
           </Button>
           <Button
+            ref={play}
             variant="primary"
             onPress={() => {
               if (last) {
@@ -132,13 +134,7 @@ export function BrunchPlayer({
           >
             {running ? 'Pause' : last ? 'Replay' : 'Play'}
           </Button>
-          <Button
-            isDisabled={last}
-            onPress={() => {
-              setPlaying(false);
-              setIndex((at) => at + 1);
-            }}
-          >
+          <Button isDisabled={last} onPress={() => stepTo(index + 1)}>
             Next
           </Button>
         </div>
