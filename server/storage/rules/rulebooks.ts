@@ -9,6 +9,7 @@ import {
 } from '@/lib/engine/fingerprint';
 import { withProfile } from '@/lib/engine/profile';
 import {
+  complete,
   dataProfileSchema,
   definitionSetSchema,
   RULEBOOK_SCHEMA,
@@ -336,7 +337,7 @@ export async function putRevision(
       })
       .onConflictDoNothing()
       .returning({ id: rulebookRevisions.id });
-    if (inserted.length && !run)
+    if (inserted.length && !run && (reason !== 'used' || complete(body)))
       await tx
         .insert(rulebookHeads)
         .values({

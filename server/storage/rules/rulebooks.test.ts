@@ -256,6 +256,34 @@ describe('the store', () => {
     expect((await listRevisions(owner, TEXT)).revisions).toHaveLength(2);
   });
 
+  it('keeps a rulebook used before every rule was accepted, without making it the one in use', async () => {
+    const set = await keep([accepted], {
+      intentConfirmedAt: '2026-10-09T12:00:00.000Z',
+    });
+    const first = await putRevision(owner, set, { reason: 'accepted' });
+    const open = {
+      ...set,
+      definitions: [
+        accepted,
+        definition('four_weekends', {
+          formula: 'record.weekend_1 * 4',
+          approvedAt: '2026-10-10T12:00:00.000Z',
+        }),
+        definition('whole_cases', { result: 'check' }),
+      ],
+    };
+    const used = await putRevision(owner, open, { reason: 'used' });
+    expect(used).not.toBe(first);
+    expect(await loadRevision(owner, TEXT, used)).not.toBeNull();
+    expect(await headOf(owner, TEXT)).toBe(first);
+    const { head, revisions } = await listRevisions(owner, TEXT);
+    expect(head).toBe(first);
+    expect(revisions.map((r) => [r.reason, r.parent])).toEqual([
+      ['used', first],
+      ['accepted', null],
+    ]);
+  });
+
   it('makes a straight line of two revisions kept at once', async () => {
     const set = await keep([accepted]);
     const bodies = [
