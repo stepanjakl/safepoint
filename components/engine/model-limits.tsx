@@ -3,6 +3,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { useTRPC } from '@/components/trpc/provider';
+import { MorphingText } from '@/components/ui/morphing-text';
 import type { DraftingModel } from '@/lib/models';
 
 const POLL_MS = 3000;
@@ -44,18 +45,29 @@ export function ModelLimits({
         {limits.models.length > 1
           ? `${limits.models.map(shortName).join(' and ')} share a quota: `
           : ''}
-        {limits.perDay === null
-          ? `${limits.usedToday} requests today`
-          : `${limits.usedToday} of ${limits.perDay} requests today`}
+        <MorphingText
+          text={
+            limits.perDay === null
+              ? `${limits.usedToday} requests today`
+              : `${limits.usedToday} of ${limits.perDay} requests today`
+          }
+        />
         , {limits.perMinute} a minute.
         {limits.restingUntil
           ? ` Out of quota until ${clock(limits.restingUntil)}.`
           : ''}
       </p>
       <p role="status">
-        {limits.waitingUntil
-          ? `Waiting ${seconds(limits.waitingUntil)} s for a request slot.`
-          : ''}
+        {limits.waitingUntil ? (
+          <>
+            <span className="sr-only">Waiting for a request slot.</span>
+            <span aria-hidden>
+              <MorphingText
+                text={`Waiting ${seconds(limits.waitingUntil)} s for a request slot.`}
+              />
+            </span>
+          </>
+        ) : null}
       </p>
     </div>
   );

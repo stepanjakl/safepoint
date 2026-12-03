@@ -91,6 +91,7 @@ export function ProposalTable({
   const filterBarRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLElement>(null);
   const headRef = useRef<HTMLTableSectionElement>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
   const toggle = (key: string) => {
     if (key === shown.at(-1)?.[0]) {
       const fold = document.getElementById(`${tableId}-${key}`);
@@ -301,8 +302,10 @@ export function ProposalTable({
                 </table>
               </div>
               <div
+                ref={summaryRef}
                 role="group"
                 aria-label="Proposal summary"
+                tabIndex={-1}
                 className="proposal-table-summary ground-raised bg-surface-primary border-t-section sticky bottom-0 z-3 border-transparent"
               >
                 <SmoothHeight className="sm:grid sm:content-center">
@@ -345,6 +348,10 @@ export function ProposalTable({
                                       ),
                                       `${ready.length} ${unchecked ? 'not checked' : 'ready'} approved`,
                                     );
+                                    if (needYou.length)
+                                      summaryRef.current?.focus({
+                                        preventScroll: true,
+                                      });
                                   }
                                 : onConfirm
                             }

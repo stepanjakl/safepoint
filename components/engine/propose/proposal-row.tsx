@@ -10,6 +10,7 @@ import {
   Fragment,
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -105,17 +106,22 @@ export function ProposalRow({
     verdict: Verdict;
     checks: CheckVerdict[];
   } | null>(null);
+  const check = useEffectEvent(onCheck);
   useEffect(() => {
     if (!changing) return;
+    let current = true;
     const timer = setTimeout(
       () =>
-        void onCheck(key, changing).then((response) => {
-          if (response?.kind === 'check') setChecked(response);
+        void check(key, changing).then((response) => {
+          if (current && response?.kind === 'check') setChecked(response);
         }),
       300,
     );
-    return () => clearTimeout(timer);
-  }, [changing, key, onCheck]);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [changing, key]);
   const now = () => new Date().toISOString();
   const values = decision?.values ?? record.values;
   const assessment =

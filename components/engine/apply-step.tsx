@@ -90,20 +90,24 @@ export function ApplyStep({
     setApplication(reply.application);
     report.current({ status: reply.application?.status ?? null });
   };
+  const latest = useRef(0);
   const settle = (
     asked: Promise<ApplyReply>,
     then?: (reply: ApplyReply | null) => void,
-  ) =>
+  ) => {
+    const at = ++latest.current;
     void asked.then(
       (reply) => {
-        answer(reply);
+        if (at === latest.current) answer(reply);
         then?.(reply);
       },
       (error: unknown) => {
-        setFailure(saidBy(error) ?? 'The request failed.');
+        if (at === latest.current)
+          setFailure(saidBy(error) ?? 'The request failed.');
         then?.(null);
       },
     );
+  };
 
   const askPreview = () => {
     if (mock) return;
