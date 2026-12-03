@@ -56,12 +56,8 @@ import {
   type ProfileChange,
 } from '@/components/engine/data-profile';
 import type { DefinitionSubject } from '@/lib/engine/subject';
-import {
-  CONFIRM_FIRST,
-  quotedFrom,
-  type DefinitionSet,
-  type DraftProgress,
-} from '@/lib/engine/types';
+import { CONFIRM_FIRST, quotedFrom } from '@/lib/engine/acceptance';
+import type { DefinitionSet, DraftProgress } from '@/lib/engine/types';
 import { plural } from '@/lib/ui/plural';
 
 const RulesDebug = dynamic(

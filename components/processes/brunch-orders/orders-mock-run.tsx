@@ -56,6 +56,7 @@ import { useTRPC } from '@/components/trpc/provider';
 import { blockFor, writesOf } from '@/lib/engine/apply-block';
 import type { Calculation, CrossCheck } from '@/lib/engine/calculate';
 import type { DataTab, KeptRead } from '@/lib/engine/records';
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- loaded on demand by the walkthrough; it checks its frozen fixtures
 import {
   dataProfileSchema,
   definitionSetSchema,

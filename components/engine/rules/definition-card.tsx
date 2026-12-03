@@ -34,9 +34,8 @@ import {
   ignoresProposal,
   SCOPE_MISMATCH,
   worksOutItself,
-  type AppliesTo,
-  type Definition,
-} from '@/lib/engine/types';
+} from '@/lib/engine/acceptance';
+import type { AppliesTo, Definition } from '@/lib/engine/types';
 
 export function statusOf(item: Definition): { tone: Tone; label: string } {
   if (item.deniedAt) return { tone: 'blocked', label: 'Denied' };

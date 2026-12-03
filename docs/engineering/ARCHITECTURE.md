@@ -28,7 +28,7 @@ The shell (`components/app-shell/resizable-shell.tsx`) renders on every frame of
 
 Motion stays as `motion.*`: switching to `m.*` under `LazyMotion` was measured and made the first load 5.6 KB larger, since Turbopack keeps Motion's features either way.
 
-Zod stays on the server. It is over 100 KB in the browser, and Turbopack keeps all of its core however little is used, `zod/mini` included. A procedure's input schema lives in `server/` (the model names in `server/api/model-schemas.ts`), a value kept in browser storage is checked with the guards in `components/app-shell/stored-record.ts`, and ESLint refuses a value import of `zod` in `components/`. A component that reaches `lib/engine/types.ts` brings zod with it, so only screens that load on demand may.
+Zod stays on the server. It is over 100 KB in the browser, and Turbopack keeps all of its core however little is used, `zod/mini` included. A procedure's input schema lives in `server/` (the model names in `server/api/model-schemas.ts`), a value kept in browser storage is checked with the guards in `components/app-shell/stored-record.ts`, and ESLint refuses a value import of `zod` in `components/`. A value imported from `lib/engine/types.ts` brings its schemas, and zod, with it, so ESLint refuses that too: what a screen needs is kept zod-free beside it (the acceptance helpers and messages in `lib/engine/acceptance.ts`, the working markers in `lib/engine/markers.ts`), and `types.ts` re-exports both for the engine. The walkthrough's mock run, loaded on demand, is the one exception.
 
 ## How a route becomes a procedure
 

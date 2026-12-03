@@ -9,7 +9,7 @@ import { Code } from '@/components/engine/trial-parts';
 import { Pill } from '@/components/ui/pill';
 import type { DefinitionSubject } from '@/lib/engine/subject';
 import type { Definition } from '@/lib/engine/types';
-import { TRIED } from '@/lib/engine/types';
+import { TRIED } from '@/lib/engine/markers';
 
 function byRecord(examples: Definition['examples']) {
   const groups = new Map<string, Definition['examples']>();

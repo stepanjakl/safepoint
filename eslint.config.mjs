@@ -92,6 +92,12 @@ const client = (extra = [], fenced = false) => ({
             message:
               'zod is over 100 KB in the browser: check stored values with the guards in stored-record.ts, and keep schemas on the server.',
           },
+          {
+            name: '@/lib/engine/types',
+            allowTypeImports: true,
+            message:
+              'Its schemas bring zod (over 100 KB) into the browser: import a value from @/lib/engine/acceptance or @/lib/engine/markers, and at most a type from here.',
+          },
         ]),
   ],
   patterns: [
