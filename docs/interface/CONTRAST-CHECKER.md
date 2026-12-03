@@ -18,12 +18,14 @@ pnpm check:colour-system
 pnpm check:contrast:report
 ```
 
-Playwright starts `pnpm dev` on port 3000, or reuses a running server
-locally. In CI it requires its own server. To test another running development
-or production server without starting one:
+`pnpm check:contrast` runs the contrast spec (`e2e/design/home-contrast.spec.ts`);
+`pnpm test:e2e` runs every browser test but the local visual baseline.
+Playwright starts its own `pnpm dev` on `SAFEPOINT_E2E_PORT` (3001 unless set),
+with its own build output and database, and never reuses a running server
+(`playwright.config.ts`). To test a server that is already running instead:
 
 ```sh
-PLAYWRIGHT_BASE_URL=http://localhost:3001 pnpm check:contrast
+PLAYWRIGHT_BASE_URL=http://localhost:3002 pnpm check:contrast
 ```
 
 Use `pnpm exec playwright install --with-deps chromium` when provisioning a
@@ -82,7 +84,7 @@ projects run it automatically. Keep tests independent and use accessible
 locators. Do not suppress findings to make a run green; fix the underlying
 issue or report it explicitly.
 
-Vitest excludes `e2e/`; browser tests run through `pnpm check:contrast` separately
+Vitest excludes `e2e/`; browser tests run through `pnpm test:e2e` separately
 from `pnpm test`.
 
 `pnpm check:colour-system` is the focused colour-system regression layer. It
