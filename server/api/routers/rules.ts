@@ -47,6 +47,7 @@ import {
   listRevisions,
   loadProfile,
   loadRevision,
+  loadRevisions,
   loadSet,
   ownerFor,
   saveProfile,
@@ -104,23 +105,21 @@ async function changeProfile(
 async function historyOf(at: RulebookAt) {
   const text = textOf(at);
   const history = await listRevisions(owner, at);
-  const loaded = new Map<string, Promise<DefinitionSet | null>>();
-  const load = (id: string) => {
-    if (!loaded.has(id)) loaded.set(id, loadRevision(owner, text, id));
-    return loaded.get(id)!;
-  };
-  const revisions = await Promise.all(
-    history.revisions.map(async (revision) => {
-      const [set, parent] = await Promise.all([
-        load(revision.id),
-        revision.parent ? load(revision.parent) : null,
-      ]);
-      return {
-        ...revision,
-        changes: set ? revisionChanges(parent, set) : null,
-      };
-    }),
+  const loaded = await loadRevisions(
+    owner,
+    text,
+    history.revisions.flatMap((revision) =>
+      revision.parent ? [revision.id, revision.parent] : [revision.id],
+    ),
   );
+  const revisions = history.revisions.map((revision) => {
+    const set = loaded.get(revision.id);
+    const parent = revision.parent ? loaded.get(revision.parent) : null;
+    return {
+      ...revision,
+      changes: set ? revisionChanges(parent ?? null, set) : null,
+    };
+  });
   return { ...history, revisions };
 }
 

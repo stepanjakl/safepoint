@@ -26,3 +26,14 @@ export function violatesForeignKey(error: unknown, constraint: string) {
       messageOf(cause).includes(`"${constraint}"`))
   );
 }
+
+export function serviceReason(error: string | null): string | null {
+  if (!error?.trim()) return null;
+  let said = error;
+  try {
+    const parsed = JSON.parse(error) as { error?: { message?: unknown } };
+    if (typeof parsed.error?.message === 'string') said = parsed.error.message;
+  } catch {}
+  said = said.trim().split('\n')[0]!;
+  return /[.!?]$/.test(said) ? said : `${said}.`;
+}

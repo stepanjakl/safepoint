@@ -10,10 +10,7 @@ import { instructionVersions, reads, runs } from '@/server/db/schema';
 import type { RunProcess } from '@/server/operations/kept-processes';
 
 import { readProcessOf } from '@/server/storage/reads/run-reads';
-import {
-  ensureDeclared,
-  versionByHash,
-} from '@/server/storage/rules/instructions';
+import { declared, versionByHash } from '@/server/storage/rules/instructions';
 import { violatesForeignKey } from '@/server/storage/failures';
 import { Refused } from '@/server/storage/refused';
 import type { RulebookAt } from '@/server/storage/rules/rulebooks';
@@ -176,7 +173,7 @@ export async function startRun(
 ): Promise<KeptRun> {
   const process = kept.summary.id;
   const db = await database();
-  await ensureDeclared(db, kept);
+  await declared(db, kept);
   if (!(await versionByHash(kept, start.instructions, db)))
     throw new Refused(
       'These instructions are not kept on the server. Publish them first.',

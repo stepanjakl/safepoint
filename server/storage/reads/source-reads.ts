@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { serviceReason } from '@/server/storage/failures';
+
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 
@@ -140,7 +142,8 @@ export async function latestSummary(
 export async function readSource(id: SourceId): Promise<SourceSummary> {
   const sheet = await readWholeSheet();
   const failed = sheet.requests.find((request) => !request.successful);
-  if (failed) throw new Error(failed.error ?? 'The read failed.');
+  if (failed)
+    throw new Error(serviceReason(failed.error) ?? 'The read failed.');
   const read = keptSourceReadSchema.parse(fromSheet(sheet, 'live'));
   await (
     await database()

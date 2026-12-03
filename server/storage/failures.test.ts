@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { failureLine, SERVER_FAULT, violatesForeignKey } from './failures';
+import {
+  failureLine,
+  SERVER_FAULT,
+  serviceReason,
+  violatesForeignKey,
+} from './failures';
 
 const query = new Error(
   'Failed query: update "runs" set "rulebook_id" = $1 where "runs"."id" = $2\nparams: abcdef012345,run-1',
@@ -62,5 +67,28 @@ describe('a broken foreign key', () => {
       ),
     ).toBe(false);
     expect(violatesForeignKey(new Error('x'), 'runs_rulebook_fk')).toBe(false);
+  });
+});
+
+describe('the reason a service gives', () => {
+  it('is the message inside its JSON, as a sentence', () => {
+    expect(
+      serviceReason(
+        JSON.stringify({
+          error: { message: 'Requested entity was not found' },
+        }),
+      ),
+    ).toBe('Requested entity was not found.');
+  });
+
+  it('is its own first line when it is not JSON', () => {
+    expect(serviceReason('Quota exceeded!\n  at fetch')).toBe(
+      'Quota exceeded!',
+    );
+  });
+
+  it('is nothing when it says nothing', () => {
+    expect(serviceReason(null)).toBeNull();
+    expect(serviceReason('  ')).toBeNull();
   });
 });

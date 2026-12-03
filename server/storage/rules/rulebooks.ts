@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import {
   hashOf,
@@ -354,34 +354,42 @@ export async function putRevision(
 
 const FINGERPRINT = /^[0-9a-f]{12}$/;
 
-export async function loadRevision(
-  owner: DefinitionProcess,
-  text: string,
-  id: string,
-): Promise<DefinitionSet | null> {
-  if (!FINGERPRINT.test(id)) return null;
-  const db = await ready(owner);
-  const [row] = await db
-    .select({ body: rulebookRevisions.body })
-    .from(rulebookRevisions)
-    .where(
-      and(
-        eq(rulebookRevisions.process, owner.id),
-        eq(rulebookRevisions.instructionsHash, hashOf(text)),
-        eq(rulebookRevisions.id, id),
-      ),
-    );
-  if (!row) return null;
-  const set = parseStored(
-    row.body,
-    definitionSetSchema,
-    `The kept rulebook ${id}`,
-  );
+function revisionOf(id: string, body: unknown): DefinitionSet {
+  const set = parseStored(body, definitionSetSchema, `The kept rulebook ${id}`);
   if (fingerprintOf(set) !== id)
     throw new StoredSetError(
       `The kept rulebook ${id} does not match its id: it was changed after it was accepted.`,
     );
   return set;
+}
+
+export async function loadRevisions(
+  owner: DefinitionProcess,
+  text: string,
+  ids: readonly string[],
+): Promise<Map<string, DefinitionSet>> {
+  const wanted = [...new Set(ids)].filter((id) => FINGERPRINT.test(id));
+  if (!wanted.length) return new Map();
+  const db = await ready(owner);
+  const rows = await db
+    .select({ id: rulebookRevisions.id, body: rulebookRevisions.body })
+    .from(rulebookRevisions)
+    .where(
+      and(
+        eq(rulebookRevisions.process, owner.id),
+        eq(rulebookRevisions.instructionsHash, hashOf(text)),
+        inArray(rulebookRevisions.id, wanted),
+      ),
+    );
+  return new Map(rows.map((row) => [row.id, revisionOf(row.id, row.body)]));
+}
+
+export async function loadRevision(
+  owner: DefinitionProcess,
+  text: string,
+  id: string,
+): Promise<DefinitionSet | null> {
+  return (await loadRevisions(owner, text, [id])).get(id) ?? null;
 }
 
 export async function listRevisions(

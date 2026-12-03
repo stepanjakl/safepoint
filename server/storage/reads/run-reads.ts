@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { serviceReason } from '@/server/storage/failures';
+
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 
@@ -45,17 +47,6 @@ export function readProcessOf(owner: { id: string }): string {
 const capturedPath = (of: RunReads) =>
   path.join(/*turbopackIgnore: true*/ process.cwd(), of.captured);
 
-function reasonOf(error: string | null): string | null {
-  if (!error) return null;
-  let said = error;
-  try {
-    const parsed = JSON.parse(error) as { error?: { message?: unknown } };
-    if (typeof parsed.error?.message === 'string') said = parsed.error.message;
-  } catch {}
-  said = said.trim();
-  return /[.!?]$/.test(said) ? said : `${said}.`;
-}
-
 async function load(of: RunReads, source: 'captured' | 'live') {
   const captured = capturedPath(of);
   if (source === 'live') {
@@ -63,7 +54,7 @@ async function load(of: RunReads, source: 'captured' | 'live') {
     const failed = read.requests.find((r) => !r.successful);
     if (failed)
       throw new Error(
-        `The sheet could not be read: ${reasonOf(failed.error) ?? `${failed.tool} failed`} Nothing was kept: read it again.`,
+        `The sheet could not be read: ${serviceReason(failed.error) ?? `${failed.tool} failed`} Nothing was kept: read it again.`,
       );
     return { read, label: `Live read through Composio at ${read.readAt}` };
   }
@@ -180,7 +171,8 @@ export function liveSheetOf(of: RunReads): OutputSheet {
     async readNow() {
       const read = await readWholeSheet();
       const failed = read.requests.find((r) => !r.successful);
-      if (failed) throw new Error(failed.error ?? 'The read failed.');
+      if (failed)
+        throw new Error(serviceReason(failed.error) ?? 'The read failed.');
       last = read;
       return asKept(of, read, `Live read through Composio at ${read.readAt}`);
     },

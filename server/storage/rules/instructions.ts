@@ -6,7 +6,7 @@ import { hashOf } from '@/lib/engine/fingerprint';
 import type { InstructionsVersion } from '@/lib/shell/model';
 import { normalisedInstructions } from '@/lib/shell/instruction-diff';
 
-import { database, type Database } from '@/server/db/client';
+import { database, oncePerDatabase, type Database } from '@/server/db/client';
 import { ensureProcess } from '@/server/db/scope';
 import { instructionVersions } from '@/server/db/schema';
 import type { KeptProcess } from '@/server/operations/kept-processes';
@@ -97,6 +97,16 @@ export async function ensureDeclared(db: Database, kept: KeptProcess) {
   }
 }
 
+export const declared = (db: Database, kept: KeptProcess) =>
+  oncePerDatabase(
+    `instructions:${kept.summary.id}:${hashOf(
+      declaredOf(kept)
+        .map((version) => `${version.version}:${hashOf(version.text)}`)
+        .join(','),
+    )}`,
+    () => ensureDeclared(db, kept),
+  );
+
 type Row = typeof instructionVersions.$inferSelect;
 
 function viewOf(kept: KeptProcess, row: Row): KeptVersion {
@@ -124,7 +134,7 @@ export async function listVersions(
   kept: KeptProcess,
 ): Promise<{ versions: KeptVersion[]; next: string }> {
   const db = await database();
-  await ensureDeclared(db, kept);
+  await declared(db, kept);
   const rows = (
     await db
       .select()
@@ -143,7 +153,7 @@ export async function versionByHash(
   db?: Database,
 ): Promise<KeptVersion | null> {
   db ??= await database();
-  await ensureDeclared(db, kept);
+  await declared(db, kept);
   const [row] = await db
     .select()
     .from(instructionVersions)
@@ -168,7 +178,7 @@ export async function publishVersion(
   const hash = hashOf(normalised);
   const process = kept.summary.id;
   const db = await database();
-  await ensureDeclared(db, kept);
+  await declared(db, kept);
   return db.transaction(async (tx) => {
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtextextended(${`instruction_versions:${process}`}, 0))`,
