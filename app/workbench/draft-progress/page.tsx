@@ -2,6 +2,9 @@ import Link from 'next/link';
 
 import { DraftProgress } from './draft-progress';
 import { sampleDraft } from './sample';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/draft-progress');
 
 export default function DraftProgressWorkbenchPage() {
   const { set, names } = sampleDraft();

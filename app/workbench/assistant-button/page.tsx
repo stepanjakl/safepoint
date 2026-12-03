@@ -1,4 +1,7 @@
 import { AssistantButtonOptions } from './assistant-button';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/assistant-button');
 
 export default function AssistantButtonWorkbenchPage() {
   return (

@@ -1,4 +1,7 @@
 import { PopoverEdge } from './popover-edge';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/popover-edge');
 
 export default function PopoverEdgeWorkbenchPage() {
   return (

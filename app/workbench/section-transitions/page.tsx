@@ -1,4 +1,7 @@
 import { SectionTransitions } from './section-transitions';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/section-transitions');
 
 export default function SectionTransitionsPage() {
   return (

@@ -1,4 +1,7 @@
 import { CalibrationLab } from './calibration-lab';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/calibration');
 
 export default function CalibrationPage() {
   return (

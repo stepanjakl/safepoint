@@ -1,3 +1,6 @@
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/soft-rows');
 type Pixel =
   | 'canvas'
   | 'solid'

@@ -1,4 +1,7 @@
 import { ProcessIcons } from './process-icons';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/process-icons');
 
 export default function ProcessIconsWorkbenchPage() {
   return (

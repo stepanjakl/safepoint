@@ -12,6 +12,9 @@ import { Loader } from '@/components/ui/loader';
 import { EmptyState } from '@/components/ui/working-mark';
 import { LoaderTiming } from './loader-timing';
 import { ObjectViews } from './object-views';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/states');
 
 const NOTES: Record<StateIllustrationName, string> = {
   outline: 'The lockup undone to its outline, a point at its turning centre.',

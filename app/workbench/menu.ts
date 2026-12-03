@@ -1,3 +1,5 @@
+import type { Metadata } from 'next';
+
 export type WorkbenchEntry = {
   href: string;
   title: string;
@@ -249,4 +251,10 @@ export function workbenchEntryAt(pathname: string) {
     if (entry) return { group, entry };
   }
   return null;
+}
+
+export function workbenchMetadata(href: string): Metadata {
+  const here = workbenchEntryAt(href);
+  if (!here) throw new Error(`${href} is not on the workbench menu.`);
+  return { title: `${here.entry.title} · Workbench · Safepoint` };
 }

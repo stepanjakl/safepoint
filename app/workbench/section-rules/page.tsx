@@ -1,4 +1,7 @@
 import { JunctionPane } from '../edge-junctions/junction-pane';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/section-rules');
 
 const OPTIONS = [
   {

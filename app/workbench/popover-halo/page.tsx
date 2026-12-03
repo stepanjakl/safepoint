@@ -1,4 +1,7 @@
 import { PopoverHalo } from './popover-halo';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/popover-halo');
 
 export default function PopoverHaloWorkbenchPage() {
   return (

@@ -1,4 +1,7 @@
 import { DecisionTransitions } from './transitions';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/decisions');
 
 export default function DecisionWorkbenchPage() {
   return (

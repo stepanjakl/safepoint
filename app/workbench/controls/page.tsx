@@ -3,6 +3,9 @@ import { brunchOrdersProcess } from '@/lib/processes/brunch-orders/process';
 import { SHEET_INPUTS } from '@/lib/processes/brunch-orders/data';
 
 import { ControlsGallery } from '../controls-gallery';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/controls');
 
 export default function ControlsWorkbenchPage() {
   return (

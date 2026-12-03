@@ -1,4 +1,7 @@
 import { LoadingGallery } from './loading-gallery';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/loading');
 
 export default function LoadingWorkbenchPage() {
   return (

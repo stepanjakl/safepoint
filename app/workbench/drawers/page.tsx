@@ -1,4 +1,7 @@
 import { DrawerWorkbench } from './workbench';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/drawers');
 
 export default function DrawersWorkbenchPage() {
   return (

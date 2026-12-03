@@ -1,4 +1,7 @@
 import { UnusedParts } from './unused-parts';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/unused');
 
 export default function UnusedPartsWorkbenchPage() {
   return (

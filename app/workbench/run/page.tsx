@@ -1,6 +1,9 @@
 import { sampleDraft } from '../draft-progress/sample';
 import { brunchDirectScript } from './brunch-direct';
 import { RunWorkbench } from './run-player';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/run');
 
 export default function RunWorkbenchPage() {
   return (

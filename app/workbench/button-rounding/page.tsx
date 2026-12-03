@@ -1,4 +1,7 @@
 import { ButtonRounding } from './button-rounding';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/button-rounding');
 
 export default function ButtonRoundingWorkbenchPage() {
   return (

@@ -1,3 +1,6 @@
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/rounded-edges');
 const OPTIONS = [
   {
     id: 'native',

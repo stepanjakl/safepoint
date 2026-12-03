@@ -2,6 +2,9 @@ import { Button } from '@/components/ui/button';
 import { Notch } from '@/components/ui/notch';
 
 import { EdgeLabPixelRatio } from './pixel-ratio';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/edge-lab');
 
 const WIDTHS = ['0.5', '0.75', '1', '1.5'] as const;
 const OFFSETS = ['0', '0.25', '0.33', '0.5', '0.75'] as const;

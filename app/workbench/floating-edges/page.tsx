@@ -1,5 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { TooltipArrowShape } from '@/components/ui/tooltip';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/floating-edges');
 
 const OPTIONS = [
   {

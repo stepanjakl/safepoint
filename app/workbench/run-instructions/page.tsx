@@ -1,6 +1,9 @@
 import { brunchOrdersProcess } from '@/lib/processes/brunch-orders/process';
 
 import { RunInstructionsWorkbench } from './run-instructions-workbench';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/run-instructions');
 
 export default function RunInstructionsWorkbenchPage() {
   const { version, text } = brunchOrdersProcess.instructions;

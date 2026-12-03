@@ -2,6 +2,9 @@ import type { CSSProperties } from 'react';
 
 import { DATA_TABLE_RULE, DataTable } from '@/components/ui/data-table';
 import { cx } from '@/lib/ui/cx';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/table-headers');
 
 type Treatment = 'current' | 'quiet' | 'open' | 'fills' | 'folder' | 'rhythm';
 

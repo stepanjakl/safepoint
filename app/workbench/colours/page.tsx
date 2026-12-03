@@ -6,6 +6,9 @@ import { Button } from '@/components/ui/button';
 import { TooltipArrowShape } from '@/components/ui/tooltip';
 
 import { Pair, Swatch } from '../measure';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/colours');
 
 type Role = { cssVariable: string; light: number; dark: number };
 const roles = report.roles as Record<string, Role>;

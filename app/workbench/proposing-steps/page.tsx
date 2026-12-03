@@ -4,6 +4,9 @@ import {
   ProposingStepsWorkbench,
   type ProposingFrame,
 } from './proposing-player';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/proposing-steps');
 
 export default function ProposingStepsPage() {
   const script = brunchDirectScript();

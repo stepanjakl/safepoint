@@ -232,7 +232,8 @@ records it; add a control there when it gains a face.
 `/workbench` is a public showcase of how the product was designed, a menu of
 pages in groups. The list is `app/workbench/menu.ts` and nothing else: a new
 page is a folder under `app/workbench/` and one entry there, which gives it a
-card on the menu and a breadcrumb. A page renders from fixtures or frozen
+card on the menu and a breadcrumb, and its page exports `metadata = workbenchMetadata('<href>')`
+for its title. A page renders from fixtures or frozen
 data and calls no model, database or `app/api/dev` route, so it is prerendered
 and may be served in production; one that cannot meet that does not belong in
 the workbench. The **History** group holds earlier prototypes restored from

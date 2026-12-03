@@ -1,4 +1,7 @@
 import { Button } from '@/components/ui/button';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/highlight-crispness');
 
 const MODES = [
   {

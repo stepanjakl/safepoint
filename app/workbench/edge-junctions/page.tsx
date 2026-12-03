@@ -1,4 +1,7 @@
 import { JunctionPane } from './junction-pane';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/edge-junctions');
 
 export default function EdgeJunctionsPage() {
   return (

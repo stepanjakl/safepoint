@@ -4,6 +4,9 @@ import {
   DATA_TABLE_HEADING,
   DataTable,
 } from '@/components/ui/data-table';
+import { workbenchMetadata } from '../menu';
+
+export const metadata = workbenchMetadata('/workbench/dividers');
 
 const OPTIONS = [
   { width: '1', label: '1px', note: 'Baseline' },
