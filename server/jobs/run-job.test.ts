@@ -210,6 +210,23 @@ describe('whether a job kept as running is', () => {
     }
   });
 
+  it('keeps a run seen to be over as interrupted, so its run is not asked again', async () => {
+    const job = record();
+    await keptBy(job, { runId: 'ended', secondsAgo: 30 });
+    runs().set('ended', 'failed');
+    expect(await jobProgress(job)).toMatchObject({
+      running: false,
+      error: 'The server stopped.',
+    });
+    expect(await rowOf(job)).toMatchObject({
+      running: false,
+      error: 'The server stopped.',
+    });
+    runs().set('ended', 'running');
+    expect(await jobProgress(job)).toMatchObject({ running: false });
+    expect(await claimJob(job, begin())).toHaveProperty('holder');
+  });
+
   it('takes a row just written at its word, without asking its run', async () => {
     const job = record();
     await keptBy(job, { runId: 'unknown', secondsAgo: 0 });

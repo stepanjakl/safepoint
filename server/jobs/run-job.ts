@@ -105,6 +105,15 @@ async function standing(row: Kept): Promise<'live' | 'over'> {
   }
 }
 
+async function settleOver(job: JobKey, runId: string, error: string) {
+  await (
+    await database()
+  )
+    .update(jobs)
+    .set({ running: false, error, updatedAt: sql`now()` })
+    .where(and(whereJob(job), eq(jobs.runId, runId), eq(jobs.running, true)));
+}
+
 export async function jobProgress<P extends Progress>(
   job: JobRecord<P>,
 ): Promise<P | null> {
@@ -112,6 +121,7 @@ export async function jobProgress<P extends Progress>(
   const kept = row && progressOf(job.schema, row);
   if (!row || !kept) return null;
   if (!kept.running || (await standing(row)) === 'live') return kept;
+  if (row.runId) await settleOver(job, row.runId, job.interrupted);
   return { ...kept, running: false, error: job.interrupted };
 }
 
