@@ -254,7 +254,7 @@ for (const width of [1440, 390]) {
       if (!footer || !card || !table || !pill)
         throw new Error('Missing proposal layout');
       if (footer instanceof HTMLElement)
-        footer.style.setProperty('--fold-min', '350ms');
+        footer.style.setProperty('--fold-min', '900ms');
 
       button.addEventListener(
         'keydown',
@@ -271,7 +271,7 @@ for (const width of [1440, 390]) {
           let largestPillReversal = 0;
           let largestGap = 0;
           const heights = new Set<number>();
-          const deadline = performance.now() + 750;
+          const deadline = performance.now() + 1500;
           const sample = () => {
             const height = footer.getBoundingClientRect().height;
             heights.add(height);
