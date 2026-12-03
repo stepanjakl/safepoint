@@ -1,7 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import * as m from 'motion/react-m';
+import { AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 
 import { DURATION_PANE, DURATION_STATE } from '@/lib/ui/motion';
@@ -31,7 +32,7 @@ export function Reveal({
   const settled = useScreenSettled();
   const entering = enterOnMount && !reduceMotion;
   const hold = entering && !settled;
-  const Root = as === 'li' ? motion.li : motion.div;
+  const Root = as === 'li' ? m.li : m.div;
   const still = reduceMotion ? { duration: 0 } : null;
   return (
     <AnimatePresence initial={entering}>

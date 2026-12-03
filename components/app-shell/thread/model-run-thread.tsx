@@ -1,6 +1,7 @@
 'use client';
 
-import { AnimatePresence, motion } from 'motion/react';
+import * as m from 'motion/react-m';
+import { AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import {
   useContext,
@@ -545,7 +546,7 @@ export function ModelAt({
                 <span aria-hidden className="model-log-dot" />
                 <span className="model-log-body flex flex-wrap items-center gap-x-2 gap-y-1">
                   <AnimatePresence mode="wait" initial={false}>
-                    <motion.span
+                    <m.span
                       key={statusText}
                       className="model-log-active"
                       initial={reduceMotion ? false : { opacity: 0 }}
@@ -557,7 +558,7 @@ export function ModelAt({
                       }}
                     >
                       {statusText}
-                    </motion.span>
+                    </m.span>
                   </AnimatePresence>
                   {activity?.writing ? (
                     <span className="inline-flex items-center gap-2">
@@ -771,7 +772,7 @@ function ModelOutput({
               ? JSON.stringify(fields, null, 2)
               : null;
             return (
-              <motion.li key={index} className="grid gap-1" {...arrive}>
+              <m.li key={index} className="grid gap-1" {...arrive}>
                 <p className="text-meta flex flex-wrap items-baseline gap-x-2">
                   <span className="value font-medium">{type}</span>
                   {from === 'app' ? (
@@ -793,7 +794,7 @@ function ModelOutput({
                     {shown}
                   </pre>
                 ) : null}
-              </motion.li>
+              </m.li>
             );
           })}
         </AnimatePresence>
@@ -874,7 +875,7 @@ function ThoughtSlide({
   return (
     <SmoothHeight className={className} hold={hold} onSettled={onSettled}>
       <AnimatePresence mode="wait" initial={false} custom={direction}>
-        <motion.p
+        <m.p
           key={version}
           ref={measure}
           custom={direction}
@@ -886,7 +887,7 @@ function ThoughtSlide({
           exit="exit"
         >
           {text}
-        </motion.p>
+        </m.p>
       </AnimatePresence>
     </SmoothHeight>
   );

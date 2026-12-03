@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BiomorphicSymbol } from '@/components/ui/biomorphic-symbol';
@@ -122,14 +122,14 @@ export function Arrival({
   const reduceMotion = useReducedMotion();
   const settled = useScreenSettled();
   return (
-    <motion.div
+    <m.div
       className={className}
       initial={fadeIn && !reduceMotion ? { opacity: 0 } : false}
       animate={{ opacity: !fadeIn || settled ? 1 : 0 }}
       transition={{ duration: DURATION_PANE }}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -149,7 +149,7 @@ export function EmptyState({
   const reduceMotion = useReducedMotion();
   const settled = useScreenSettled();
   return (
-    <motion.div
+    <m.div
       role={role}
       className="my-auto grid justify-items-center gap-7 py-16 text-center"
       initial={fadeIn && !reduceMotion ? { opacity: 0 } : false}
@@ -167,6 +167,6 @@ export function EmptyState({
           </p>
         ) : null}
       </div>
-    </motion.div>
+    </m.div>
   );
 }

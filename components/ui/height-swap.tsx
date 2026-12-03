@@ -1,6 +1,7 @@
 'use client';
 
-import { AnimatePresence, motion, useIsPresent } from 'motion/react';
+import * as m from 'motion/react-m';
+import { AnimatePresence, useIsPresent } from 'motion/react';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import {
   useCallback,
@@ -124,7 +125,7 @@ function SwapContent({
   }, [ready, present]);
 
   return (
-    <motion.div
+    <m.div
       ref={attach}
       data-height-swap-content
       inert={!present || !ready}
@@ -144,6 +145,6 @@ function SwapContent({
       exit="departing"
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }

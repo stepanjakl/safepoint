@@ -4,7 +4,8 @@ import ArrowRotateCounterClockwise from 'blode-icons-react/icons/arrow-rotate-co
 import ChevronTriangleUp from 'blode-icons-react/icons/chevron-triangle-up-small-filled';
 import Cross from 'blode-icons-react/icons/cross-small';
 import Pencil from 'blode-icons-react/icons/pencil';
-import { AnimatePresence, motion, useIsPresent } from 'motion/react';
+import * as m from 'motion/react-m';
+import { AnimatePresence, useIsPresent } from 'motion/react';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import {
   Fragment,
@@ -170,7 +171,7 @@ export function ProposalRow({
 
   return (
     <Fragment>
-      <motion.tr {...rowMotion} className="calc-row align-top">
+      <m.tr {...rowMotion} className="calc-row align-top">
         <th
           scope="row"
           className="py-2.75 pr-3 pl-6 text-left font-medium whitespace-nowrap max-sm:w-full max-sm:max-w-0"
@@ -393,8 +394,8 @@ export function ProposalRow({
             </AnimatePresence>
           </SmoothHeight>
         </td>
-      </motion.tr>
-      <motion.tr {...rowMotion}>
+      </m.tr>
+      <m.tr {...rowMotion}>
         <td colSpan={fields.length + 4} className="p-0">
           <Fold
             open={expanded}
@@ -510,7 +511,7 @@ export function ProposalRow({
             ) : null}
           </Fold>
         </td>
-      </motion.tr>
+      </m.tr>
     </Fragment>
   );
 }
@@ -552,7 +553,7 @@ function DecisionControls({
   }, [present, ready, focusFallback]);
 
   return (
-    <motion.div
+    <m.div
       ref={attach}
       className="flex items-center justify-end gap-1.5"
       variants={{
@@ -569,6 +570,6 @@ function DecisionControls({
       }}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }

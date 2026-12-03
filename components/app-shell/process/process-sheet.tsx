@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { lazyComponent } from '@/components/ui/lazy-component';
 import {
   Activity,
@@ -281,7 +281,7 @@ export function ProcessSheet({
               const visible = key === shown;
               return (
                 <Activity key={key} mode={visible ? 'visible' : 'hidden'}>
-                  <motion.div
+                  <m.div
                     {...(visible
                       ? layer
                       : {
@@ -308,7 +308,7 @@ export function ProcessSheet({
                     >
                       <Forming>{section(key)}</Forming>
                     </SettledLayer>
-                  </motion.div>
+                  </m.div>
                 </Activity>
               );
             })}

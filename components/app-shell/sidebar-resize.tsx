@@ -2,7 +2,7 @@
 
 import { useLayoutEffect } from 'react';
 import { Dialog, Popover } from 'react-aria-components';
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/tooltip';
 import { DURATION_STATE } from '@/lib/ui/motion';
@@ -216,7 +216,7 @@ export function SidebarResizeHandle({
             onPointerLeave={() => setGripHovered(false)}
           >
             <svg className="h-11 w-6" viewBox="0 0 24 44" fill="none">
-              <motion.path
+              <m.path
                 className="sidebar-handle-stroke"
                 transform={
                   side === 'right' ? 'translate(24 0) scale(-1 1)' : undefined

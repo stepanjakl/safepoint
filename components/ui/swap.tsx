@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import {
   useEffect,
@@ -150,9 +150,9 @@ export function TabSwap<K extends string>({
     if (above > 0) scroller.scrollTop -= above;
   }, [shown, first]);
   return (
-    <motion.div key={shown} ref={body} {...layer} className={className}>
+    <m.div key={shown} ref={body} {...layer} className={className}>
       {children(shown)}
-    </motion.div>
+    </m.div>
   );
 }
 

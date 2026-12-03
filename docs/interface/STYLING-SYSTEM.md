@@ -383,6 +383,19 @@ detail columns, empty states and loading marks obey the same sequence. Keep
 reduced motion immediate. Interaction feedback and ongoing activity retain
 their own timing.
 
+**Animate with `m`, imported as a namespace from `motion/react-m`.** The shell
+and workbench layouts load the animation features once
+(`MotionFeatures`, `components/ui/motion-features.tsx`); `motion.*`, or `m` taken
+from `motion/react`, carries motion's layout, drag and pan code (about 50 KB) to
+every route, because `motion/react` reads both components off one module and
+Turbopack keeps both. Layout animation wraps itself in `<LazyMotion features={domMax}>`, and only in
+a module that already loads on demand, as the proposal table does, so those
+features load with it and are there before its first press (loaded
+asynchronously, they arrive as a re-render that a press can land in); the workbench,
+whose index animates nothing, loads its features after hydration instead
+(`DeferredMotionFeatures`, `components/ui/deferred-motion-features.tsx`). ESLint refuses
+the other imports outside the fenced prototypes.
+
 **Read reduced motion with `useReducedMotion` from
 `components/ui/reduced-motion.ts`, never from `motion/react`.** Motion's hook
 keeps the value it read at mount, so a component mounted under one setting

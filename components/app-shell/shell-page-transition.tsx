@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useState, type ReactNode } from 'react';
@@ -146,7 +146,7 @@ export function ShellPageTransition({ children }: { children: ReactNode }) {
   const [settledAt, setSettledAt] = useState<string | null>(null);
 
   return (
-    <motion.div
+    <m.div
       key={path}
       className="p-pane-inset shell:h-full max-shell:grid min-w-0"
       initial={fades && enteringShell && !reduceMotion ? { opacity: 0 } : false}
@@ -171,6 +171,6 @@ export function ShellPageTransition({ children }: { children: ReactNode }) {
       >
         {children}
       </SettledLayer>
-    </motion.div>
+    </m.div>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import ArrowUp from 'blode-icons-react/icons/arrow-up';
 import X from 'blode-icons-react/icons/x';
@@ -117,7 +117,7 @@ export function AssistantPanel({
           />
         )}
       </div>
-      <motion.ul
+      <m.ul
         aria-label="Suggestions"
         aria-hidden={!suggesting || undefined}
         inert={!suggesting}
@@ -136,7 +136,7 @@ export function AssistantPanel({
             </Button>
           </li>
         ))}
-      </motion.ul>
+      </m.ul>
       <div className="assistant-composer field">
         <textarea
           ref={composer}
@@ -219,22 +219,19 @@ function EmptyState({ open }: { open: boolean }) {
   }, [open]);
   return (
     <div ref={box} className="grid h-full place-items-center">
-      <motion.div
+      <m.div
         className="grid justify-items-center gap-3"
         initial={reduceMotion ? false : 'hidden'}
         animate={arrived || reduceMotion ? 'shown' : 'hidden'}
         transition={{ staggerChildren: EMPTY_STATE_STAGGER }}
       >
-        <motion.span variants={EMPTY_STATE_ARRIVE} className="grid">
+        <m.span variants={EMPTY_STATE_ARRIVE} className="grid">
           <AssistantMark />
-        </motion.span>
-        <motion.p
-          variants={EMPTY_STATE_ARRIVE}
-          className="text-body text-muted"
-        >
+        </m.span>
+        <m.p variants={EMPTY_STATE_ARRIVE} className="text-body text-muted">
           What would you like to know?
-        </motion.p>
-      </motion.div>
+        </m.p>
+      </m.div>
     </div>
   );
 }

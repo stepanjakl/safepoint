@@ -1,7 +1,8 @@
 'use client';
 
 import type { RefObject } from 'react';
-import { motion, type Transition } from 'motion/react';
+import * as m from 'motion/react-m';
+import type { Transition } from 'motion/react';
 
 import { cx } from '@/lib/ui/cx';
 import { MENU_RAIL, MENU_RULE, MenuIcon } from './menu-parts';
@@ -27,7 +28,7 @@ export function ProcessSearch({
   onDismiss: () => void;
 }) {
   return (
-    <motion.div
+    <m.div
       id="process-search"
       className="pb-control-highlight-hairline -mb-control-highlight-hairline overflow-hidden"
       inert={!open}
@@ -98,6 +99,6 @@ export function ProcessSearch({
         ) : null}
       </div>
       <div className={cx(MENU_RULE, 'mt-3.5')} aria-hidden="true" />
-    </motion.div>
+    </m.div>
   );
 }

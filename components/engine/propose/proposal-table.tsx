@@ -1,6 +1,7 @@
 'use client';
 
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
+import * as m from 'motion/react-m';
+import { AnimatePresence, domMax, LayoutGroup, LazyMotion } from 'motion/react';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 
@@ -230,74 +231,76 @@ export function ProposalTable({
                     </tr>
                   </thead>
                   <tbody>
-                    <LayoutGroup>
-                      <AnimatePresence initial={false}>
-                        {shown.length === 0 ? (
-                          <motion.tr
-                            key="empty"
-                            initial={reduceMotion ? false : { opacity: 0 }}
-                            animate={{
-                              opacity: 1,
-                              transition: {
-                                delay: reduceMotion ? 0 : DURATION_PANE,
-                                duration: reduceMotion ? 0 : DURATION_STATE,
+                    <LazyMotion features={domMax}>
+                      <LayoutGroup>
+                        <AnimatePresence initial={false}>
+                          {shown.length === 0 ? (
+                            <m.tr
+                              key="empty"
+                              initial={reduceMotion ? false : { opacity: 0 }}
+                              animate={{
+                                opacity: 1,
+                                transition: {
+                                  delay: reduceMotion ? 0 : DURATION_PANE,
+                                  duration: reduceMotion ? 0 : DURATION_STATE,
+                                  ease: EASE_OUT_QUAD,
+                                },
+                              }}
+                              exit={reduceMotion ? undefined : { opacity: 0 }}
+                              transition={{
+                                duration: DURATION_STATE,
                                 ease: EASE_OUT_QUAD,
-                              },
-                            }}
-                            exit={reduceMotion ? undefined : { opacity: 0 }}
-                            transition={{
-                              duration: DURATION_STATE,
-                              ease: EASE_OUT_QUAD,
-                            }}
-                          >
-                            <td
-                              colSpan={fields.length + 4}
-                              className="text-muted px-6 py-2.75"
+                              }}
                             >
-                              {showing === 'need'
-                                ? 'Nothing needs you.'
-                                : 'Nothing decided yet.'}
-                            </td>
-                          </motion.tr>
-                        ) : null}
-                        {shown.map(([key, record], rowIndex) => (
-                          <ProposalRow
-                            key={key}
-                            fields={fields}
-                            id={`${tableId}-${key}`}
-                            recordKey={key}
-                            name={names[key] ?? ''}
-                            record={record}
-                            decision={decisions[key]}
-                            expanded={open.has(key)}
-                            ruled={rowIndex < shown.length - 1}
-                            calculated={calculated}
-                            source={source}
-                            onToggle={() => toggle(key)}
-                            onDecide={decide}
-                            onCheck={onCheck}
-                            onCite={(cell) => {
-                              const address = sourceTermsOf(source).address;
-                              const tab = address.resourceOf(cell);
-                              if (!tab) return;
-                              const position =
-                                source === 'database'
-                                  ? null
-                                  : address.blockStart(
-                                      cell.slice(tab.length + 1),
-                                    );
-                              cite(
-                                tab,
-                                position
-                                  ? { ...position, label: cell }
-                                  : undefined,
-                              );
-                            }}
-                            icons={icons}
-                          />
-                        ))}
-                      </AnimatePresence>
-                    </LayoutGroup>
+                              <td
+                                colSpan={fields.length + 4}
+                                className="text-muted px-6 py-2.75"
+                              >
+                                {showing === 'need'
+                                  ? 'Nothing needs you.'
+                                  : 'Nothing decided yet.'}
+                              </td>
+                            </m.tr>
+                          ) : null}
+                          {shown.map(([key, record], rowIndex) => (
+                            <ProposalRow
+                              key={key}
+                              fields={fields}
+                              id={`${tableId}-${key}`}
+                              recordKey={key}
+                              name={names[key] ?? ''}
+                              record={record}
+                              decision={decisions[key]}
+                              expanded={open.has(key)}
+                              ruled={rowIndex < shown.length - 1}
+                              calculated={calculated}
+                              source={source}
+                              onToggle={() => toggle(key)}
+                              onDecide={decide}
+                              onCheck={onCheck}
+                              onCite={(cell) => {
+                                const address = sourceTermsOf(source).address;
+                                const tab = address.resourceOf(cell);
+                                if (!tab) return;
+                                const position =
+                                  source === 'database'
+                                    ? null
+                                    : address.blockStart(
+                                        cell.slice(tab.length + 1),
+                                      );
+                                cite(
+                                  tab,
+                                  position
+                                    ? { ...position, label: cell }
+                                    : undefined,
+                                );
+                              }}
+                              icons={icons}
+                            />
+                          ))}
+                        </AnimatePresence>
+                      </LayoutGroup>
+                    </LazyMotion>
                   </tbody>
                 </table>
               </div>
@@ -320,7 +323,7 @@ export function ProposalTable({
                     <AnimatePresence initial={false} mode="popLayout">
                       {ready.length ||
                       (!needYou.length && onConfirm && !confirmed) ? (
-                        <motion.div
+                        <m.div
                           key="action"
                           className="ml-auto"
                           initial={reduceMotion ? false : { opacity: 0 }}
@@ -360,9 +363,9 @@ export function ProposalTable({
                               ? `Approve all ${ready.length} ${unchecked ? 'not checked' : 'ready'}`
                               : 'Confirm decisions'}
                           </Button>
-                        </motion.div>
+                        </m.div>
                       ) : needYou.length ? (
-                        <motion.p
+                        <m.p
                           key="remaining"
                           className="text-dense text-muted ml-auto"
                           initial={reduceMotion ? false : { opacity: 0 }}
@@ -376,7 +379,7 @@ export function ProposalTable({
                           <MorphingText
                             text={`Decide ${plural(needYou.length, 'more record', 'more records')} to continue.`}
                           />
-                        </motion.p>
+                        </m.p>
                       ) : null}
                     </AnimatePresence>
                   </div>

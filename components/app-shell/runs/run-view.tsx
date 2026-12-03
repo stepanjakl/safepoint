@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import {
   useCallback,
   useContext,
@@ -170,7 +170,7 @@ export function RunView({
         const active = id === shown;
         const context = active ? pageSelection : selection;
         return (
-          <motion.div
+          <m.div
             key={id}
             {...(active
               ? {
@@ -194,7 +194,7 @@ export function RunView({
             >
               {page(id, context, active)}
             </RunPage>
-          </motion.div>
+          </m.div>
         );
       })}
       {waitShown && loading.phase ? (
@@ -294,7 +294,7 @@ function RunEmptyState({ note }: { note: string | null }) {
       tabIndex={-1}
       className="grid min-h-full place-items-center px-6 py-16 max-sm:px-4"
     >
-      <motion.div
+      <m.div
         className="grid max-w-88 justify-items-center gap-7 text-center"
         initial={entrancePending ? 'hidden' : false}
         animate={entrancePending && !settled ? 'hidden' : 'shown'}
@@ -304,17 +304,17 @@ function RunEmptyState({ note }: { note: string | null }) {
         transition={{ staggerChildren: EMPTY_STATE_STAGGER }}
       >
         <h1 className="sr-only">{note ?? 'No run selected'}</h1>
-        <motion.div variants={ARRIVE} className="mb-1">
+        <m.div variants={ARRIVE} className="mb-1">
           <StateIllustration name="isometric" className="text-muted" />
-        </motion.div>
+        </m.div>
         <div className="grid gap-3">
-          <motion.p
+          <m.p
             variants={ARRIVE}
             className="text-title text-primary font-medium text-balance"
           >
             Choose a run, or start a new one.
-          </motion.p>
-          <motion.p
+          </m.p>
+          <m.p
             variants={ARRIVE}
             className="text-dense text-muted-strong grid gap-0.5 font-medium text-balance"
           >
@@ -326,9 +326,9 @@ function RunEmptyState({ note }: { note: string | null }) {
               Nothing ships until you{' '}
               <b className="text-emphasis font-semibold">approve</b> it.
             </span>
-          </motion.p>
+          </m.p>
         </div>
-        <motion.div
+        <m.div
           variants={ARRIVE}
           className="flex flex-wrap justify-center gap-2"
         >
@@ -351,8 +351,8 @@ function RunEmptyState({ note }: { note: string | null }) {
               Review instructions
             </Button>
           ) : null}
-        </motion.div>
-      </motion.div>
+        </m.div>
+      </m.div>
     </main>
   );
 }

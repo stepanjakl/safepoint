@@ -4,7 +4,8 @@ import ArrowRotateClockwise from 'blode-icons-react/icons/arrow-rotate-clockwise
 import BoltFilled from 'blode-icons-react/icons/bolt-filled';
 import Clock from 'blode-icons-react/icons/clock-filled';
 import Cursor from 'blode-icons-react/icons/cursor-1-filled';
-import { AnimatePresence, motion } from 'motion/react';
+import * as m from 'motion/react-m';
+import { AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { Glyph } from '@/components/ui/glyph';
 import { MorphingText } from '@/components/ui/morphing-text';
@@ -84,7 +85,7 @@ export function RunRow({
         <MorphingText text={status} />
         <span className="relative inline-flex size-4 flex-none items-center justify-center">
           <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span
+            <m.span
               key={mark}
               className="inline-flex items-center justify-center"
               initial={reduceMotion ? false : { opacity: 0, scale: 0.75 }}
@@ -93,7 +94,7 @@ export function RunRow({
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             >
               <RunStatusIcon status={mark} size={16} />
-            </motion.span>
+            </m.span>
           </AnimatePresence>
         </span>
       </span>

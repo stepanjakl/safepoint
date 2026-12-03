@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { useState, type ReactNode } from 'react';
 import { useShellPageNavigation } from '@/components/app-shell/shell-page-transition';
@@ -22,7 +22,7 @@ export function ProcessContentTransition({
   const [settled, setSettled] = useState(!enteringProcess || !!reduceMotion);
 
   return (
-    <motion.div
+    <m.div
       className={className}
       initial={enteringProcess && !reduceMotion ? { opacity: 0 } : false}
       animate={{ opacity: leavingProcess ? 0 : 1 }}
@@ -42,6 +42,6 @@ export function ProcessContentTransition({
       }}
     >
       <SettledLayer settled={settled}>{children}</SettledLayer>
-    </motion.div>
+    </m.div>
   );
 }

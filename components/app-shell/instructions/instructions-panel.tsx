@@ -1,6 +1,7 @@
 'use client';
 
-import { AnimatePresence, motion } from 'motion/react';
+import * as m from 'motion/react-m';
+import { AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { Dialog, DialogTrigger, Heading, Popover } from 'react-aria-components';
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
@@ -445,7 +446,7 @@ export function InstructionDetail({
       )}
     </div>,
     isEdit ? (
-      <motion.div key={body.shown} {...body.layer}>
+      <m.div key={body.shown} {...body.layer}>
         {body.shown === 'review' ? (
           <div
             className="grid gap-4 p-5 outline-none"
@@ -493,7 +494,7 @@ export function InstructionDetail({
             <DraftNumbers text={draft ?? current.text} />
           </div>
         )}
-      </motion.div>
+      </m.div>
     ) : (
       <TabSwap selected={shown} className="p-5">
         {(face) =>
@@ -774,7 +775,7 @@ function DraftCount({
   const label = `${plural(value, 'word')} ${kind}`;
   return (
     <Tooltip label={label} placement="bottom">
-      <motion.span
+      <m.span
         role="img"
         aria-label={label}
         tabIndex={0}
@@ -787,7 +788,7 @@ function DraftCount({
       >
         <span aria-hidden="true">{kind === 'added' ? '+' : '−'}</span>
         <RollingFigure value={value} />
-      </motion.span>
+      </m.span>
     </Tooltip>
   );
 }
@@ -809,7 +810,7 @@ function RollingFigure({ value }: { value: number }) {
         {digits.map((digit, index) => {
           const place = digits.length - 1 - index;
           return (
-            <motion.span
+            <m.span
               key={place}
               className="draft-figure-place"
               initial={reduceMotion ? false : { width: 0, opacity: 0 }}
@@ -818,7 +819,7 @@ function RollingFigure({ value }: { value: number }) {
               transition={{ duration: DURATION_STATE, ease: 'easeOut' }}
             >
               <AnimatePresence initial={false}>
-                <motion.span
+                <m.span
                   key={digit}
                   initial={reduceMotion ? false : { y: from, opacity: 0 }}
                   animate={{ y: '0%', opacity: 1 }}
@@ -826,9 +827,9 @@ function RollingFigure({ value }: { value: number }) {
                   transition={{ duration: DURATION_PANE, ease: 'easeOut' }}
                 >
                   {digit}
-                </motion.span>
+                </m.span>
               </AnimatePresence>
-            </motion.span>
+            </m.span>
           );
         })}
       </AnimatePresence>
@@ -856,7 +857,7 @@ function DraftMap({ diff }: { diff: ReturnType<typeof diffText> }) {
     <span aria-hidden="true" className="draft-map">
       <AnimatePresence initial={false}>
         {marks.map(({ key, kind }) => (
-          <motion.span
+          <m.span
             key={key}
             data-kind={kind}
             initial={reduceMotion ? false : NO_MARK}

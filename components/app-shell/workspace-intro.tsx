@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { useEffect, useRef, useState } from 'react';
 import { BiomorphicSymbol } from '@/components/ui/biomorphic-symbol';
@@ -100,7 +100,7 @@ export function WorkspaceIntro() {
   return (
     <main id="main" tabIndex={-1} className="workspace-intro">
       <div className="workspace-intro-content">
-        <motion.div
+        <m.div
           className="workspace-intro-mark text-brand-mark"
           aria-hidden="true"
           animate={
@@ -124,7 +124,7 @@ export function WorkspaceIntro() {
             variant="soft-radial"
             className="size-full"
             renderPiece={(piece, index) => (
-              <motion.g
+              <m.g
                 key={reduceMotion ? 'still' : 'moving'}
                 initial={
                   playIntro && !reduceMotion
@@ -140,10 +140,10 @@ export function WorkspaceIntro() {
                 style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
               >
                 {piece}
-              </motion.g>
+              </m.g>
             )}
           />
-        </motion.div>
+        </m.div>
         <h1 className="workspace-intro-heading font-display text-primary">
           {TIMED_BEATS.map(({ phrases }, beatIndex) => (
             <span
@@ -156,7 +156,7 @@ export function WorkspaceIntro() {
                   beatIndex === TIMED_BEATS.length - 1 &&
                   phraseIndex === phrases.length - 1;
                 return (
-                  <motion.span
+                  <m.span
                     key={phraseIndex}
                     initial={
                       playIntro && !reduceMotion ? { opacity: 0 } : false
@@ -186,7 +186,7 @@ export function WorkspaceIntro() {
                         {phrase.after}
                       </>
                     )}
-                  </motion.span>
+                  </m.span>
                 );
               })}
             </span>

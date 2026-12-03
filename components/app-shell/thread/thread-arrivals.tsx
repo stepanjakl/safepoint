@@ -8,7 +8,8 @@ import {
   type RefObject,
 } from 'react';
 import ArrowDown from 'blode-icons-react/icons/arrow-down';
-import { AnimatePresence, motion } from 'motion/react';
+import * as m from 'motion/react-m';
+import { AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import type { ProcessStep } from '@/lib/shell/model';
 import { Button } from '@/components/ui/button';
@@ -169,7 +170,7 @@ export function Thread<S extends string>({
       <div className="thread-jump-anchor pointer-events-none sticky bottom-4 z-20 flex h-0 items-end justify-center">
         <AnimatePresence>
           {!restoring && behind && newest ? (
-            <motion.span
+            <m.span
               key="catch-up"
               className="relative inline-flex max-w-full"
               initial={reduceMotion ? false : { opacity: 0 }}
@@ -201,7 +202,7 @@ export function Thread<S extends string>({
                   </span>
                 </span>
               </Button>
-            </motion.span>
+            </m.span>
           ) : null}
         </AnimatePresence>
       </div>

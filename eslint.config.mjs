@@ -162,6 +162,12 @@ const config = [
           message:
             'Use useReducedMotion from @/components/ui/reduced-motion: motion’s keeps the value it read at mount.',
         },
+        {
+          selector:
+            "ImportDeclaration[source.value='motion/react'] > ImportSpecifier[imported.name=/^(motion|m)$/]",
+          message:
+            'Import m as a namespace from motion/react-m, inside MotionFeatures (the shell and workbench layouts): motion.* carries layout, drag and pan to every route. Give layout animation domMax through LazyMotion in a module that loads on demand.',
+        },
       ],
     },
   },

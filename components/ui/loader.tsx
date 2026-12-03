@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { useLayoutEffect, useRef } from 'react';
 
@@ -67,7 +67,7 @@ export function Loader({
   if (!shown) return null;
   const look = SIZES[size];
   const words = phase === 'slow' ? slowLabel : label;
-  const Box = size === 'inline' ? motion.span : motion.div;
+  const Box = size === 'inline' ? m.span : m.div;
   return (
     <Box
       ref={box as never}

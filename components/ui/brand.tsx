@@ -1,6 +1,7 @@
 'use client';
 
-import { motion, useAnimationControls } from 'motion/react';
+import * as m from 'motion/react-m';
+import { useAnimationControls } from 'motion/react';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { useRef } from 'react';
 import { EASE_OUT_QUAD } from '@/lib/ui/motion';
@@ -41,7 +42,7 @@ export function Brand({ markCellClassName }: { markCellClassName?: string }) {
       aria-label="Safepoint"
     >
       <span className={markCellClassName} aria-hidden="true">
-        <motion.span
+        <m.span
           className="block size-7 flex-none"
           animate={controls}
           onHoverStart={turnMark}
@@ -50,7 +51,7 @@ export function Brand({ markCellClassName }: { markCellClassName?: string }) {
             variant="soft-radial"
             className="text-brand-mark block size-full"
           />
-        </motion.span>
+        </m.span>
       </span>
       <span aria-hidden="true">Safepoint</span>
     </span>

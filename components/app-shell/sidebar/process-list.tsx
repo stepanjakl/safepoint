@@ -2,7 +2,8 @@
 
 import { useContext, useId, useRef, useState } from 'react';
 import Link from 'next/link';
-import { motion, type Transition } from 'motion/react';
+import * as m from 'motion/react-m';
+import type { Transition } from 'motion/react';
 import BoltFilled from 'blode-icons-react/icons/bolt-filled';
 import DotGrid2x3Filled from 'blode-icons-react/icons/dot-grid-2x3-filled';
 
@@ -167,7 +168,7 @@ export function ProcessList({
                   style={{ transform: `translateY(${position}px)` }}
                 >
                   <span className={cx(MENU_RAIL, 'process-menu-row-start')}>
-                    <motion.span
+                    <m.span
                       className={cx(
                         'col-start-1 row-start-1 grid place-items-center',
                         showGrip && 'pointer-events-none',
@@ -197,8 +198,8 @@ export function ProcessList({
                           />
                         </span>
                       </Tooltip>
-                    </motion.span>
-                    <motion.div
+                    </m.span>
+                    <m.div
                       data-grip
                       className={cx(
                         'col-start-1 row-start-1 grid place-items-center transition-colors duration-(--duration-state) ease-out',
@@ -251,7 +252,7 @@ export function ProcessList({
                           <Grip />
                         </span>
                       )}
-                    </motion.div>
+                    </m.div>
                   </span>
                   {customising ? (
                     <OverflowTooltip label={item.name}>
