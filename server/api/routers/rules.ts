@@ -23,6 +23,7 @@ import {
 } from '@/lib/engine/types';
 import { workingOf } from '@/lib/engine/working';
 import { draftingModelSchema } from '../model-schemas';
+import { figuresSchema } from '../input-schemas';
 import { draftProgress, startDraft, startRewrite } from '@/server/jobs/draft';
 import {
   accept,
@@ -357,7 +358,7 @@ export const rulesRouter = router({
       runId,
       readId: readIdSchema.nullable(),
       id,
-      inputs: z.record(z.string().max(400), z.number().int().min(0)),
+      inputs: figuresSchema(z.string().max(400), z.number().int().min(0)),
     }),
   ).query(async ({ input }) => {
     const at = await placeOf(input);

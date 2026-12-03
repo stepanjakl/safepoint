@@ -11,10 +11,11 @@ import {
 import { runOrRefuse } from '@/server/storage/runs/runs';
 
 import { keptRunFields, keptRunProcedure, staleReply } from '../run-procedure';
+import { figuresSchema } from '../input-schemas';
 import { gatedProcedure, router } from '../trpc';
 
 const KEY = z.string().min(1).max(80);
-const VALUES = z.record(z.string().max(80), z.number());
+const VALUES = figuresSchema(z.string().max(80), z.number());
 const onProposal = { ...keptRunFields, proposedAt: z.string().max(40) };
 const asked = z.discriminatedUnion('kind', [
   z.strictObject({ key: KEY, kind: z.enum(['approve', 'reject']) }),

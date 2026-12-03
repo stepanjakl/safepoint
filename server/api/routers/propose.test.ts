@@ -159,6 +159,13 @@ describe('propose router', () => {
       caller().propose.start({ ...run, model: 'nope' as never }),
       caller().propose.check({ ...run, key: 'x'.repeat(81), values: {} }),
       caller().propose.check({ ...run, key: 'AV-RR', values: { order: 1.5 } }),
+      caller().propose.check({
+        ...run,
+        key: 'AV-RR',
+        values: Object.fromEntries(
+          Array.from({ length: 101 }, (_, at) => [`v${at}`, 1]),
+        ),
+      }),
     ])
       expect((await failure(refused)).code).toBe('BAD_REQUEST');
   });

@@ -8,6 +8,7 @@ import { checkProposal } from '@/lib/engine/propose';
 import { namesOf, type KeptRead } from '@/lib/engine/records';
 import type { DefinitionProcess, DefinitionSet } from '@/lib/engine/types';
 import { draftingModelSchema } from '../model-schemas';
+import { figuresSchema } from '../input-schemas';
 import { proposalProgress, startProposal } from '@/server/jobs/proposal';
 import { evaluationSchema } from '@/server/operations/kept-processes';
 import { keptProposal } from '@/server/storage/reads/proposals';
@@ -84,7 +85,7 @@ export const proposeRouter = router({
     z.strictObject({
       ...run,
       key: z.string().max(80),
-      values: z.record(z.string().max(80), z.number().int()),
+      values: figuresSchema(z.string().max(80), z.number().int()),
     }),
   ).query(({ ctx, input }) =>
     ctx.stale
