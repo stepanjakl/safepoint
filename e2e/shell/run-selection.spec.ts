@@ -580,7 +580,12 @@ test('a run summary updates and writing can be confirmed or cancelled from the k
   });
   const writeSection = page.locator('[data-test-write-section]');
   const frames = writeSection.evaluate(async (layer) => {
+    while (
+      layer.getAnimations().some(({ playState }) => playState === 'running')
+    )
+      await new Promise(requestAnimationFrame);
     const initial = layer.getBoundingClientRect().height;
+    layer.setAttribute('data-test-watching', '');
     const until = performance.now() + 5000;
     let heldThroughExit = true;
     let sawHiddenResize = false;
@@ -618,6 +623,7 @@ test('a run summary updates and writing can be confirmed or cancelled from the k
     }
     throw new Error('The written section did not finish entering');
   });
+  await expect(writeSection).toHaveAttribute('data-test-watching', '');
   await confirm.press('Enter');
   await expect(undo).toBeFocused();
   expect(await frames).toEqual({
