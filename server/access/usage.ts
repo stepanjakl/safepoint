@@ -3,7 +3,7 @@ import 'server-only';
 import { lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { database } from '@/server/db/client';
+import { database, type Database } from '@/server/db/client';
 import { usageCounts, type USAGE_KINDS } from '@/server/db/schema';
 
 export type UsageKind = (typeof USAGE_KINDS)[number];
@@ -79,13 +79,15 @@ export function addressOf(request: Request): string {
   );
 }
 
+class Refusal extends Error {}
+
 async function take(
+  db: Pick<Database, 'insert'>,
   kind: UsageKind,
   subject: string,
   limit: number,
   day: string,
 ): Promise<boolean> {
-  const db = await database();
   const rows = await db
     .insert(usageCounts)
     .values({ kind, subject, day, count: 1 })
@@ -108,15 +110,32 @@ export async function spend(
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   const limits = dailyLimits(env)[kind];
   const day = today(now);
-  if (
-    who.visitor &&
-    !(await take(kind, `visitor:${who.visitor}`, limits.visitor, day))
-  )
-    return { ok: false, message: usageRefusal(kind, 'yours') };
-  const ip = `ip:${await hashed(who.address, who.secret)}`;
-  if (!(await take(kind, ip, limits.ip, day)))
-    return { ok: false, message: usageRefusal(kind, 'yours') };
-  if (!(await take(kind, 'all', limits.all, day)))
-    return { ok: false, message: usageRefusal(kind, 'everyone') };
-  return { ok: true };
+  type Tier = { subject: string; limit: number; whose: 'yours' | 'everyone' };
+  const tiers: Tier[] = [
+    {
+      subject: `ip:${await hashed(who.address, who.secret)}`,
+      limit: limits.ip,
+      whose: 'yours',
+    },
+    { subject: 'all', limit: limits.all, whose: 'everyone' },
+  ];
+  if (who.visitor)
+    tiers.unshift({
+      subject: `visitor:${who.visitor}`,
+      limit: limits.visitor,
+      whose: 'yours',
+    });
+  try {
+    await (
+      await database()
+    ).transaction(async (tx) => {
+      for (const { subject, limit, whose } of tiers)
+        if (!(await take(tx, kind, subject, limit, day)))
+          throw new Refusal(usageRefusal(kind, whose));
+    });
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof Refusal) return { ok: false, message: error.message };
+    throw error;
+  }
 }

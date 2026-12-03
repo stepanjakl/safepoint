@@ -72,6 +72,19 @@ describe('spend', () => {
     );
   });
 
+  it('spends nothing when a later tier refuses', async () => {
+    const full = { now: NOW, env: env({ writes: { visitor: 1, all: 1 } }) };
+    expect((await spend('writes', who('k', '192.0.2.4'), full)).ok).toBe(true);
+    expect(await spend('writes', who('l', '192.0.2.5'), full)).toEqual({
+      ok: false,
+      message: usageRefusal('writes', 'everyone'),
+    });
+    const raised = { now: NOW, env: env({ writes: { visitor: 1, all: 5 } }) };
+    expect((await spend('writes', who('l', '192.0.2.5'), raised)).ok).toBe(
+      true,
+    );
+  });
+
   it('two requests at once cannot both take the last one', async () => {
     const at = { now: NOW, env: env({ runs: { visitor: 1 } }) };
     const both = await Promise.all([
