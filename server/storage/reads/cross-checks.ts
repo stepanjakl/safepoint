@@ -66,23 +66,30 @@ export async function keepCrossCheck(
     total: body.total,
     body,
   };
-  await db
-    .insert(crossChecks)
-    .values({
-      process: owner.id,
-      readProcess: readProcessOf(owner),
-      readId: body.readId,
-      fingerprint: body.fingerprint,
-      ...row,
-    })
-    .onConflictDoUpdate({
-      target: [
-        crossChecks.process,
-        crossChecks.readId,
-        crossChecks.fingerprint,
-      ],
-      set: row,
-    });
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(crossChecks)
+      .values({
+        process: owner.id,
+        readProcess: readProcessOf(owner),
+        readId: body.readId,
+        fingerprint: body.fingerprint,
+        ...row,
+      })
+      .onConflictDoUpdate({
+        target: [
+          crossChecks.process,
+          crossChecks.readId,
+          crossChecks.fingerprint,
+        ],
+        set: row,
+      });
+    await dropPart(
+      tx,
+      'cross-check',
+      runKey(owner, body.readId, body.fingerprint),
+    );
+  });
 }
 
 export async function keptCrossCheck(
@@ -106,62 +113,108 @@ export async function keptCrossCheck(
   return parsed?.success ? parsed.data : null;
 }
 
+type Asking = {
+  model?: ModelPreference | null;
+  resolve?: Resolve;
+  record?: RecordAttempt;
+};
+
+function opening(owner: DefinitionProcess, set: DefinitionSet, read: KeptRead) {
+  const calculation = calculate(owner, set, read);
+  const keys = calculation.rows.map((row) => row.key);
+  if (!keys.length) throw new Error('The read has no records.');
+  return { calculation, keys };
+}
+
+export async function crossCheckBatches(
+  owner: DefinitionProcess,
+  set: DefinitionSet,
+  read: KeptRead,
+  readId: string,
+  batch = BATCH,
+): Promise<string[][]> {
+  const { calculation, keys } = opening(owner, set, read);
+  const key = runKey(owner, readId, calculation.fingerprint);
+  const sofar = await keptPart('cross-check', key, crossCheckPartSchema);
+  const left = keys.filter((key) => !sofar?.cells[key]);
+  const batches: string[][] = [];
+  for (let at = 0; at < left.length; at += batch)
+    batches.push(left.slice(at, at + batch));
+  return batches;
+}
+
+export async function answerCrossCheckBatch(
+  owner: DefinitionProcess,
+  set: DefinitionSet,
+  read: KeptRead,
+  readId: string,
+  text: string,
+  batch: string[],
+  { model: chosen = null, resolve, record }: Asking = {},
+): Promise<void> {
+  const { calculation } = opening(owner, set, read);
+  const key = runKey(owner, readId, calculation.fingerprint);
+  const sofar = await keptPart('cross-check', key, crossCheckPartSchema);
+  const [first, ...rest] = batch.filter((key) => !sofar?.cells[key]);
+  if (!first) return;
+  const answer = await crossCheckBatch(
+    owner,
+    calculation,
+    read,
+    text,
+    [first, ...rest],
+    modelsFor(chosen, DRAFT_MODELS),
+    resolve,
+    record,
+  );
+  await keepPart('cross-check', key, crossCheckPartSchema, {
+    cells: { ...sofar?.cells, ...answer.cells },
+    models: [...new Set([...(sofar?.models ?? []), answer.model])],
+  });
+}
+
+export async function finishCrossCheck(
+  owner: DefinitionProcess,
+  set: DefinitionSet,
+  read: KeptRead,
+  readId: string,
+  at: string,
+): Promise<CrossCheck> {
+  const { calculation, keys } = opening(owner, set, read);
+  const { fingerprint } = calculation;
+  const kept = await keptCrossCheck(owner, readId, fingerprint);
+  if (kept?.at === at) return kept;
+  const key = runKey(owner, readId, fingerprint);
+  const sofar = await keptPart('cross-check', key, crossCheckPartSchema);
+  const missing = keys.filter((key) => !sofar?.cells[key]);
+  if (!sofar || missing.length)
+    throw new Error(
+      `Not every record was answered: ${missing.slice(0, 5).join(', ')}.`,
+    );
+  const all = keys.flatMap((key) => Object.values(sofar.cells[key]!));
+  const check: CrossCheck = {
+    fingerprint,
+    readId,
+    model: sofar.models.join(', '),
+    at,
+    cells: Object.fromEntries(keys.map((key) => [key, sofar.cells[key]!])),
+    agreed: all.filter((cell) => cell.agrees).length,
+    total: all.length,
+  };
+  await keepCrossCheck(owner, check);
+  return check;
+}
+
 export async function crossCheck(
   owner: DefinitionProcess,
   set: DefinitionSet,
   read: KeptRead,
   readId: string,
   text: string,
-  {
-    model: chosen = null,
-    resolve,
-    batch = BATCH,
-    record,
-  }: {
-    model?: ModelPreference | null;
-    resolve?: Resolve;
-    batch?: number;
-    record?: RecordAttempt;
-  } = {},
+  { batch = BATCH, ...asking }: Asking & { batch?: number } = {},
 ): Promise<CrossCheck> {
-  const calculation = calculate(owner, set, read);
-  const keys = calculation.rows.map((row) => row.key);
-  if (!keys.length) throw new Error('The read has no records.');
-  const { fingerprint } = calculation;
-  const models = modelsFor(chosen, DRAFT_MODELS);
-  const key = runKey(owner, readId, fingerprint);
-  const sofar = await keptPart('cross-check', key, crossCheckPartSchema);
-  const cells: CrossCheck['cells'] = { ...sofar?.cells };
-  const answeredBy = new Set(sofar?.models ?? []);
-  const left = keys.filter((key) => !cells[key]);
-  for (let at = 0; at < left.length; at += batch) {
-    const [first, ...rest] = left.slice(at, at + batch);
-    const answer = await crossCheckBatch(
-      owner,
-      calculation,
-      read,
-      text,
-      [first!, ...rest],
-      models,
-      resolve,
-      record,
-    );
-    Object.assign(cells, answer.cells);
-    answeredBy.add(answer.model);
-    await keepPart('cross-check', key, crossCheckPartSchema, {
-      cells,
-      models: [...answeredBy],
-    });
-  }
-  await dropPart(await database(), 'cross-check', key);
-  const all = keys.flatMap((key) => Object.values(cells[key] ?? {}));
-  return {
-    fingerprint,
-    readId,
-    model: [...answeredBy].join(', '),
-    at: new Date().toISOString(),
-    cells,
-    agreed: all.filter((cell) => cell.agrees).length,
-    total: all.length,
-  };
+  const batches = await crossCheckBatches(owner, set, read, readId, batch);
+  for (const keys of batches)
+    await answerCrossCheckBatch(owner, set, read, readId, text, keys, asking);
+  return finishCrossCheck(owner, set, read, readId, new Date().toISOString());
 }

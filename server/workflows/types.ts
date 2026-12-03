@@ -30,3 +30,10 @@ export type ProposalRun = JobRun & {
   rules: boolean;
   model: ModelPreference | null;
 };
+
+export type CrossCheckRun = JobRun & {
+  instructions: string;
+  readId: string;
+  fingerprint: string;
+  model: ModelPreference | null;
+};

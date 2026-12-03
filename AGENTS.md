@@ -297,7 +297,7 @@ placeholders such as `values.<id>`, because a real example steers the model.
   (`eslint.config.mjs`). The one exception is `lib/engine/limits.ts`, which reaches the database through
   `server/storage/models/model-limits.ts`. Vitest aliases `server-only` to an empty
   module.
-- **Drafts, rewrites and proposals are Vercel Workflow runs**
+- **Drafts, rewrites, proposals and cross-checks are Vercel Workflow runs**
   (`server/workflows/`, started by `server/jobs/`). A workflow function only
   orchestrates; a `'use step'` function loads its work by dynamic import
   (`draft-steps.ts`), because the workflow's bundle keeps a step module's
@@ -324,7 +324,7 @@ placeholders such as `values.<id>`, because a real example steers the model.
   `migrated`, then the export; it never rewrites one. Runs (and the
   instruction versions they run under), each decision on a record as an
   event, runs' reads, a source's reads, proposals, cross-checks and their
-  partial answers, job progress (drafts and proposals), the record of each
+  partial answers, job progress (drafts, proposals and cross-checks), the record of each
   write to a sheet, each model request and the learned model limits are in
   the database only. Nothing a run produces is kept in `data/` any more;
   `pnpm db:import` copies the files an older checkout kept there.

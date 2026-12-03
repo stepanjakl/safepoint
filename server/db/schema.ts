@@ -668,7 +668,7 @@ export const applications = pgTable(
   ],
 );
 
-export const JOB_KINDS = ['drafts', 'proposals'] as const;
+export const JOB_KINDS = ['drafts', 'proposals', 'cross-checks'] as const;
 
 export const jobs = pgTable(
   'jobs',

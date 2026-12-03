@@ -91,6 +91,7 @@ test.beforeEach(async ({ page }) => {
       kind: 'calculation',
       calculation,
       check: null,
+      progress: null,
       current: calculation.fingerprint,
     },
   });

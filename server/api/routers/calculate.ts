@@ -3,17 +3,13 @@ import 'server-only';
 import { z } from 'zod';
 
 import { calculate } from '@/lib/engine/calculate';
-import { fingerprintOf, hashOf } from '@/lib/engine/fingerprint';
+import { fingerprintOf } from '@/lib/engine/fingerprint';
 import type { KeptRead } from '@/lib/engine/records';
 import type { DefinitionProcess, DefinitionSet } from '@/lib/engine/types';
 import { draftingModelSchema } from '../model-schemas';
+import { crossCheckProgress, startCrossCheck } from '@/server/jobs/cross-check';
 import { rulebookProcess } from '@/server/operations/kept-processes';
-import {
-  crossCheck,
-  keepCrossCheck,
-  keptCrossCheck,
-} from '@/server/storage/reads/cross-checks';
-import { attemptRecorder } from '@/server/storage/models/model-attempts';
+import { keptCrossCheck } from '@/server/storage/reads/cross-checks';
 import {
   putRevision,
   runOf,
@@ -36,24 +32,27 @@ type Run = {
   at: RulebookAt;
 };
 
-async function worked(run: Run) {
+async function worked(run: Run, readId: string) {
   const calculation = calculate(run.owner, run.set, run.read);
   if (!run.pinned)
     await putRevision(owner, run.set, { reason: 'used', run: runOf(run.at) });
-  return { calculation, current: fingerprintOf(run.current) };
+  const [check, progress] = await Promise.all([
+    keptCrossCheck(owner, readId, calculation.fingerprint),
+    crossCheckProgress(owner, readId, calculation.fingerprint),
+  ]);
+  return {
+    kind: 'calculation' as const,
+    calculation,
+    check,
+    progress,
+    current: fingerprintOf(run.current),
+  };
 }
 
 export const calculateRouter = router({
-  get: runProcedure(z.strictObject(runFields)).query(async ({ ctx, input }) => {
-    if (ctx.stale) return staleReply(ctx.stale);
-    const { calculation, current } = await worked(ctx);
-    return {
-      kind: 'calculation' as const,
-      calculation,
-      check: await keptCrossCheck(owner, input.readId, calculation.fingerprint),
-      current,
-    };
-  }),
+  get: runProcedure(z.strictObject(runFields)).query(async ({ ctx, input }) =>
+    ctx.stale ? staleReply(ctx.stale) : await worked(ctx, input.readId),
+  ),
 
   crossCheck: runProcedure(
     z.strictObject({
@@ -65,17 +64,10 @@ export const calculateRouter = router({
     .use(limited('model'))
     .mutation(async ({ ctx, input }) => {
       if (ctx.stale) return staleReply(ctx.stale);
-      const { calculation, current } = await worked(ctx);
-      const record = attemptRecorder({
-        process: ctx.owner.id,
-        instructionsHash: hashOf(input.text),
-        readId: input.readId,
-        fingerprint: calculation.fingerprint,
-      });
-      const check = await crossCheck(
+      const before = await worked(ctx, input.readId);
+      const progress = await startCrossCheck(
         ctx.owner,
         ctx.set,
-        ctx.read,
         input.readId,
         input.text,
         {
@@ -84,10 +76,8 @@ export const calculateRouter = router({
             input.runId,
             input.model,
           ),
-          record,
         },
-      ).finally(record.settled);
-      await keepCrossCheck(owner, check);
-      return { kind: 'calculation' as const, calculation, check, current };
+      );
+      return { ...before, progress };
     }),
 });

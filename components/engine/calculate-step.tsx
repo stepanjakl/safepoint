@@ -15,6 +15,7 @@ import {
 } from 'react';
 
 import {
+  JOB_POLL_MS,
   JUST_ASKED_MS,
   settledOnce,
   useStepReady,
@@ -142,6 +143,11 @@ export function CalculateStep({
     {
       enabled: !mock,
       staleTime: mock ? Infinity : JUST_ASKED_MS,
+      refetchInterval: ({ state: { data } }) =>
+        !mock && data?.kind === 'calculation' && data.progress?.running
+          ? JOB_POLL_MS
+          : false,
+      refetchIntervalInBackground: true,
     },
   );
   const calculated = useQuery(worked);
@@ -167,8 +173,13 @@ export function CalculateStep({
   const current = answer?.kind === 'calculation' ? answer : null;
   if (current && current !== last) setLast(current);
   const shown = current ?? last;
+  const checking = shown?.progress?.running ?? false;
+  const checkFailure =
+    debug && !checking ? (shown?.progress?.error ?? null) : null;
   const busy =
-    (calculated.isFetching && !calculated.isRefetching) || cross.isPending;
+    (calculated.isFetching && !calculated.isRefetching) ||
+    cross.isPending ||
+    checking;
   const working = useLoader(busy);
   const movePin = () => {
     cross.reset();
@@ -218,8 +229,10 @@ export function CalculateStep({
       </Lede>
       {answer?.kind === 'stale' ? (
         <StaleRules stale={answer} onMove={movePin} />
-      ) : cross.error || calculated.error ? (
-        <AlertBox>{(cross.error ?? calculated.error)?.message}</AlertBox>
+      ) : cross.error || calculated.error || checkFailure ? (
+        <AlertBox>
+          {(cross.error ?? calculated.error)?.message ?? checkFailure}
+        </AlertBox>
       ) : null}
       {shown ? (
         <>
@@ -275,6 +288,7 @@ export function CalculateStep({
             <CrossCheckResult
               check={shown.check}
               busy={busy}
+              step={checking ? shown.progress?.step : undefined}
               records={shown.calculation.rows.length}
               differing={differing.size}
               showing={showing}
@@ -325,6 +339,7 @@ type Showing = 'all' | 'differ';
 function CrossCheckResult({
   check,
   busy,
+  step,
   records,
   differing,
   showing,
@@ -332,6 +347,7 @@ function CrossCheckResult({
 }: {
   check: CrossCheck | null;
   busy: boolean;
+  step: string | undefined;
   records: number;
   differing: number;
   showing: Showing;
@@ -343,7 +359,14 @@ function CrossCheckResult({
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="status">
-          {check ? (
+          {step && working.phase ? (
+            <Loader
+              phase={working.phase}
+              label={step}
+              announce={false}
+              className="text-dense"
+            />
+          ) : check ? (
             <Outcome>
               {differ ? (
                 <Pill tone="blocked">

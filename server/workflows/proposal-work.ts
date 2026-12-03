@@ -1,19 +1,15 @@
 import 'server-only';
 
-import { fingerprintOf, noRules } from '@/lib/engine/fingerprint';
+import { noRules } from '@/lib/engine/fingerprint';
 import type { DefinitionProcess, DefinitionSet } from '@/lib/engine/types';
 import {
   answerBatch,
   finishProposal,
   proposalBatches,
 } from '@/server/storage/reads/proposals';
-import {
-  loadRevision,
-  loadSet,
-  ownerFor,
-} from '@/server/storage/rules/rulebooks';
+import { ownerFor } from '@/server/storage/rules/rulebooks';
 
-import { inStep, instructionsOf, readOf, settle } from './in-step';
+import { inStep, instructionsOf, readOf, rulesOf, settle } from './in-step';
 import { standInsFor } from './stand-ins';
 import type { Outcome, ProposalRun } from './types';
 
@@ -21,19 +17,14 @@ const STARTING = { step: '', error: null, running: true };
 
 const NOTE_EVERY_MS = 2000;
 
-async function setOf(
+const setOf = (
   run: ProposalRun,
   owner: DefinitionProcess,
   text: string,
-): Promise<DefinitionSet> {
-  if (!run.rules) return noRules(text);
-  const current = await loadSet(owner, text);
-  if (current && fingerprintOf(current) === run.fingerprint) return current;
-  const revision = await loadRevision(owner, text, run.fingerprint);
-  if (!revision)
-    throw new Error('The rules this proposal was started on are not kept.');
-  return revision;
-}
+): Promise<DefinitionSet> =>
+  run.rules
+    ? rulesOf(owner, text, run.fingerprint)
+    : Promise.resolve(noRules(text));
 
 async function opened(run: ProposalRun) {
   const { owner, text } = await instructionsOf(

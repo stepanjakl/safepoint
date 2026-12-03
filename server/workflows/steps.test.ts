@@ -4,6 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import { RetryableError } from 'workflow';
 import { describe, expect, it } from 'vitest';
 
+import { calculate } from '@/lib/engine/calculate';
 import { capturedRead } from '@/lib/engine/captured.fixture';
 import { ModelsResting } from '@/lib/engine/calls';
 import { fingerprintOf, hashOf } from '@/lib/engine/fingerprint';
@@ -23,16 +24,17 @@ import {
   type DraftProgress,
 } from '@/lib/engine/types';
 import { BRUNCH_ORDERS_DEFINITIONS as owner } from '@/lib/processes/brunch-orders/process';
-import { answerParts, proposals } from '@/server/db/schema';
+import { answerParts, crossChecks, proposals } from '@/server/db/schema';
 import { claimJob } from '@/server/jobs/run-job';
 import { keepRead } from '@/server/storage/reads.fixture';
 import { loadSet, saveSet } from '@/server/storage/rules/rulebooks';
 
+import * as crossCheck from './cross-check-work';
 import * as draft from './draft-work';
 import { inStep } from './in-step';
 import * as proposal from './proposal-work';
 import { holdStandIns } from './stand-ins';
-import type { DraftFind, Found, ProposalRun } from './types';
+import type { CrossCheckRun, DraftFind, Found, ProposalRun } from './types';
 
 const { database: db } = inScratchStorage();
 
@@ -228,6 +230,94 @@ describe('a proposal’s steps, done twice', () => {
           and(eq(proposals.process, owner.id), eq(proposals.readId, read.id)),
         ),
     ).toEqual([{ at: new Date(when) }]);
+  });
+});
+
+describe('a cross-check’s steps, done twice', () => {
+  const set = definitionSetSchema.parse(
+    JSON.parse(
+      readFileSync('e2e/fixtures/brunch-orders-accepted.json', 'utf8'),
+    ),
+  );
+  const read = capturedRead();
+  const agreeing = () => {
+    const { calculations, rows } = calculate(owner, set, read);
+    return always(
+      answer({
+        records: rows.map((row) => ({
+          key: row.key,
+          values: Object.fromEntries(
+            calculations.map(({ id }) => [
+              id,
+              { value: row.values[id]!.value, working: 'By hand.' },
+            ]),
+          ),
+        })),
+      }),
+    );
+  };
+
+  it('answer each batch once, and keep the whole once', async () => {
+    await keepText(TEXT);
+    await saveSet(owner, { ...set, hash: hashOf(TEXT) });
+    await keepRead(db(), read);
+    const fingerprint = fingerprintOf(set);
+    const job = {
+      kind: 'cross-checks' as const,
+      process: owner.id,
+      key: `${read.id}:${fingerprint}`,
+    };
+    const run: CrossCheckRun = {
+      job,
+      holder: await claimed(job),
+      instructions: hashOf(TEXT),
+      readId: read.id,
+      fingerprint,
+      model: null,
+    };
+    const batches = await crossCheck.batches(run);
+    if (!('done' in batches)) throw new Error(batches.stopped);
+    expect(batches.done.flat().length).toBeGreaterThan(0);
+    const model = agreeing();
+    holdStandIns(run.holder, () => model);
+    const at = { index: 0, of: batches.done.length };
+    for (const batch of batches.done)
+      expect(await crossCheck.answer(run, batch, at)).toEqual({ done: null });
+    const part = await db().select().from(answerParts);
+
+    holdStandIns(run.holder, refusing);
+    for (const batch of batches.done)
+      expect(await crossCheck.answer(run, batch, at)).toEqual({ done: null });
+    expect(await db().select().from(answerParts)).toEqual(part);
+
+    const when = new Date().toISOString();
+    const first = await crossCheck.finish(run, when);
+    expect(first).toEqual({
+      done: expect.stringMatching(/^Cross-checked \d+ values\.$/),
+    });
+    expect(await crossCheck.finish(run, when)).toEqual(first);
+    expect(
+      await db()
+        .select({
+          at: crossChecks.checkedAt,
+          agreed: crossChecks.agreed,
+          total: crossChecks.total,
+        })
+        .from(crossChecks)
+        .where(
+          and(
+            eq(crossChecks.process, owner.id),
+            eq(crossChecks.readId, read.id),
+          ),
+        ),
+    ).toEqual([
+      {
+        at: new Date(when),
+        agreed: expect.any(Number),
+        total: expect.any(Number),
+      },
+    ]);
+    expect(await db().select().from(answerParts)).toEqual([]);
   });
 });
 

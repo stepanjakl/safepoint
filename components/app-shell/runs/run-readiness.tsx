@@ -74,3 +74,5 @@ export function settledOnce(query: {
 }
 
 export const JUST_ASKED_MS = 2_000;
+
+export const JOB_POLL_MS = 2_000;

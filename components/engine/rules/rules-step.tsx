@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import {
+  JOB_POLL_MS,
   JUST_ASKED_MS,
   settledOnce,
   useStepReady,
@@ -40,10 +41,7 @@ import {
   useLeavingState,
 } from '@/components/engine/rules/draft-progress';
 import { useEasedCards } from '@/components/engine/rules/eased-cards';
-import {
-  DRAFT_POLL_MS,
-  type RulesReply,
-} from '@/components/engine/rules/rules-queries';
+import { type RulesReply } from '@/components/engine/rules/rules-queries';
 import { Lede, saidBy } from '@/components/engine/trial-parts';
 import { AlertBox } from '@/components/ui/alert-box';
 import { Reveal } from '@/components/ui/reveal';
@@ -144,7 +142,7 @@ export function RulesStep({
       enabled: !mock,
       staleTime: mock ? Infinity : JUST_ASKED_MS,
       refetchInterval: ({ state: { data } }) =>
-        !mock && data?.drafting?.running ? DRAFT_POLL_MS : false,
+        !mock && data?.drafting?.running ? JOB_POLL_MS : false,
       refetchIntervalInBackground: true,
     },
   );

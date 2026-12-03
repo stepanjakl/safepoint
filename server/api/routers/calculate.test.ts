@@ -30,17 +30,15 @@ vi.mock('@/server/storage/reads/run-reads', async (importOriginal) => ({
       ? (await import('@/lib/engine/captured.fixture')).capturedRead()
       : null,
 }));
-vi.mock('@/server/storage/reads/cross-checks', async (importOriginal) => {
+vi.mock('@/server/jobs/cross-check', async (importOriginal) => {
   const actual =
-    await importOriginal<
-      typeof import('@/server/storage/reads/cross-checks')
-    >();
+    await importOriginal<typeof import('@/server/jobs/cross-check')>();
   return {
     ...actual,
-    crossCheck: (
-      ...[o, s, r, id, text, options]: Parameters<typeof actual.crossCheck>
+    startCrossCheck: (
+      ...[o, s, id, text, options]: Parameters<typeof actual.startCrossCheck>
     ) =>
-      actual.crossCheck(o, s, r, id, text, {
+      actual.startCrossCheck(o, s, id, text, {
         ...options,
         resolve: () => model.current as MockLanguageModelV4,
       }),
@@ -49,6 +47,22 @@ vi.mock('@/server/storage/reads/cross-checks', async (importOriginal) => {
 
 const run = { text: TEXT, readId: 'test' };
 const fingerprint = fingerprintOf(accepted);
+
+type Asked = Parameters<ReturnType<typeof caller>['calculate']['get']>[0];
+
+async function settled(input: Asked) {
+  let got: Awaited<ReturnType<ReturnType<typeof caller>['calculate']['get']>>;
+  await vi.waitFor(async () => {
+    got = await caller().calculate.get(input);
+    expect(got).toMatchObject({ progress: { running: false } });
+  });
+  return got!;
+}
+
+async function crossChecked(input: Asked) {
+  const started = await caller().calculate.crossCheck(input);
+  return started.kind === 'calculation' ? settled(input) : started;
+}
 
 function modelWorking() {
   const { calculations, rows } = calculate(owner, accepted, capturedRead());
@@ -105,12 +119,12 @@ describe('calculate router', () => {
     it('adds nothing for a pinned revision, kept when it was accepted', async () => {
       await putRevision(owner, accepted, { reason: 'accepted' });
       await caller().calculate.get({ ...run, rulebook: fingerprint });
-      await caller().calculate.crossCheck({ ...run, rulebook: fingerprint });
+      await crossChecked({ ...run, rulebook: fingerprint });
       expect(await reasons()).toEqual(['accepted']);
     });
 
     it('keeps the current rules as used when nothing is pinned', async () => {
-      await caller().calculate.crossCheck(run);
+      await crossChecked(run);
       expect(await reasons()).toEqual(['used']);
     });
 
@@ -141,11 +155,13 @@ describe('calculate router', () => {
   });
 
   it('has the model cross-check, keeps what it found and gives it back', async () => {
-    const checked = await caller().calculate.crossCheck({
-      ...run,
-      rulebook: fingerprint,
-    });
+    const checked = await crossChecked({ ...run, rulebook: fingerprint });
     if (checked.kind !== 'calculation') throw new Error('Expected a check.');
+    expect(checked.progress).toMatchObject({
+      running: false,
+      error: null,
+      step: 'Cross-checked 22 values.',
+    });
     expect(checked.check).toMatchObject({ agreed: 21, total: 22 });
     expect(checked.check?.cells['AV-RR']).toMatchObject({
       expected_sales: { model: 0, agrees: false },
@@ -157,6 +173,8 @@ describe('calculate router', () => {
         instructionsHash: hashOf(TEXT),
         readId: 'test',
         fingerprint,
+        jobKind: 'cross-checks',
+        jobKey: `test:${fingerprint}`,
         attempt: 1,
         outcome: 'answered',
         asked: expect.objectContaining({ values: 2 }),
@@ -206,13 +224,35 @@ describe('calculate router', () => {
     });
   });
 
-  it('answers a failure while working as a bad gateway, in its own words', async () => {
+  it("keeps a failure while working as the cross-check's error, in its own words", async () => {
     model.current = always(answer({ records: [] }));
-    expect(
-      await failure(caller().calculate.crossCheck({ ...run })),
-    ).toMatchObject({
-      code: 'BAD_GATEWAY',
-      message: expect.stringMatching(/not answered/),
+    expect(await crossChecked(run)).toMatchObject({
+      check: null,
+      progress: {
+        running: false,
+        error: expect.stringMatching(/not answered/),
+      },
     });
+  });
+
+  it('starts one cross-check at a time for a read and rulebook', async () => {
+    let answered!: () => void;
+    const held = new Promise<void>((resolve) => (answered = resolve));
+    const working = modelWorking();
+    const doGenerate = working.doGenerate.bind(working);
+    working.doGenerate = async (options) => {
+      await held;
+      return doGenerate(options);
+    };
+    model.current = working;
+    const first = await caller().calculate.crossCheck(run);
+    const second = await caller().calculate.crossCheck(run);
+    expect(first).toMatchObject({ progress: { running: true } });
+    expect(second).toMatchObject({ progress: { running: true } });
+    answered();
+    await settled(run);
+    expect(
+      (await db().select().from(modelAttempts)).map((a) => a.purpose),
+    ).toEqual(['cross-check']);
   });
 });

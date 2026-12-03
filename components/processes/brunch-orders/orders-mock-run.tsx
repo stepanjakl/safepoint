@@ -586,6 +586,7 @@ export function OrdersMockRun({
         kind: 'calculation' as const,
         calculation,
         check,
+        progress: null,
         current: calculation.fingerprint,
       };
       queryClient.setQueryData(

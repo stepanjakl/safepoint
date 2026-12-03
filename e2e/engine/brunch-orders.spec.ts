@@ -274,6 +274,7 @@ test('by default a run advances automatically from reading to proposing, and Twe
       kind: 'calculation',
       calculation,
       check: null,
+      progress: null,
       current: calculation.fingerprint,
     },
   });

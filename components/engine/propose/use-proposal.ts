@@ -4,13 +4,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { inferRouterInputs } from '@trpc/server';
 import { useMemo, useState } from 'react';
 
+import { JOB_POLL_MS } from '@/components/app-shell/runs/run-readiness';
 import { useTRPC } from '@/components/trpc/provider';
 import { proposalAsReviewed } from '@/lib/engine/reviewed';
 import type { AppRouter } from '@/server/api/root';
 
 import type { Evaluation, ProposalReply } from './types';
-
-const POLL_MS = 2000;
 
 type Asked = inferRouterInputs<AppRouter>['propose']['get'];
 type Shown = Extract<ProposalReply, { kind: 'proposal' }>;
@@ -37,7 +36,7 @@ export function useProposal(
     ...(gcTime === undefined ? {} : { gcTime }),
     refetchInterval: ({ state: { data } }) =>
       enabled && data?.kind === 'proposal' && data.progress?.running
-        ? POLL_MS
+        ? JOB_POLL_MS
         : false,
     refetchIntervalInBackground: true,
   });

@@ -123,6 +123,11 @@ test.beforeEach(async ({ page }) => {
               kind: 'calculation' as const,
               calculation,
               check: withCheck,
+              progress: withCheck && {
+                step: `Cross-checked ${withCheck.total} values.`,
+                error: null,
+                running: false,
+              },
               current,
             },
           };
@@ -161,7 +166,7 @@ test('a saved run opens with its completed steps already settled', async ({
     return { data: rulesReply(accepted, { history }) };
   });
   await mockProcedure(page, 'calculate.get', {
-    data: { kind: 'calculation', calculation, check, current },
+    data: { kind: 'calculation', calculation, check, progress: null, current },
   });
 
   await page.goto(`/processes/${process}?run=${run.id}`);

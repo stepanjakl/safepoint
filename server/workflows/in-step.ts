@@ -3,10 +3,17 @@ import 'server-only';
 import { getWorkflowMetadata, RetryableError } from 'workflow';
 
 import { ModelsResting } from '@/lib/engine/calls';
-import { draftProgressSchema, type DraftProgress } from '@/lib/engine/types';
+import { fingerprintOf } from '@/lib/engine/fingerprint';
+import {
+  draftProgressSchema,
+  type DefinitionProcess,
+  type DefinitionSet,
+  type DraftProgress,
+} from '@/lib/engine/types';
 import { noteJob, readJob } from '@/server/jobs/run-job';
 import { processOfDefinitions } from '@/server/operations/kept-processes';
 import { keptRead, READ_GONE } from '@/server/storage/reads/run-reads';
+import { loadRevision, loadSet } from '@/server/storage/rules/rulebooks';
 import { failureLine } from '@/server/storage/failures';
 import { versionByHash } from '@/server/storage/rules/instructions';
 import {
@@ -82,6 +89,19 @@ export async function instructionsOf(process: string, hash: string) {
   const version = await versionByHash(kept, hash);
   if (!version) throw new Error('These instructions are no longer kept.');
   return { owner: kept.runs.definitions, text: version.text };
+}
+
+export async function rulesOf(
+  owner: DefinitionProcess,
+  text: string,
+  fingerprint: string,
+): Promise<DefinitionSet> {
+  const current = await loadSet(owner, text);
+  if (current && fingerprintOf(current) === fingerprint) return current;
+  const revision = await loadRevision(owner, text, fingerprint);
+  if (!revision)
+    throw new Error('The rules this was started on are no longer kept.');
+  return revision;
 }
 
 export async function readOf(process: string, readId: string) {
