@@ -6,6 +6,7 @@ const SCREENS = [
   '/processes/brunch-orders-direct',
   '/workspace',
   '/workbench',
+  '/no-such-page',
 ];
 
 const LABEL_IN_NAME = 'label-content-name-mismatch';
