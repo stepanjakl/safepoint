@@ -21,6 +21,7 @@ import { memorySheet } from '@/server/storage/writes/sheet.fixture';
 import { keepText } from '@/lib/engine/set.fixture';
 import { putRevision } from '@/server/storage/rules/rulebooks';
 import { applications as applicationRows } from '@/server/db/schema';
+import { usageRefusal } from '@/server/access/usage';
 
 import {
   accepted,
@@ -36,6 +37,7 @@ import {
   rulesFingerprint,
   startedRun,
 } from '../kept-run.fixture';
+import { servePublicly, visitorCaller } from '../visitor.fixture';
 
 const held = vi.hoisted(() => ({ sheet: null as unknown as OutputSheet }));
 vi.mock('@/server/storage/reads/run-reads', async (importOriginal) => {
@@ -178,6 +180,22 @@ describe('apply router', () => {
       if (got.kind !== 'preview') return;
       expect(got.changes).toHaveLength(2);
       expect(asked).not.toHaveBeenCalled();
+    });
+
+    it('counts against a public visitor’s daily sheet reads', async () => {
+      const { run } = await arrange('live');
+      servePublicly();
+      vi.stubEnv('SAFEPOINT_DAILY_LIMITS', '{"reads":{"visitor":1}}');
+      const visitor = await visitorCaller(
+        '33333333-3333-4333-8333-333333333333',
+      );
+      expect(await visitor.application.preview(run)).toMatchObject({
+        kind: 'preview',
+      });
+      expect(await failure(visitor.application.preview(run))).toEqual({
+        code: 'TOO_MANY_REQUESTS',
+        message: usageRefusal('reads', 'yours'),
+      });
     });
 
     it('says the sheet is not set up, where a live read cannot be written', async () => {

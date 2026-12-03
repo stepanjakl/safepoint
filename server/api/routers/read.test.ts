@@ -8,7 +8,10 @@ import {
 } from '@/lib/sheets/composio';
 import { reads } from '@/server/db/schema';
 import { ensureProcess } from '@/server/db/scope';
+import { hashOf } from '@/lib/engine/fingerprint';
 import { READ_GONE } from '@/server/storage/reads/run-reads';
+
+import { PUBLISHED } from '../kept-run.fixture';
 
 import { caller, failure } from '../run.fixture';
 
@@ -50,15 +53,38 @@ describe('read router', () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
+  const startRun = async () =>
+    (
+      await caller().runs.start({
+        process: 'brunch-orders',
+        instructions: hashOf(PUBLISHED),
+      })
+    ).id;
+
   it('keeps one captured snapshot separate for each named run', async () => {
-    const first = { source: 'captured', runId: 'run-first' } as const;
+    const first = { source: 'captured', runId: await startRun() } as const;
     const a = await caller().read.keep(first);
-    const b = await caller().read.keep({ ...first, runId: 'run-second' });
+    const b = await caller().read.keep({ ...first, runId: await startRun() });
     expect(b.readAt).toBe(a.readAt);
     expect(b.id).not.toBe(a.id);
     await expect(caller().read.keep(first)).resolves.toMatchObject({
       id: a.id,
     });
+  });
+
+  it('keeps a captured snapshot only for a run the server keeps', async () => {
+    expect(
+      await failure(
+        caller().read.keep({
+          source: 'captured',
+          runId: 'run-00000000-0000-4000-8000-000000000000',
+        }),
+      ),
+    ).toEqual({
+      code: 'NOT_FOUND',
+      message: 'This run is not kept on the server.',
+    });
+    expect(await db().select().from(reads)).toHaveLength(0);
   });
 
   it('keeps a read of the live sheet, and gives it back by its id', async () => {

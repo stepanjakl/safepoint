@@ -14,6 +14,7 @@ import {
   ensureDeclared,
   versionByHash,
 } from '@/server/storage/rules/instructions';
+import { violatesForeignKey } from '@/server/storage/failures';
 import { Refused } from '@/server/storage/refused';
 import type { RulebookAt } from '@/server/storage/rules/rulebooks';
 import { hashOf } from '@/lib/engine/fingerprint';
@@ -47,6 +48,8 @@ export type KeptRun = {
 };
 
 const RUN_NOT_KEPT = 'This run is not kept on the server.';
+const RULEBOOK_NOT_KEPT =
+  'This rulebook is not kept on the server for these instructions.';
 export const RUN_DISCARDED = 'This run was discarded. Start a new run.';
 
 const COLUMNS = {
@@ -270,7 +273,12 @@ export async function recordProgress(
       updatedAt: sql`now()`,
     })
     .where(and(ofRun(process, id), isNull(runs.discardedAt)))
-    .returning({ id: runs.id });
+    .returning({ id: runs.id })
+    .catch((error: unknown) => {
+      throw violatesForeignKey(error, 'runs_rulebook_fk')
+        ? new Refused(RULEBOOK_NOT_KEPT, 'NOT_FOUND')
+        : error;
+    });
   if (!changed.length) {
     const run = await keptRun(process, id, db);
     throw run

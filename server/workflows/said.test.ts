@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { SERVER_FAULT } from '@/server/storage/failures';
+
 import { said } from './said';
 
 describe('what a stopped workflow says', () => {
@@ -16,5 +18,14 @@ describe('what a stopped workflow says', () => {
     expect(said(new Error('Out of quota.'))).toBe('Out of quota.');
     expect(said(null)).toBe('Failed.');
     expect(said({ message: '' })).toBe('Failed.');
+  });
+
+  it('never repeats a database query', () => {
+    expect(
+      said({
+        message:
+          'Step "step//./server/workflows/draft-steps//findStep" failed after 3 retries: Failed query: select 1\nparams: ',
+      }),
+    ).toBe(SERVER_FAULT);
   });
 });

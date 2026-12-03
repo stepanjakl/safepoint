@@ -5,7 +5,10 @@ import { z } from 'zod';
 
 import { recordsOf, type KeptRead } from '@/lib/engine/records';
 import { missingSheetEnv } from '@/lib/sheets/composio';
-import { rulebookProcess } from '@/server/operations/kept-processes';
+import {
+  keptProcesses,
+  rulebookProcess,
+} from '@/server/operations/kept-processes';
 import { runIdSchema } from '@/server/storage/ids';
 import {
   captureRead,
@@ -13,6 +16,7 @@ import {
   READ_GONE,
   readAndKeep,
 } from '@/server/storage/reads/run-reads';
+import { keptRun } from '@/server/storage/runs/runs';
 
 import { failed, gatedProcedure, limited, router } from '../trpc';
 
@@ -24,6 +28,18 @@ function requireSheetEnv() {
     throw new TRPCError({
       code: 'SERVICE_UNAVAILABLE',
       message: `Missing ${missing.join(', ')}.`,
+    });
+}
+
+async function refuseUnknownRun(runId: string | undefined) {
+  if (runId === undefined) return;
+  const found = await Promise.all(
+    keptProcesses().map(({ summary }) => keptRun(summary.id, runId)),
+  );
+  if (!found.some(Boolean))
+    throw new TRPCError({
+      code: 'NOT_FOUND',
+      message: 'This run is not kept on the server.',
     });
 }
 
@@ -71,6 +87,7 @@ export const readRouter = router({
     )
     .mutation(async ({ input }) => {
       if (input.source === 'live') requireSheetEnv();
+      await refuseUnknownRun(input.runId);
       try {
         return summaryOf(await readAndKeep(reads, input.source, input.runId));
       } catch (error) {

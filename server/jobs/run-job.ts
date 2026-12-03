@@ -8,6 +8,7 @@ import type { z } from 'zod';
 import type { ProposalActivity } from '@/lib/engine/types';
 import { database } from '@/server/db/client';
 import { ensureProcess } from '@/server/db/scope';
+import { failureLine } from '@/server/storage/failures';
 import { JOB_KINDS, jobs } from '@/server/db/schema';
 import { runner, type RunStatus } from '@/server/workflows/runner';
 
@@ -208,9 +209,6 @@ export async function noteJob(
 const tokenOf = ({ kind, process, key }: JobKey) =>
   `safepoint:${kind}:${process}:${key}`;
 
-const firstLine = (error: unknown) =>
-  error instanceof Error ? error.message.split('\n')[0]! : 'Failed.';
-
 export async function startJob<P extends Progress, I>(
   job: JobRecord<P> & {
     initial: P;
@@ -232,7 +230,11 @@ export async function startJob<P extends Progress, I>(
     await recordRun(job, holder, runId);
     return job.initial;
   } catch (error) {
-    const stopped = { ...job.initial, running: false, error: firstLine(error) };
+    const stopped = {
+      ...job.initial,
+      running: false,
+      error: failureLine(error),
+    };
     await noteJob(job, { holder }, stopped);
     return stopped;
   }

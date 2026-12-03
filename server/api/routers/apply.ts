@@ -153,8 +153,9 @@ function headersOf({
 }
 
 export const applyRouter = router({
-  preview: keptRunProcedure(z.strictObject(keptRunFields)).mutation(
-    async ({ ctx }) => {
+  preview: keptRunProcedure(z.strictObject(keptRunFields))
+    .use(limited('reads'))
+    .mutation(async ({ ctx }) => {
       if (ctx.stale) return staleReply(ctx.stale);
       const { proposal, decisions } = await decidedOf(ctx);
       const { notWritable, shared } = await opened(ctx);
@@ -183,8 +184,7 @@ export const applyRouter = router({
           headersOf(ctx),
         ),
       );
-    },
-  ),
+    }),
 
   write: keptRunProcedure(z.strictObject({ ...keptRunFields, ...acknowledged }))
     .use(limited('writes'))

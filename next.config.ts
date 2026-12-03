@@ -11,6 +11,15 @@ import { createDevPausePlugin } from './scripts/runtime/dev-pause-plugin';
 const CAPTURED_READ = './fixtures/brunch-orders/sheet-snapshot.json';
 const KEPT_FIXTURES = ['./fixtures/brunch-orders/**/*'];
 
+const SECURITY_HEADERS = [
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  {
+    key: 'Permissions-Policy',
+    value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  },
+];
+
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || '.next',
 
@@ -38,6 +47,8 @@ const nextConfig: NextConfig = {
   },
 
   redirects: async () => MOVED_ROUTES.map((route) => ({ ...route })),
+
+  headers: async () => [{ source: '/:path*', headers: SECURITY_HEADERS }],
 
   experimental: { webpackMemoryOptimizations: true },
 

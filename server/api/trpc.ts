@@ -16,6 +16,7 @@ import {
 import { readSession } from '@/server/access/session';
 import { addressOf, spend, type UsageKind } from '@/server/access/usage';
 import { readVisitor, visitorSecret } from '@/server/access/visitor';
+import { failureLine } from '@/server/storage/failures';
 import { Refused } from '@/server/storage/refused';
 
 type Context = { request: Request };
@@ -32,7 +33,7 @@ const t = initTRPC.context<Context>().create({
     return {
       message: refusedInput
         ? 'Invalid request.'
-        : (shape.message.split('\n')[0] ?? ''),
+        : failureLine(shape.message, ''),
       code: shape.code,
       data: {
         code: shape.data.code,

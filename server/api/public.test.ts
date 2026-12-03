@@ -5,38 +5,14 @@ import { inScratchDatabase } from '@/lib/engine/scratch.fixture';
 import { TEXT } from '@/lib/engine/set.fixture';
 import { usageRefusal } from '@/server/access/usage';
 import { SHARED_INSTRUCTIONS_LOCKED } from '@/server/access/shared-rules';
-import {
-  VISITOR_COOKIE,
-  newVisitor,
-  signVisitor,
-} from '@/server/access/visitor';
 
 import { PUBLISHED } from './kept-run.fixture';
 import { failure } from './run.fixture';
-import { appRouter } from './root';
-
-const SECRET = 'a-signing-secret-of-at-least-thirty-two-characters';
-
-async function visitorCaller(id: string, address = '203.0.113.7') {
-  const bytes = new Uint8Array(16).map((_, i) => id.charCodeAt(i) * (i + 1));
-  const visitor = newVisitor(Date.now(), bytes, id);
-  return appRouter.createCaller({
-    request: new Request('https://safepoint.example/api/trpc', {
-      headers: {
-        cookie: `${VISITOR_COOKIE}=${await signVisitor(visitor, SECRET)}`,
-        'x-real-ip': address,
-      },
-    }),
-  });
-}
+import { servePublicly, visitorCaller } from './visitor.fixture';
 
 describe('a public deployment', () => {
   inScratchDatabase();
-  beforeEach(() => {
-    vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('SAFEPOINT_ACCESS', 'public');
-    vi.stubEnv('SAFEPOINT_COOKIE_SECRET', SECRET);
-  });
+  beforeEach(servePublicly);
   afterEach(() => vi.unstubAllEnvs());
 
   const start = (id: string) =>

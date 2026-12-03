@@ -178,6 +178,13 @@ describe('runs router', () => {
       message: 'This read is not kept on the server.',
     });
     expect(
+      await failure(caller().runs.record({ ...at, rulebook: 'abcdef012345' })),
+    ).toEqual({
+      code: 'NOT_FOUND',
+      message:
+        'This rulebook is not kept on the server for these instructions.',
+    });
+    expect(
       await failure(caller().runs.record({ ...at, stage: 'publish' })),
     ).toEqual({
       code: 'BAD_REQUEST',

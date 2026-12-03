@@ -7,6 +7,7 @@ import { draftProgressSchema, type DraftProgress } from '@/lib/engine/types';
 import { noteJob, readJob } from '@/server/jobs/run-job';
 import { processOfDefinitions } from '@/server/operations/kept-processes';
 import { keptRead, READ_GONE } from '@/server/storage/reads/run-reads';
+import { failureLine } from '@/server/storage/failures';
 import { versionByHash } from '@/server/storage/rules/instructions';
 import {
   attemptRecorder,
@@ -18,9 +19,6 @@ import {
 import type { JobRun, Outcome } from './types';
 
 const WAIT_WITHIN_MS = 15 * 60_000;
-
-const firstLine = (error: unknown) =>
-  error instanceof Error ? error.message.split('\n')[0]! : 'Failed.';
 
 function runHere(): string | null {
   try {
@@ -72,7 +70,7 @@ export async function inStep<T>(
       throw new RetryableError(error.message, {
         retryAfter: new Date(error.until),
       });
-    return { stopped: firstLine(error) };
+    return { stopped: failureLine(error) };
   } finally {
     await tail;
     await record.settled();
