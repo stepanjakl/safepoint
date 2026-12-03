@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef } from 'react';
 import { prefersReducedMotion } from '@/lib/ui/motion';
 
 export type Pending = {
@@ -106,12 +106,10 @@ export function PendingDots({
         <div
           key={item.id}
           className="rules-dot-track"
-          style={
-            {
-              '--rules-dot-before': index,
-              '--rules-dot-after': pending.length - 1 - index,
-            } as CSSProperties
-          }
+          style={{
+            '--rules-dot-before': index,
+            '--rules-dot-after': pending.length - 1 - index,
+          }}
         >
           <span aria-hidden className="rules-dot-rest" />
           <span aria-hidden className="rules-dot-mark" />

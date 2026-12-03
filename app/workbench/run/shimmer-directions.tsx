@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { SegmentedRing } from '@/components/app-shell/thread/thread-step';
 import { Button } from '@/components/ui/button';
@@ -130,7 +130,7 @@ function ShimmerRow({
                   <span
                     key={index}
                     className="shimmer-direction-letter"
-                    style={{ '--letter': index } as CSSProperties}
+                    style={{ '--letter': index }}
                   >
                     {letter === ' ' ? ' ' : letter}
                   </span>

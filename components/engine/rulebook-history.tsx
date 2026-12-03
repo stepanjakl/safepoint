@@ -243,8 +243,9 @@ function Timeline({
     return () => observer.disconnect();
   }, []);
 
-  const delay = (index: number) =>
-    ({ '--rulebook-timeline-at': delayOf(index) }) as CSSProperties;
+  const delay = (index: number) => ({
+    '--rulebook-timeline-at': delayOf(index),
+  });
 
   return (
     <div ref={frame} className="rulebook-timeline">

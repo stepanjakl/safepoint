@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { FilterTabs, type FilterTab } from '@/components/ui/filter-tabs';
@@ -90,7 +90,7 @@ function Option({ name, note, radii: option }: (typeof OPTIONS)[number]) {
           '--option-radius-small': option.small,
           '--option-radius-medium': option.medium,
           '--option-radius-large': option.large,
-        } as CSSProperties,
+        },
       } as const)
     : {};
   return (

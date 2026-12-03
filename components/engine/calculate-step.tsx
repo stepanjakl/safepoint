@@ -12,7 +12,6 @@ import {
   useId,
   useRef,
   useState,
-  type CSSProperties,
 } from 'react';
 
 import {
@@ -637,9 +636,7 @@ function CheckedValue({
         tabIndex={0}
         data-severity={cross.agrees ? 3 : 0}
         data-reveal={reveal || undefined}
-        style={
-          { '--calc-index': index, '--calc-count': count } as CSSProperties
-        }
+        style={{ '--calc-index': index, '--calc-count': count }}
         className="calc-value bg-severity-pill value cursor-help tabular-nums"
       >
         {value ?? '—'}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Dialog, DialogTrigger, Heading, Popover } from 'react-aria-components';
 
 import { Button } from '@/components/ui/button';
@@ -66,14 +66,12 @@ function HaloLayers({ halo }: { halo: Halo }) {
     <span
       aria-hidden
       className="popover-halo"
-      style={
-        {
-          '--halo-size': `${halo.size}px`,
-          '--halo-x': `${halo.x}px`,
-          '--halo-y': `${halo.y}px`,
-          '--halo-spread': `${halo.spread}px`,
-        } as CSSProperties
-      }
+      style={{
+        '--halo-size': `${halo.size}px`,
+        '--halo-x': `${halo.x}px`,
+        '--halo-y': `${halo.y}px`,
+        '--halo-spread': `${halo.spread}px`,
+      }}
     >
       {bandBlurs(halo).map((blur, band) => {
         const core = band === BANDS - 1;
@@ -82,30 +80,26 @@ function HaloLayers({ halo }: { halo: Halo }) {
             key={band}
             className="popover-halo-blur"
             data-halo-core={core ? '' : undefined}
-            style={
-              {
-                '--halo-from': `${band * step}px`,
-                '--halo-to': `${(band + 1) * step}px`,
-                '--halo-cut': core
-                  ? 'var(--halo-corner)'
-                  : `${(band + 2) * step}px`,
-                '--halo-blur': `${blur}px`,
-              } as CSSProperties
-            }
+            style={{
+              '--halo-from': `${band * step}px`,
+              '--halo-to': `${(band + 1) * step}px`,
+              '--halo-cut': core
+                ? 'var(--halo-corner)'
+                : `${(band + 2) * step}px`,
+              '--halo-blur': `${blur}px`,
+            }}
           />
         );
       })}
       <span
         className="popover-halo-wash"
         data-halo-core=""
-        style={
-          {
-            '--halo-from': '0px',
-            '--halo-to': `${halo.size}px`,
-            '--halo-cut': 'var(--halo-corner)',
-            '--halo-wash': halo.wash,
-          } as CSSProperties
-        }
+        style={{
+          '--halo-from': '0px',
+          '--halo-to': `${halo.size}px`,
+          '--halo-cut': 'var(--halo-corner)',
+          '--halo-wash': halo.wash,
+        }}
       />
     </span>
   );

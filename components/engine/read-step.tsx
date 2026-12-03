@@ -5,7 +5,6 @@ import ArrowUpRight from 'blode-icons-react/icons/arrow-up-right';
 import ChevronTriangleDown from 'blode-icons-react/icons/chevron-triangle-down-small-filled';
 import TableFilled from 'blode-icons-react/icons/table-filled';
 import { useContext, useEffect, useId, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
 
 import { ThreadStepOpenContext } from '@/components/app-shell/thread/thread-step';
 import { DataDrawer, type DataTabs } from '@/components/engine/data-drawer';
@@ -360,11 +359,9 @@ export function SheetReadCard({
                       <li
                         key={tab.name}
                         className="read-card-enter col-span-full grid grid-cols-subgrid"
-                        style={
-                          {
-                            '--read-card-index': index + 1,
-                          } as CSSProperties
-                        }
+                        style={{
+                          '--read-card-index': index + 1,
+                        }}
                       >
                         <button
                           type="button"
@@ -399,11 +396,9 @@ export function SheetReadCard({
                 </div>
                 <footer
                   className="read-card-enter flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
-                  style={
-                    {
-                      '--read-card-index': read.tabs.length + 1,
-                    } as CSSProperties
-                  }
+                  style={{
+                    '--read-card-index': read.tabs.length + 1,
+                  }}
                   onAnimationEnd={(event) => {
                     if (event.target === event.currentTarget) onRevealed();
                   }}

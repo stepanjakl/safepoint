@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useId, useRef, useState, type CSSProperties } from 'react';
+import { useContext, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion, type Transition } from 'motion/react';
 import BoltFilled from 'blode-icons-react/icons/bolt-filled';
@@ -132,12 +132,10 @@ export function ProcessList({
             aria-label={
               customising ? 'Customise process order' : 'Available processes'
             }
-            style={
-              {
-                height: visibleOrder.length * ROW_HEIGHT,
-                '--row-pitch': `${ROW_HEIGHT}px`,
-              } as CSSProperties
-            }
+            style={{
+              height: visibleOrder.length * ROW_HEIGHT,
+              '--row-pitch': `${ROW_HEIGHT}px`,
+            }}
           >
             {drag ? (
               <li

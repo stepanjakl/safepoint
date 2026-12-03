@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import report from '@/docs/generated/colour-theme-report.json';
 
@@ -136,18 +136,16 @@ function TooltipSample({
   return (
     <div
       className="app-tooltip relative"
-      style={
-        {
-          '--tooltip-face': `light-dark(var(--sp-neutral-650), var(--sp-neutral-${face}))`,
-          '--tooltip-edge': `light-dark(var(--sp-neutral-700), var(--sp-neutral-${edge}))`,
-          '--tooltip-highlight': `light-dark(var(--sp-neutral-575), var(--sp-neutral-${highlight}))`,
-          ...(ink && {
-            '--sp-tooltip-ink': `light-dark(var(--sp-neutral-0), var(--sp-neutral-${ink[0]}))`,
-            '--tooltip-muted': `light-dark(var(--sp-neutral-200), var(--sp-neutral-${ink[1]}))`,
-            '--sp-text-muted': 'var(--tooltip-muted)',
-          }),
-        } as CSSProperties
-      }
+      style={{
+        '--tooltip-face': `light-dark(var(--sp-neutral-650), var(--sp-neutral-${face}))`,
+        '--tooltip-edge': `light-dark(var(--sp-neutral-700), var(--sp-neutral-${edge}))`,
+        '--tooltip-highlight': `light-dark(var(--sp-neutral-575), var(--sp-neutral-${highlight}))`,
+        ...(ink && {
+          '--sp-tooltip-ink': `light-dark(var(--sp-neutral-0), var(--sp-neutral-${ink[0]}))`,
+          '--tooltip-muted': `light-dark(var(--sp-neutral-200), var(--sp-neutral-${ink[1]}))`,
+          '--sp-text-muted': 'var(--tooltip-muted)',
+        }),
+      }}
     >
       <span className="font-medium">Start run</span>
       <span className="text-micro text-muted">

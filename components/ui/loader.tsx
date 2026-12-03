@@ -2,7 +2,7 @@
 
 import { motion } from 'motion/react';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
-import { useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 import { MORPH_WORDS_MS, MorphingText } from '@/components/ui/morphing-text';
 import { useScreenSettled } from '@/components/ui/screen-settled';
@@ -35,7 +35,7 @@ const SIZES: Record<LoaderSize, { box: string; mark: string; words: string }> =
     },
   };
 
-const TURN = { '--loader-turn': `${WORKING_TURN_MS}ms` } as CSSProperties;
+const TURN = { '--loader-turn': `${WORKING_TURN_MS}ms` };
 
 const still = (label: string) =>
   `Still ${label.charAt(0).toLowerCase()}${label.slice(1)}`;

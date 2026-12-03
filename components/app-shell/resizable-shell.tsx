@@ -343,13 +343,12 @@ export function ResizableShell({
   const navigationStyle = {
     '--sidebar-width': sidebarWidth,
     '--sidebar-drag-opacity': left.dragOpacity,
-  } as CSSProperties;
+  };
   const panelStyle = {
     '--assistant-width': right.bounds ? `${right.width}px` : undefined,
     '--assistant-opacity': right.dragOpacity,
-  } as CSSProperties;
-  const style: CSSProperties &
-    Record<`--${string}`, string | number | undefined> = {
+  };
+  const style: CSSProperties = {
     '--sidebar-width': sidebarWidth,
     '--sidebar-drag-track':
       left.preview === null ? undefined : `${left.preview}px`,
@@ -484,11 +483,9 @@ export function ResizableShell({
           >
             <Modal
               className="assistant-modal relative h-full min-h-0"
-              style={
-                {
-                  '--assistant-track': style['--assistant-track'],
-                } as CSSProperties
-              }
+              style={{
+                '--assistant-track': style['--assistant-track'],
+              }}
             >
               <Dialog
                 id={right.navigationId}

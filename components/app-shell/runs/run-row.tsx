@@ -1,6 +1,5 @@
 'use client';
 
-import type { CSSProperties } from 'react';
 import ArrowRotateClockwise from 'blode-icons-react/icons/arrow-rotate-clockwise-filled';
 import BoltFilled from 'blode-icons-react/icons/bolt-filled';
 import Clock from 'blode-icons-react/icons/clock-filled';
@@ -78,11 +77,9 @@ export function RunRow({
       <span
         aria-hidden="true"
         className="sheet-row-status text-meta"
-        style={
-          {
-            '--sheet-status': toneVar[tone],
-          } as CSSProperties
-        }
+        style={{
+          '--sheet-status': toneVar[tone],
+        }}
       >
         <MorphingText text={status} />
         <span className="relative inline-flex size-4 flex-none items-center justify-center">

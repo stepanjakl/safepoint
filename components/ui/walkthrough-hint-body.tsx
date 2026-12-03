@@ -354,18 +354,18 @@ export function WalkthroughHintBody({
           : `100% ${arrowY + 8}px`;
   const readyToShow = placementReady && (cssAnchored || isPositioned);
   const hintStyle: CSSProperties = cssAnchored
-    ? ({
+    ? {
         '--walkthrough-anchor': anchorName,
         '--walkthrough-title-center': `${titleCenter}px`,
         '--trigger-anchor-point': anchorOrigin,
         visibility: readyToShow ? undefined : 'hidden',
-      } as CSSProperties)
-    : ({
+      }
+    : {
         ...floatingStyles,
         zIndex: 100000,
         visibility: readyToShow ? undefined : 'hidden',
         '--trigger-anchor-point': anchorOrigin,
-      } as CSSProperties);
+      };
 
   return (
     <>
@@ -380,12 +380,10 @@ export function WalkthroughHintBody({
               <div
                 className="walkthrough-backdrop walkthrough-backdrop-anchor walkthrough-cutout"
                 data-state={open ? 'open' : 'closing'}
-                style={
-                  {
-                    '--walkthrough-anchor': anchorName,
-                    '--walkthrough-radius': `${targetRadius}px`,
-                  } as CSSProperties
-                }
+                style={{
+                  '--walkthrough-anchor': anchorName,
+                  '--walkthrough-radius': `${targetRadius}px`,
+                }}
                 onAnimationEnd={(event) => {
                   if (event.target === event.currentTarget && !open)
                     setBackdropPresent(false);

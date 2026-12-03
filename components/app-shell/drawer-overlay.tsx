@@ -5,7 +5,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
   type ReactElement,
@@ -183,7 +182,7 @@ export function DrawerPanels({
           )}
           style={
             resizable && mainWidth !== null && mainWidth !== undefined
-              ? ({ '--drawer-width': `${mainWidth}px` } as CSSProperties)
+              ? { '--drawer-width': `${mainWidth}px` }
               : undefined
           }
         >

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type CSSProperties, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import { useWorkingFavicon } from '@/components/app-shell/runs/working-favicon';
 import { Button } from '@/components/ui/button';
@@ -191,7 +191,7 @@ function Summary({ set, scene }: { set: DefinitionSet; scene: Scene }) {
             'draft-bar-fill',
             scene.error ? 'bg-muted' : 'bg-state-advisory',
           )}
-          style={{ '--draft-share': `${share}%` } as CSSProperties}
+          style={{ '--draft-share': `${share}%` }}
         />
       </div>
       <p className="text-meta text-muted">{detail}</p>

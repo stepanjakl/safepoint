@@ -6,7 +6,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type ReactNode,
 } from 'react';
 
@@ -177,7 +176,7 @@ export function RequestBubble({
     '--reveal-open': `${metrics.open}px`,
     '--reveal-fade-size': `${metrics.fade}px`,
     '--fold-height': String(Math.max(0, metrics.open - metrics.closed)),
-  } as CSSProperties;
+  };
 
   return (
     <div
