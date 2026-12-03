@@ -48,6 +48,7 @@ const nextConfig: NextConfig = {
 
   redirects: async () => MOVED_ROUTES.map((route) => ({ ...route })),
 
+  poweredByHeader: false,
   headers: async () => [{ source: '/:path*', headers: SECURITY_HEADERS }],
 
   experimental: { webpackMemoryOptimizations: true },
