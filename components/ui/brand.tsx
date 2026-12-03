@@ -37,6 +37,7 @@ export function Brand({ markCellClassName }: { markCellClassName?: string }) {
   return (
     <span
       className="font-brand text-wordmark text-brand-wordmark inline-flex flex-none items-center gap-1.25 [font-feature-settings:normal] font-bold whitespace-nowrap uppercase"
+      role="img"
       aria-label="Safepoint"
     >
       <span className={markCellClassName} aria-hidden="true">

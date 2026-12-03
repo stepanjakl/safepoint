@@ -98,7 +98,7 @@ export function WorkspaceIntro() {
   }
 
   return (
-    <main className="workspace-intro">
+    <main id="main" tabIndex={-1} className="workspace-intro">
       <div className="workspace-intro-content">
         <motion.div
           className="workspace-intro-mark text-brand-mark"

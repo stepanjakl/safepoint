@@ -52,7 +52,7 @@ export function ContextPicker({
     >
       <AriaButton
         aria-label={name ? `Context: ${name}` : 'Context: none'}
-        className="control-wash bg-surface-hover-strong text-meta text-muted hover:bg-surface-selected hover:text-primary data-[pressed]:bg-surface-selected data-[focus-visible]:bg-surface-selected data-[focus-visible]:text-primary aria-expanded:bg-surface-selected aria-expanded:text-primary inline-flex h-6 min-w-0 cursor-pointer items-center gap-1 rounded-full ps-1.5 pe-2.5"
+        className="control-wash bg-surface-hover-strong text-meta text-muted-strong hover:bg-surface-selected hover:text-primary data-[pressed]:bg-surface-selected data-[focus-visible]:bg-surface-selected data-[focus-visible]:text-primary aria-expanded:bg-surface-selected aria-expanded:text-primary inline-flex h-6 min-w-0 cursor-pointer items-center gap-1 rounded-full ps-1.5 pe-2.5"
       >
         {name ? (
           <EyeOpen
