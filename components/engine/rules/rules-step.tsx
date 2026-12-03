@@ -56,6 +56,7 @@ import { Reveal } from '@/components/ui/reveal';
 import { Button } from '@/components/ui/button';
 import { Fold } from '@/components/ui/fold';
 import { Pill, SEVERITY } from '@/components/ui/pill';
+import { failureText } from '@/components/trpc/failure';
 import { useTRPC } from '@/components/trpc/provider';
 import { cx } from '@/lib/ui/cx';
 import { FromModel } from '@/components/engine/rules-parts';
@@ -263,7 +264,9 @@ export function RulesStep({
     draftRunning;
   const writing = rewrite.isPending || draft.isPending;
   const [debugging, setDebugging] = useState<Debugging | null>(null);
-  const said = failure ?? (asked.isError ? saidBy(asked.error) : null);
+  const loadFailure = asked.isError ? failureText(asked.error) : null;
+  const said = failure ?? loadFailure;
+  const loadFailed = failure === null && loadFailure !== null;
   const answered =
     asked.isSuccess ||
     (asked.isError && said !== null) ||
@@ -671,9 +674,21 @@ export function RulesStep({
             className="-mt-4"
           >
             <AlertBox
-              title="Could not draft the rules"
+              title={
+                loadFailed
+                  ? 'Could not load the rules'
+                  : 'Could not draft the rules'
+              }
               action={
-                readId !== null && dataConfirmed ? (
+                loadFailed ? (
+                  <Button
+                    size="small"
+                    isDisabled={asked.isFetching}
+                    onPress={() => void asked.refetch()}
+                  >
+                    Try again
+                  </Button>
+                ) : readId !== null && dataConfirmed ? (
                   <Button
                     size="small"
                     isDisabled={busy}

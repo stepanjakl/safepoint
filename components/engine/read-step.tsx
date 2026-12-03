@@ -31,6 +31,7 @@ import {
 import { ExternalLink } from '@/components/ui/external-link';
 import { Fold } from '@/components/ui/fold';
 import { Pill } from '@/components/ui/pill';
+import { failureText } from '@/components/trpc/failure';
 import { useTRPC } from '@/components/trpc/provider';
 import { cx } from '@/lib/ui/cx';
 import { SOURCE_KINDS, type SourceKind } from '@/lib/sources/model';
@@ -79,7 +80,9 @@ export function useRunRead(readId: string | null) {
   );
   return {
     read: asked.data ? runReadOf(asked.data) : undefined,
-    error: asked.error?.message ?? null,
+    error: asked.error ? failureText(asked.error) : null,
+    retrying: asked.isFetching,
+    retry: () => void asked.refetch(),
   };
 }
 
@@ -99,6 +102,7 @@ export function ReadStep({
   runId,
   loadingRead = false,
   readError = null,
+  onReloadRead,
   onRead,
   onFailure,
   revealing,
@@ -111,6 +115,7 @@ export function ReadStep({
   runId?: string;
   loadingRead?: boolean;
   readError?: string | null;
+  onReloadRead?: () => void;
   onRead: (read: RunRead) => void;
   onFailure?: (failure: string | null) => void;
   revealing: boolean;
@@ -157,24 +162,34 @@ export function ReadStep({
     asked.current = true;
     readLive();
   }, [automatic, mock, read, loadingRead, readError]);
-  const unreadable =
-    reading.state.kind === 'failed'
-      ? reading.state.message
-      : (failed ?? readError);
+  const readFailure =
+    reading.state.kind === 'failed' ? reading.state.message : failed;
+  const unreadable = readFailure ?? readError;
+  const loadFailed = readFailure === null && readError !== null;
   useEffect(() => {
-    onFailure?.(keep.isPending ? null : unreadable);
-  }, [keep.isPending, onFailure, unreadable]);
+    onFailure?.(keep.isPending ? null : readFailure);
+  }, [keep.isPending, onFailure, readFailure]);
   return (
     <div className="grid gap-4">
       {automatic ? (
         <>
           {read ? null : unreadable ? (
             <AlertBox
-              title={`Could not read the ${noun}`}
+              title={
+                loadFailed
+                  ? 'Could not load this run’s read'
+                  : `Could not read the ${noun}`
+              }
               action={
-                <Button size="small" onPress={() => readFrom('live')}>
-                  Read again
-                </Button>
+                loadFailed && onReloadRead ? (
+                  <Button size="small" onPress={onReloadRead}>
+                    Try again
+                  </Button>
+                ) : (
+                  <Button size="small" onPress={() => readFrom('live')}>
+                    Read again
+                  </Button>
+                )
               }
             >
               {unreadable}

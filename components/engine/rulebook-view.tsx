@@ -19,6 +19,7 @@ import {
   words,
 } from '@/components/engine/rules/definition-card';
 import { Formula, linkKey, linked } from '@/components/engine/rules/formula';
+import { Button } from '@/components/ui/button';
 import { FilterTabs } from '@/components/ui/filter-tabs';
 import { Pill, SEVERITY } from '@/components/ui/pill';
 import { Arrival, EmptyState, useLoader } from '@/components/ui/working-mark';
@@ -35,7 +36,8 @@ const matches = (item: Definition, filter: Filter) =>
     : item.result === 'check' && item.consequence === filter);
 
 export function RulebookPanel() {
-  const { current, body, set, accepted, subject } = useRulebook();
+  const { current, body, set, accepted, subject, retry, retrying } =
+    useRulebook();
   const navigation = useContext(ProcessRuleNavigation);
   const revision = navigation?.revision ?? null;
   const trpc = useTRPC();
@@ -110,6 +112,11 @@ export function RulebookPanel() {
           role="alert"
           fadeIn={fadeIn}
           title="The rulebook could not be read."
+          action={
+            <Button size="small" isDisabled={retrying} onPress={retry}>
+              Try again
+            </Button>
+          }
         >
           {body.message}
         </EmptyState>

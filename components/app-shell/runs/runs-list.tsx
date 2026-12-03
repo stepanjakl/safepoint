@@ -9,6 +9,7 @@ import ShieldCheck from 'blode-icons-react/icons/shield-check-3-filled';
 import Lab from 'blode-icons-react/icons/lab-filled';
 import { RunRow } from './run-row';
 import { AlertBox } from '@/components/ui/alert-box';
+import { Button } from '@/components/ui/button';
 import { Reveal } from '@/components/ui/reveal';
 import { Tooltip } from '@/components/ui/tooltip';
 import { useEdgeScroll } from '@/components/ui/edge-scroll';
@@ -45,6 +46,23 @@ export function RunsList({
           <AlertBox size="compact">{selection.startError}</AlertBox>
         </div>
       ) : null}
+      <Reveal show={Boolean(selection?.listError)}>
+        {selection?.listError ? (
+          <div className="px-3 pt-2">
+            <AlertBox
+              size="compact"
+              title="Could not load the runs"
+              action={
+                <Button size="small" onPress={selection.reloadList}>
+                  Try again
+                </Button>
+              }
+            >
+              {selection.listError}
+            </AlertBox>
+          </div>
+        ) : null}
+      </Reveal>
       <ol ref={strip} className="sheet-list edge-scroll">
         {runs.map((run, index) => {
           const older = runs[index + 1];

@@ -13,6 +13,7 @@ import { ModelSelect } from '@/components/engine/rules/model-select';
 import { StaleRules } from '@/components/engine/stale-rules';
 import { Lede } from '@/components/engine/trial-parts';
 import type { RunProcessId } from '@/components/app-shell/runs/kept-runs';
+import { failureText } from '@/components/trpc/failure';
 import { useTRPC } from '@/components/trpc/provider';
 import { AlertBox } from '@/components/ui/alert-box';
 import { Reveal } from '@/components/ui/reveal';
@@ -177,7 +178,7 @@ export function ProposeStep({
     !proposal &&
     !running &&
     !start.isPending &&
-    Boolean(start.error || asked.error || shown?.progress?.error);
+    Boolean(start.error || shown?.progress?.error);
   const reportProgress = useEffectEvent(() => {
     if (answer?.kind !== 'proposal' && !proposalFailed) return;
     const current = answer?.kind === 'proposal' ? answer : null;
@@ -258,32 +259,47 @@ export function ProposeStep({
       />
     ) : null;
 
-  const failure =
+  const workFailure =
     notice?.error ??
-    start.error?.message ??
-    asked.error?.message ??
-    decidedAsked.error?.message ??
+    (start.error ? failureText(start.error) : null) ??
     (!running ? (shown?.progress?.error ?? null) : null);
+  const loadError = asked.error ?? decidedAsked.error;
+  const failure = workFailure ?? (loadError ? failureText(loadError) : null);
+  const retry = () => {
+    if (mock) return;
+    if (workFailure) start.mutate(startInput);
+    else {
+      if (asked.error) void asked.refetch();
+      if (decidedAsked.error) void decidedAsked.refetch();
+    }
+  };
+  const failureAlert = (
+    <Reveal show={Boolean(failure)} gap="pt-4" className="-mt-4">
+      <AlertBox
+        title={
+          workFailure
+            ? 'Could not finish the proposal'
+            : 'Could not load the proposal'
+        }
+        action={
+          <Button
+            size="small"
+            isDisabled={running || busy || asked.isFetching}
+            onPress={retry}
+          >
+            Try again
+          </Button>
+        }
+      >
+        {failure}
+      </AlertBox>
+    </Reveal>
+  );
 
   if (automatic) {
     return (
       <div className="grid gap-4">
-        <Reveal show={Boolean(failure)} gap="pt-4" className="-mt-4">
-          <AlertBox
-            title="Could not finish the proposal"
-            action={
-              <Button
-                size="small"
-                isDisabled={running || busy}
-                onPress={() => start.mutate(startInput)}
-              >
-                Try again
-              </Button>
-            }
-          >
-            {failure}
-          </AlertBox>
-        </Reveal>
+        {failureAlert}
         <p
           role="status"
           className={proposal && !running ? 'sr-only' : 'text-dense text-muted'}
@@ -311,29 +327,13 @@ export function ProposeStep({
       {stale && onMoveRules ? (
         <StaleRules stale={stale} onMove={onMoveRules} />
       ) : debug ? (
-        (notice?.error ?? start.error ?? asked.error ?? decidedAsked.error) ? (
+        (notice?.error ?? start.error ?? loadError) ? (
           <AlertBox>
-            {notice?.error ??
-              (start.error ?? asked.error ?? decidedAsked.error)?.message}
+            {notice?.error ?? failureText(start.error ?? loadError)}
           </AlertBox>
         ) : null
       ) : (
-        <Reveal show={Boolean(failure)} gap="pt-4" className="-mt-4">
-          <AlertBox
-            title="Could not finish the proposal"
-            action={
-              <Button
-                size="small"
-                isDisabled={running || busy}
-                onPress={() => !mock && start.mutate(startInput)}
-              >
-                Try again
-              </Button>
-            }
-          >
-            {failure}
-          </AlertBox>
-        </Reveal>
+        failureAlert
       )}
       {debug ? (
         <section

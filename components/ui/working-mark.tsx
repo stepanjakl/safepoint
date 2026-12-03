@@ -139,12 +139,14 @@ export function EmptyState({
   title,
   illustration = 'isometric',
   children,
+  action,
 }: {
   role: 'status' | 'alert';
   fadeIn?: boolean;
   title: string;
   illustration?: StateIllustrationName;
   children?: ReactNode;
+  action?: ReactNode;
 }) {
   const reduceMotion = useReducedMotion();
   const settled = useScreenSettled();
@@ -166,6 +168,7 @@ export function EmptyState({
             {children}
           </p>
         ) : null}
+        {action ? <div className="justify-self-center">{action}</div> : null}
       </div>
     </m.div>
   );

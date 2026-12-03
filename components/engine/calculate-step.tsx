@@ -40,6 +40,7 @@ import {
   DATA_TABLE_SECONDARY_NAME,
   DataTable,
 } from '@/components/ui/data-table';
+import { failureText } from '@/components/trpc/failure';
 import { useTRPC } from '@/components/trpc/provider';
 import { Tooltip } from '@/components/ui/tooltip';
 import { useLoader } from '@/components/ui/working-mark';
@@ -229,9 +230,24 @@ export function CalculateStep({
       </Lede>
       {answer?.kind === 'stale' ? (
         <StaleRules stale={answer} onMove={movePin} />
-      ) : cross.error || calculated.error || checkFailure ? (
+      ) : calculated.error ? (
+        <AlertBox
+          title="Could not work the values out"
+          action={
+            <Button
+              size="small"
+              isDisabled={calculated.isFetching}
+              onPress={() => void calculated.refetch()}
+            >
+              Try again
+            </Button>
+          }
+        >
+          {failureText(calculated.error)}
+        </AlertBox>
+      ) : cross.error || checkFailure ? (
         <AlertBox>
-          {(cross.error ?? calculated.error)?.message ?? checkFailure}
+          {cross.error ? failureText(cross.error) : checkFailure}
         </AlertBox>
       ) : null}
       {shown ? (

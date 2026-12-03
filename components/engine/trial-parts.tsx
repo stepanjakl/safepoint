@@ -1,6 +1,8 @@
 'use client';
 
 import { TRPCClientError } from '@trpc/client';
+
+import { failureText } from '@/components/trpc/failure';
 import { useCallback, useState, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -75,7 +77,7 @@ export function useMutationTrial<T, V>(mutate: (variables: V) => Promise<T>) {
 }
 
 export const saidBy = (error: unknown): string | null =>
-  error instanceof TRPCClientError && error.data ? error.message : null;
+  error instanceof TRPCClientError && error.data ? failureText(error) : null;
 
 export function TrialControl({
   label,

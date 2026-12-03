@@ -15,6 +15,7 @@ import type { ModelPlan } from '@/lib/models';
 import { useInstructions } from '@/components/app-shell/instructions/instructions-store';
 import { mockStageStorageKey } from '@/components/app-shell/thread/thread-player';
 import { useWalkthrough } from '@/components/app-shell/walkthrough';
+import { failureText } from '@/components/trpc/failure';
 import { useTRPC } from '@/components/trpc/provider';
 import { RunPrefetch } from './run-prefetch';
 import {
@@ -106,6 +107,8 @@ export type RunSelection = {
   arriving: string | null;
   finishArrival: (id: string) => void;
   pending: boolean;
+  listError: string | null;
+  reloadList: () => void;
   select: (id: string) => void;
   prefetch?: (id: string) => void;
   start:
@@ -367,6 +370,8 @@ export function useRunSelectionState({
       );
     },
     pending,
+    listError: kept.runs.isError ? failureText(kept.runs.error) : null,
+    reloadList: () => void kept.runs.refetch(),
     prefetch: (id) => {
       if (!prefetcher || id === selected || isMockRunId(id)) return;
       const run = keptRuns.find((entry) => entry.id === id);

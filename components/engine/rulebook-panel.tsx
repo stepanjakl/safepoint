@@ -8,7 +8,7 @@ import {
   type RulesKept,
   type RulesReply,
 } from '@/components/engine/rules/rules-queries';
-import { saidBy } from '@/components/engine/trial-parts';
+import { failureText } from '@/components/trpc/failure';
 import { useTRPC } from '@/components/trpc/provider';
 import { Loader } from '@/components/ui/loader';
 import type { LoaderPhase } from '@/components/ui/working-mark';
@@ -42,12 +42,21 @@ export function useRulebook() {
   const asked = useQuery(
     trpc.rules.get.queryOptions({ text: current.text }, { staleTime: 0 }),
   );
-  const said = asked.isError ? saidBy(asked.error) : null;
+  const said = asked.isError ? failureText(asked.error) : null;
   const body: RulebookBody | null =
     said !== null ? { kind: 'error', message: said } : (asked.data ?? null);
   const set = body?.kind === 'rules' ? body.set : null;
   const accepted = set?.definitions.filter((d) => d.approvedAt) ?? [];
-  return { current, body, set, accepted, subject };
+  const retry = () => void asked.refetch();
+  return {
+    current,
+    body,
+    set,
+    accepted,
+    subject,
+    retry,
+    retrying: asked.isFetching,
+  };
 }
 
 export function RulebookLoading({ phase }: { phase: LoaderPhase }) {

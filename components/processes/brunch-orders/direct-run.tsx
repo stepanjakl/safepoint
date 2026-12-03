@@ -32,7 +32,9 @@ import { useDecisions } from '@/components/engine/propose/use-decisions';
 import { useProposal } from '@/components/engine/propose/use-proposal';
 import { needsPerson } from '@/components/engine/propose/verdict';
 import { useTRPC } from '@/components/trpc/provider';
+import { failureText } from '@/components/trpc/failure';
 import { AlertBox } from '@/components/ui/alert-box';
+import { Button } from '@/components/ui/button';
 import type { Application } from '@/lib/engine/types';
 import { SHEET_USE, SUBJECT } from '@/lib/processes/brunch-orders/data';
 import type { ProcessSummary, RunTrigger } from '@/lib/shell/model';
@@ -141,7 +143,6 @@ function DirectThread({
   }, [readId, saved.error]);
 
   const unfit = read?.problems ?? [];
-  const readError = readFailure ?? saved.error;
   const canPropose =
     read !== undefined && unfit.length === 0 && kept.readId === read.id;
 
@@ -294,9 +295,16 @@ function DirectThread({
   };
 
   const proposalFailure =
-    startProposal.error?.message ??
-    proposalAsked.error?.message ??
+    (startProposal.error ? failureText(startProposal.error) : null) ??
     (!proposing ? (shown?.progress?.error ?? null) : null);
+  const loadError = proposalAsked.error ?? decidedAsked.error;
+  const loadFailure =
+    saved.error ?? (loadError ? failureText(loadError) : null);
+  const loadAgain = () => {
+    if (saved.error) saved.retry();
+    if (proposalAsked.error) void proposalAsked.refetch();
+    if (decidedAsked.error) void decidedAsked.refetch();
+  };
 
   const standing =
     application &&
@@ -311,7 +319,7 @@ function DirectThread({
 
   const stage: ModelRunStage = startingBeat
     ? 'starting'
-    : !read && readError && !keepRead.isPending
+    : !read && readFailure && !keepRead.isPending
       ? 'stopped'
       : !read || !canPropose
         ? unfit.length > 0
@@ -333,23 +341,22 @@ function DirectThread({
                     ? 'committed'
                     : 'ready_to_commit';
 
-  if (restoring) {
-    const readDone = read !== undefined || saved.error !== null;
-    const proposalDone =
-      !readDone ||
-      unfit.length > 0 ||
-      saved.error !== null ||
-      proposalAsked.isFetched;
-    const decisionsDone = !proposalDone || !proposal || decidedAsked.isFetched;
-    const applicationDone =
-      !decisionsDone ||
-      !allDecided ||
-      preview !== null ||
-      application !== null ||
-      applyFailure !== null;
-    if (readDone && proposalDone && decisionsDone && applicationDone)
-      finishRestoring();
-  }
+  const readDone =
+    read !== undefined || saved.error !== null || readFailure !== null;
+  const proposalDone =
+    !readDone ||
+    unfit.length > 0 ||
+    saved.error !== null ||
+    proposalAsked.isFetched;
+  const decisionsDone = !proposalDone || !proposal || decidedAsked.isFetched;
+  const applicationDone =
+    !decisionsDone ||
+    !allDecided ||
+    preview !== null ||
+    application !== null ||
+    applyFailure !== null;
+  const settled = readDone && proposalDone && decisionsDone && applicationDone;
+  if (restoring && settled) finishRestoring();
 
   useWorkingFavicon(
     !restoring &&
@@ -367,13 +374,19 @@ function DirectThread({
     : noChanges
       ? 'completed'
       : MODEL_RUN_PROGRESS[stage];
-  useRunProgress(selection, kept.id, kept.status, restoring ? null : progress);
+  const known = settled && loadFailure === null;
+  useRunProgress(
+    selection,
+    kept.id,
+    kept.status,
+    restoring || !known ? null : progress,
+  );
 
   const stopped: ModelRunFacts['stopped'] =
     stage !== 'stopped'
       ? null
       : !read
-        ? { at: 'sources', reason: readError ?? 'The read failed.' }
+        ? { at: 'sources', reason: readFailure ?? 'The read failed.' }
         : {
             at: 'evaluation',
             reason: proposalFailure ?? 'No proposal came back.',
@@ -497,7 +510,23 @@ function DirectThread({
         look="proposed"
         enterFirst={!reopened}
       />
-      {decideError || selection.recordError ? (
+      {loadFailure ? (
+        <AlertBox
+          className="mt-6"
+          title="Could not load this run"
+          action={
+            <Button
+              size="small"
+              isDisabled={saved.retrying || proposalAsked.isFetching}
+              onPress={loadAgain}
+            >
+              Try again
+            </Button>
+          }
+        >
+          {loadFailure}
+        </AlertBox>
+      ) : decideError || selection.recordError ? (
         <AlertBox className="mt-6">
           {decideError ?? selection.recordError}
         </AlertBox>

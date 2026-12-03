@@ -45,11 +45,21 @@ function useRunReady(ready: boolean) {
   }, [ready, report]);
 }
 
+const RESTORE_PATIENCE_MS = 8_000;
+
 export function useRunRestoration(readId: string | null) {
   const [phase, setPhase] = useState<'new' | 'restoring' | 'restored'>(() =>
     readId ? 'restoring' : 'new',
   );
   const restoring = phase === 'restoring';
+  useEffect(() => {
+    if (!restoring) return;
+    const patience = setTimeout(
+      () => setPhase('restored'),
+      RESTORE_PATIENCE_MS,
+    );
+    return () => clearTimeout(patience);
+  }, [restoring]);
   useRunReady(!restoring);
   return {
     restoring,

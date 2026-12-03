@@ -130,13 +130,15 @@ function OrdersThread({
     void selection.record(kept.id, { stage: 'apply' }).catch(() => undefined);
   const canApply =
     allDecided && confirmed && read !== undefined && pinned !== null;
-  if (
-    restoring &&
-    (saved.read !== undefined || saved.error !== null) &&
+  const stepsReady =
     rulesReady &&
     (!canCalculate || calculateReady) &&
     (!canPropose || proposeReady) &&
-    (!canApply || applyReady)
+    (!canApply || applyReady);
+  if (
+    restoring &&
+    (saved.read !== undefined || saved.error !== null) &&
+    stepsReady
   )
     finishRestoring();
   const latest =
@@ -155,7 +157,6 @@ function OrdersThread({
     noWrites: proposed?.writes === 0,
     application: applied?.status,
     stopped: Boolean(
-      saved.error ||
       readFailure ||
       (latest === 'propose' && proposed?.failed) ||
       (latest === 'rules' && !rules?.running && rules?.error),
@@ -166,7 +167,21 @@ function OrdersThread({
       calculated.agreed < calculated.total,
     ),
   });
-  useRunProgress(selection, kept.id, kept.status, restoring ? null : runStatus);
+  const known =
+    !saved.error &&
+    (kept.readId === null ||
+      saved.read !== undefined ||
+      readFailure !== null) &&
+    (readId === null || rules !== undefined) &&
+    (latest !== 'calculate' || calculated !== undefined) &&
+    (latest !== 'propose' || proposed !== undefined) &&
+    (latest !== 'apply' || applied !== undefined);
+  useRunProgress(
+    selection,
+    kept.id,
+    kept.status,
+    restoring || !known ? null : runStatus,
+  );
 
   const steps = orderSteps({
     hasRead: Boolean(readId),
@@ -237,6 +252,7 @@ function OrdersThread({
                   read={read}
                   loadingRead={readId !== null && read === undefined}
                   readError={saved.error}
+                  onReloadRead={saved.retry}
                   onFailure={setReadFailure}
                   revealing={revealingReadId === read?.id}
                   onRevealed={() => setRevealingReadId(null)}
