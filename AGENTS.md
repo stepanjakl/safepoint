@@ -400,6 +400,13 @@ orb, the walkthrough (it arrives on a timer), the route announcer, anything
 not rendered -- and captures until two reads agree; find the new source and
 leave it out the same way rather than recording again.
 
+`e2e/design/accessibility.spec.ts` runs axe over the main screens and the open
+assistant, in both themes at desktop and phone widths, and fails on any serious
+or critical finding. Label-in-name is off there: the header tabs and run rows
+carry fuller names than their visible text ("Inputs: 5 files"), and the button
+showing "Processes" is named "Back to workspace menu". Tests find both by those
+names, so change the names and the tests together if that rule is turned on.
+
 A test that pins a geometry value asserts the token it comes from, never the
 number: `--edge-rule` is 1px or 0.5px by edge mode, and a literal `1px` in
 `process-settings.spec.ts` went stale when retina edges halved it.
