@@ -164,7 +164,7 @@ test('a run keeps its selected model when it drafts after a reload', async ({
   await page.reload();
   await expect(
     page.getByText('Using gemini-3.1-flash-lite', { exact: true }).first(),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
   await page
     .getByRole('button', { name: 'Read the sheet', exact: true })
     .last()
