@@ -3,14 +3,14 @@
 Date: 7 November 2026.
 
 Carried out: this proposal and the 13 November review were carried out on branch
-`refactor/persistence`. What was built is in [Database](DATABASE.md) and
-[Architecture](ARCHITECTURE.md); the text below is the proposal as written.
+`refactor/persistence`. What was built is in [Database](../engineering/DATABASE.md) and
+[Architecture](../engineering/ARCHITECTURE.md); the text below is the proposal as written.
 
 Status: research and recommendations, not an implementation plan already approved
 or a description of production capabilities. Based on the working tree, including
 ongoing uncommitted changes. Read alongside the current
-[architecture guide](ARCHITECTURE.md) and the earlier
-[project analysis](PROJECT-ANALYSIS.md).
+[architecture guide](../engineering/ARCHITECTURE.md) and the earlier
+[project analysis](../engineering/PROJECT-ANALYSIS.md).
 
 The analysis covered architecture, API routes, persistence, background jobs,
 browser stores, validation, representative components and tests, CI configuration,
