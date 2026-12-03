@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { inferRouterOutputs } from '@trpc/server';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import {
   useRunSelection,
@@ -133,11 +133,11 @@ function DirectThread({
       });
   };
   const askedRead = useRef(false);
+  const readNow = useEffectEvent(readFromLive);
   useEffect(() => {
     if (readId || saved.error || askedRead.current) return;
     askedRead.current = true;
-    readFromLive();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    readNow();
   }, [readId, saved.error]);
 
   const unfit = read?.problems ?? [];
@@ -166,6 +166,9 @@ function DirectThread({
   });
 
   const autoProposed = useRef(false);
+  const proposeNow = useEffectEvent(() =>
+    startProposal.mutate({ ...runInput, runId: kept.id }),
+  );
   useEffect(() => {
     if (
       !canPropose ||
@@ -176,8 +179,7 @@ function DirectThread({
     )
       return;
     autoProposed.current = true;
-    startProposal.mutate({ ...runInput, runId: kept.id });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    proposeNow();
   }, [canPropose, answer]);
 
   const decidedOn = {
@@ -241,21 +243,26 @@ function DirectThread({
     if (reply.kind === 'preview') setPreview(reply);
     setApplication(reply.application);
   };
+  const latestPreview = useRef(0);
   const askPreview = () => {
+    const at = ++latestPreview.current;
     void previewing
       .mutateAsync(decidedOn)
-      .then(handleApplyReply)
+      .then((reply) => {
+        if (at === latestPreview.current) handleApplyReply(reply);
+      })
       .catch((error: unknown) => {
-        setApplyFailure(saidBy(error) ?? 'The request failed.');
+        if (at === latestPreview.current)
+          setApplyFailure(saidBy(error) ?? 'The request failed.');
       });
   };
   const decidedKey = JSON.stringify(
     Object.entries(heldNow).map(([key, one]) => [key, one.at]),
   );
+  const previewNow = useEffectEvent(askPreview);
   useEffect(() => {
     if (!allDecided) return;
-    askPreview();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    previewNow();
   }, [allDecided, decidedKey]);
 
   const onWrite = (acknowledged: string[]) => {

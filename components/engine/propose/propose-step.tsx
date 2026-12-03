@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import {
   JUST_ASKED_MS,
@@ -178,7 +178,7 @@ export function ProposeStep({
     !running &&
     !start.isPending &&
     Boolean(start.error || asked.error || shown?.progress?.error);
-  useEffect(() => {
+  const reportProgress = useEffectEvent(() => {
     if (answer?.kind !== 'proposal' && !proposalFailed) return;
     const current = answer?.kind === 'proposal' ? answer : null;
     report.current(
@@ -189,10 +189,11 @@ export function ProposeStep({
         proposalFailed,
       ),
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [answer, held, proposalFailed]);
+  });
+  useEffect(() => reportProgress(), [answer, held, proposalFailed]);
   useStepReady(settledOnce(asked) && settledOnce(decidedAsked), onReadyChange);
 
+  const startNow = useEffectEvent(() => start.mutate(startInput));
   const proposed = useRef(false);
   useEffect(() => {
     if (
@@ -205,8 +206,7 @@ export function ProposeStep({
     )
       return;
     proposed.current = true;
-    start.mutate(startInput);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    startNow();
   }, [autoStart, mock, answer]);
 
   const [announced, setAnnounced] = useState('');

@@ -2,7 +2,15 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
-import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import {
   JOB_POLL_MS,
@@ -268,6 +276,9 @@ export function RulesStep({
     progress.approved === progress.total &&
     set.intentConfirmedAt !== null;
   const autoDrafted = useRef(false);
+  const draftNow = useEffectEvent((on: string) =>
+    draft.mutate({ text, version, readId: on, runId }),
+  );
   useEffect(() => {
     if (
       debug ||
@@ -281,8 +292,7 @@ export function RulesStep({
     )
       return;
     autoDrafted.current = true;
-    draft.mutate({ text, version, readId, runId });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    draftNow(readId);
   }, [
     debug,
     mock,

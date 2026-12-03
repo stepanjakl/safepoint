@@ -4,7 +4,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import ArrowUpRight from 'blode-icons-react/icons/arrow-up-right';
 import ChevronTriangleDown from 'blode-icons-react/icons/chevron-triangle-down-small-filled';
 import TableFilled from 'blode-icons-react/icons/table-filled';
-import { useContext, useEffect, useId, useRef, useState } from 'react';
+import {
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 
 import { ThreadStepOpenContext } from '@/components/app-shell/thread/thread-step';
 import { DataDrawer, type DataTabs } from '@/components/engine/data-drawer';
@@ -143,12 +150,12 @@ export function ReadStep({
     });
   };
   const asked = useRef(false);
+  const readLive = useEffectEvent(() => readFrom('live'));
   useEffect(() => {
     if (!automatic || mock || read || loadingRead || readError || asked.current)
       return;
     asked.current = true;
-    readFrom('live');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    readLive();
   }, [automatic, mock, read, loadingRead, readError]);
   const unreadable =
     reading.state.kind === 'failed'

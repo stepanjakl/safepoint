@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useEffectEvent,
   useId,
   useRef,
   useState,
@@ -111,8 +112,7 @@ export function DrawerAside({
   }, [leavingKey]);
 
   const shownKey = leaving ? null : current.key;
-  useEffect(() => {
-    if (shownKey === null) return;
+  const focusShown = useEffectEvent(() => {
     if (!arrived.current) {
       arrived.current = true;
       if (current.focusOnOpen !== false) heading.current?.focus();
@@ -122,7 +122,9 @@ export function DrawerAside({
     if (!active || active === document.body || active.closest('[inert]')) {
       heading.current?.focus();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    if (shownKey !== null) focusShown();
   }, [shownKey]);
 
   const motion = direction === 'down' ? 'up' : 'down';

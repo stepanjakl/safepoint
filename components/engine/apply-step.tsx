@@ -2,7 +2,7 @@
 
 import { useMutation } from '@tanstack/react-query';
 import type { inferRouterOutputs } from '@trpc/server';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import type { RunProcessId } from '@/components/app-shell/runs/kept-runs';
 import { Lede, saidBy } from '@/components/engine/trial-parts';
@@ -123,15 +123,18 @@ export function ApplyStep({
   );
   const mocked = mock !== undefined;
   const mockStatus = mock?.preview.application?.status ?? null;
-  useEffect(() => {
+  const previewNow = useEffectEvent(() => {
     if (mocked) {
       report.current({ status: mockStatus });
       onReadyChange?.(true);
       return;
     }
     askPreview();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run.process, run.runId, decidedKey, mocked, mockStatus]);
+  });
+  useEffect(
+    () => previewNow(),
+    [run.process, run.runId, decidedKey, mocked, mockStatus],
+  );
 
   const write = (acknowledged: string[]) => {
     if (mock) {
