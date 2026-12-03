@@ -187,11 +187,12 @@ test('changed instructions never show the previous version’s retained rules', 
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Rules', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Loading the rulebook…');
+  const rulesStatus = page
+    .getByRole('region', { name: 'Rules' })
+    .getByRole('status');
+  await expect(rulesStatus).toContainText('Loading the rulebook…');
   await expect(list).toHaveCount(0);
   releaseRefresh?.();
-  await expect(page.getByRole('status')).toContainText(
-    'Nothing is accepted yet.',
-  );
-  await expect(page.getByRole('status')).toContainText('v4');
+  await expect(rulesStatus).toContainText('Nothing is accepted yet.');
+  await expect(rulesStatus).toContainText('v4');
 });
