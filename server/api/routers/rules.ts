@@ -270,12 +270,13 @@ export const rulesRouter = router({
     }),
   )
     .use(limited('model'))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       const at = await placeOf(input);
       const profile = await loadProfile(owner);
       if (!profile?.confirmedAt) throw new Error(CONFIRM_FIRST);
       await startDraft(owner, at, input.version, await readOf(input.readId), {
         model: await modelForRun(owner.id, input.runId, input.model),
+        notStarted: ctx.refundUsage,
       });
       return replyWith(at, input.readId, () => loadSet(owner, at));
     }),
@@ -299,10 +300,11 @@ export const rulesRouter = router({
     }),
   )
     .use(limited('model'))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       const at = await placeOf(input);
       await startRewrite(owner, at, await readOf(input.readId), input.id, {
         model: await modelForRun(owner.id, input.runId, input.model),
+        notStarted: ctx.refundUsage,
       });
       return replyWith(at, input.readId, () => loadSet(owner, at));
     }),

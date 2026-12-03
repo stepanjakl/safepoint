@@ -99,7 +99,7 @@ describe('propose router', () => {
     expect(start.mock.calls[0]!.slice(3)).toEqual([
       'test',
       TEXT,
-      { model: 'gemini-3.5-flash' },
+      { model: 'gemini-3.5-flash', notStarted: expect.any(Function) },
     ]);
   });
 
@@ -115,7 +115,10 @@ describe('propose router', () => {
       runId: id,
       model: 'gemini-3.5-flash',
     });
-    expect(start.mock.calls[0]?.[5]).toEqual({ model: { plan: 'groq' } });
+    expect(start.mock.calls[0]?.[5]).toEqual({
+      model: { plan: 'groq' },
+      notStarted: expect.any(Function),
+    });
   });
 
   it('checks the values a person is changing, for one record', async () => {

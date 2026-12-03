@@ -116,12 +116,14 @@ const working = (job: JobRecord<Progress>, until: Promise<void>) => {
 const started = (
   job: JobRecord<Progress>,
   workflow: (input: { holder: string }) => Promise<void>,
+  notStarted?: () => Promise<void>,
 ) =>
   startJob({
     ...job,
     initial: begin(),
     workflow,
     input: (holder) => ({ holder }),
+    notStarted,
   });
 
 describe('starting a job', () => {
@@ -146,6 +148,26 @@ describe('starting a job', () => {
         running: false,
       }),
     );
+  });
+
+  it('says which start set no work going, so what it spent can be given back', async () => {
+    const job = record();
+    const hold = gate();
+    const { workflow } = working(job, hold.opened);
+    const spared: string[] = [];
+    await started(job, workflow, async () => void spared.push('first'));
+    await started(job, workflow, async () => void spared.push('second'));
+    expect(spared).toEqual(['second']);
+    hold.open();
+    const failed = record();
+    await startJob({
+      ...failed,
+      initial: begin(),
+      workflow: undefined as never,
+      input: () => ({}),
+      notStarted: async () => void spared.push('failed'),
+    });
+    expect(spared).toEqual(['second', 'failed']);
   });
 
   it('says what stopped a start that could not start its run, and stops running', async () => {

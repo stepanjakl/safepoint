@@ -12,7 +12,7 @@ import type { ModelPreference } from '@/lib/models';
 import { crossCheckWorkflow } from '@/server/workflows/cross-check';
 import { holdStandIns } from '@/server/workflows/stand-ins';
 
-import { jobProgress, startJob } from './run-job';
+import { jobProgress, startJob, type Starting } from './run-job';
 
 const INTERRUPTED =
   'The server stopped during this cross-check, so it did not finish. Cross-check again to carry on from where it stopped.';
@@ -42,7 +42,10 @@ export function startCrossCheck(
   set: DefinitionSet,
   readId: string,
   text: string,
-  options: { model?: ModelPreference | null; resolve?: Resolve } = {},
+  options: {
+    model?: ModelPreference | null;
+    resolve?: Resolve;
+  } & Starting = {},
 ): Promise<DraftProgress> {
   const fingerprint = fingerprintOf(set);
   const job = jobFor(owner, readId, fingerprint);
@@ -60,5 +63,6 @@ export function startCrossCheck(
       model: options.model ?? null,
     }),
     held: resolve ? (holder) => holdStandIns(holder, resolve) : undefined,
+    notStarted: options.notStarted,
   });
 }

@@ -18,7 +18,7 @@ import {
   type RulebookAt,
 } from '@/server/storage/rules/rulebooks';
 
-import { jobProgress, startJob } from './run-job';
+import { jobProgress, startJob, type Starting } from './run-job';
 
 const INTERRUPTED =
   'The server stopped while this was being written, so it did not finish. Try it again.';
@@ -75,7 +75,7 @@ export function startDraft(
   at: RulebookAt,
   version: string,
   read: KeptRead,
-  asking: Asking = {},
+  asking: Asking & Starting = {},
 ): Promise<DraftProgress> {
   fitting(read, owner.subject.data);
   const job = jobFor(owner, at);
@@ -90,6 +90,7 @@ export function startDraft(
       since,
     }),
     held: standIns(asking),
+    notStarted: asking.notStarted,
   });
 }
 
@@ -98,7 +99,7 @@ export async function startRewrite(
   at: RulebookAt,
   read: KeptRead,
   id: string,
-  asking: Asking = {},
+  asking: Asking & Starting = {},
 ): Promise<DraftProgress> {
   const job = jobFor(owner, at);
   const before = await writtenNow(owner, at, id);
@@ -112,5 +113,6 @@ export async function startRewrite(
       before,
     }),
     held: standIns(asking),
+    notStarted: asking.notStarted,
   });
 }

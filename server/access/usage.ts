@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { lt, sql } from 'drizzle-orm';
+import { and, eq, inArray, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { database, type Database } from '@/server/db/client';
@@ -107,7 +107,9 @@ export async function spend(
     now = new Date(),
     env = process.env as Partial<Record<string, string>>,
   }: { now?: Date; env?: Partial<Record<string, string>> } = {},
-): Promise<{ ok: true } | { ok: false; message: string }> {
+): Promise<
+  { ok: true; refund: () => Promise<void> } | { ok: false; message: string }
+> {
   const limits = dailyLimits(env)[kind];
   const day = today(now);
   type Tier = { subject: string; limit: number; whose: 'yours' | 'everyone' };
@@ -133,9 +135,35 @@ export async function spend(
         if (!(await take(tx, kind, subject, limit, day)))
           throw new Refusal(usageRefusal(kind, whose));
     });
-    return { ok: true };
+    return {
+      ok: true,
+      refund: () =>
+        giveBack(
+          kind,
+          tiers.map((tier) => tier.subject),
+          day,
+        ),
+    };
   } catch (error) {
     if (error instanceof Refusal) return { ok: false, message: error.message };
     throw error;
   }
+}
+
+async function giveBack(kind: UsageKind, subjects: string[], day: string) {
+  await (
+    await database()
+  )
+    .update(usageCounts)
+    .set({
+      count: sql`greatest(${usageCounts.count} - 1, 0)`,
+      updatedAt: sql`now()`,
+    })
+    .where(
+      and(
+        eq(usageCounts.kind, kind),
+        eq(usageCounts.day, day),
+        inArray(usageCounts.subject, subjects),
+      ),
+    );
 }

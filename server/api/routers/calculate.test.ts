@@ -19,6 +19,7 @@ import {
   keepAsCurrent,
   outdated,
 } from '../run.fixture';
+import { servePublicly, visitorCaller } from '../visitor.fixture';
 
 const model = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock('@/server/storage/reads/run-reads', async (importOriginal) => ({
@@ -233,6 +234,35 @@ describe('calculate router', () => {
         error: expect.stringMatching(/not answered/),
       },
     });
+  });
+
+  it('gives back the request a public start spent on joining one already running', async () => {
+    let answered!: () => void;
+    const held = new Promise<void>((resolve) => (answered = resolve));
+    const working = modelWorking();
+    const doGenerate = working.doGenerate.bind(working);
+    working.doGenerate = async (options) => {
+      await held;
+      return doGenerate(options);
+    };
+    model.current = working;
+    servePublicly();
+    vi.stubEnv('SAFEPOINT_DAILY_LIMITS', '{"model":{"visitor":2}}');
+    const visitor = await visitorCaller('44444444-4444-4444-8444-444444444444');
+    const ended = () =>
+      vi.waitFor(async () =>
+        expect(await visitor.calculate.get(run)).toMatchObject({
+          progress: { running: false },
+        }),
+      );
+    await visitor.calculate.crossCheck(run);
+    await visitor.calculate.crossCheck(run);
+    answered();
+    await ended();
+    await expect(visitor.calculate.crossCheck(run)).resolves.toMatchObject({
+      kind: 'calculation',
+    });
+    await ended();
   });
 
   it('starts one cross-check at a time for a read and rulebook', async () => {

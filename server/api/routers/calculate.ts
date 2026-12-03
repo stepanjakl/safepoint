@@ -63,7 +63,10 @@ export const calculateRouter = router({
   )
     .use(limited('model'))
     .mutation(async ({ ctx, input }) => {
-      if (ctx.stale) return staleReply(ctx.stale);
+      if (ctx.stale) {
+        await ctx.refundUsage();
+        return staleReply(ctx.stale);
+      }
       const before = await worked(ctx, input.readId);
       const progress = await startCrossCheck(
         ctx.owner,
@@ -76,6 +79,7 @@ export const calculateRouter = router({
             input.runId,
             input.model,
           ),
+          notStarted: ctx.refundUsage,
         },
       );
       return { ...before, progress };

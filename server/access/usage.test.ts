@@ -39,14 +39,24 @@ describe('spend', () => {
   it('counts a visitor up to their limit, then refuses them alone', async () => {
     const limits = env({ model: { visitor: 2, ip: 100, all: 100 } });
     const at = { now: NOW, env: limits };
-    expect(await spend('model', who('a'), at)).toEqual({ ok: true });
-    expect(await spend('model', who('a'), at)).toEqual({ ok: true });
+    expect(await spend('model', who('a'), at)).toMatchObject({ ok: true });
+    expect(await spend('model', who('a'), at)).toMatchObject({ ok: true });
     expect(await spend('model', who('a'), at)).toEqual({
       ok: false,
       message: usageRefusal('model', 'yours'),
     });
-    expect(await spend('model', who('b'), at)).toEqual({ ok: true });
-    expect(await spend('runs', who('a'), at)).toEqual({ ok: true });
+    expect(await spend('model', who('b'), at)).toMatchObject({ ok: true });
+    expect(await spend('runs', who('a'), at)).toMatchObject({ ok: true });
+  });
+
+  it('gives back what one spend took, once, when the work did not run', async () => {
+    const at = { now: NOW, env: env({ model: { visitor: 1, ip: 1, all: 1 } }) };
+    const spent = await spend('model', who('g', '192.0.2.9'), at);
+    if (!spent.ok) throw new Error(spent.message);
+    expect((await spend('model', who('g', '192.0.2.9'), at)).ok).toBe(false);
+    await spent.refund();
+    expect((await spend('model', who('g', '192.0.2.9'), at)).ok).toBe(true);
+    expect((await spend('model', who('g', '192.0.2.9'), at)).ok).toBe(false);
   });
 
   it('holds an address to its limit whatever cookie it sends', async () => {

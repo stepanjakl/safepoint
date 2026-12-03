@@ -15,7 +15,7 @@ import { runKeyOf } from '@/server/storage/reads/proposals';
 import { proposalWorkflow } from '@/server/workflows/proposal';
 import { holdStandIns } from '@/server/workflows/stand-ins';
 
-import { jobProgress, startJob } from './run-job';
+import { jobProgress, startJob, type Starting } from './run-job';
 
 export const INTERRUPTED =
   'The server stopped during this proposal, so it did not finish. Propose again to carry on from where it stopped.';
@@ -49,7 +49,10 @@ export function startProposal(
   read: KeptRead,
   readId: string,
   text: string,
-  options: { model?: ModelPreference | null; resolve?: Resolve } = {},
+  options: {
+    model?: ModelPreference | null;
+    resolve?: Resolve;
+  } & Starting = {},
 ): Promise<DraftProgress> {
   const fingerprint = fingerprintOf(set);
   const job = jobFor(owner, readId, fingerprint);
@@ -73,5 +76,6 @@ export function startProposal(
       model: options.model ?? null,
     }),
     held: resolve ? (holder) => holdStandIns(holder, resolve) : undefined,
+    notStarted: options.notStarted,
   });
 }

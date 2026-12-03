@@ -63,7 +63,10 @@ export const proposeRouter = router({
   )
     .use(limited('model'))
     .mutation(async ({ ctx, input }) => {
-      if (ctx.stale) return staleReply(ctx.stale);
+      if (ctx.stale) {
+        await ctx.refundUsage();
+        return staleReply(ctx.stale);
+      }
       await startProposal(
         ctx.owner,
         ctx.set,
@@ -76,6 +79,7 @@ export const proposeRouter = router({
             input.runId,
             input.model,
           ),
+          notStarted: ctx.refundUsage,
         },
       );
       return await proposalOf(ctx, input.readId);

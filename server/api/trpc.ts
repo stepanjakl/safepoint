@@ -125,6 +125,7 @@ export const limited = (
 ) =>
   t.middleware(async ({ ctx, input, next }) => {
     const { request, local, visitor } = ctx as Context & Partial<Actor>;
+    let refund = async () => {};
     if (!local && when(input)) {
       const spent = await spend(kind, {
         visitor: visitor?.id ?? null,
@@ -136,8 +137,11 @@ export const limited = (
           code: 'TOO_MANY_REQUESTS',
           message: spent.message,
         });
+      refund = spent.refund;
     }
-    return next();
+    let refunded: Promise<void> | null = null;
+    const refundUsage = () => (refunded ??= refund());
+    return next({ ctx: { refundUsage } });
   });
 
 export const failed = (

@@ -325,7 +325,7 @@ describe('rules router', () => {
         TEXT,
         'v1',
         expect.objectContaining({ tabs: expect.anything() }),
-        { model: DRAFTING_MODELS[1] },
+        { model: DRAFTING_MODELS[1], notStarted: expect.any(Function) },
       );
     });
 
@@ -356,7 +356,7 @@ describe('rules router', () => {
         TEXT,
         expect.objectContaining({ tabs: expect.anything() }),
         'two_weekends',
-        { model: undefined },
+        { model: undefined, notStarted: expect.any(Function) },
       );
       expect(
         await failure(

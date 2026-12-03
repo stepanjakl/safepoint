@@ -219,16 +219,22 @@ export async function noteJob(
 const tokenOf = ({ kind, process, key }: JobKey) =>
   `safepoint:${kind}:${process}:${key}`;
 
+export type Starting = { notStarted?: () => Promise<void> };
+
 export async function startJob<P extends Progress, I>(
-  job: JobRecord<P> & {
-    initial: P;
-    workflow: (input: I) => Promise<unknown>;
-    input: (holder: string) => NoInfer<I>;
-    held?: (holder: string) => void;
-  },
+  job: JobRecord<P> &
+    Starting & {
+      initial: P;
+      workflow: (input: I) => Promise<unknown>;
+      input: (holder: string) => NoInfer<I>;
+      held?: (holder: string) => void;
+    },
 ): Promise<P> {
   const claim = await claimJob(job, job.initial);
-  if ('other' in claim) return { ...job.initial, ...claim.other };
+  if ('other' in claim) {
+    await job.notStarted?.();
+    return { ...job.initial, ...claim.other };
+  }
   const { holder } = claim;
   job.held?.(holder);
   try {
@@ -246,6 +252,7 @@ export async function startJob<P extends Progress, I>(
       error: failureLine(error),
     };
     await noteJob(job, { holder }, stopped);
+    await job.notStarted?.();
     return stopped;
   }
 }
