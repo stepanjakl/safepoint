@@ -52,15 +52,17 @@ export function FromModel({
 }
 
 const RecordName = ({
-  sku,
+  recordKey,
   names,
 }: {
-  sku: string;
+  recordKey: string;
   names: Record<string, string>;
 }) => (
   <span>
-    <span className="font-medium">{sku}</span>
-    {names[sku] ? <span className="text-muted"> [{names[sku]}]</span> : null}
+    <span className="font-medium">{recordKey}</span>
+    {names[recordKey] ? (
+      <span className="text-muted"> [{names[recordKey]}]</span>
+    ) : null}
   </span>
 );
 
@@ -206,7 +208,7 @@ export function Examples({
           {item.examples.map((example, index) => (
             <li key={index} className={RECORD}>
               <p className="text-dense">
-                <RecordName sku={example.key} names={names} />
+                <RecordName recordKey={example.key} names={names} />
               </p>
               <Reasoning item={item} example={example} />
               <Working item={item} example={example} steps={working[index]} />
@@ -218,7 +220,7 @@ export function Examples({
           {byRecord(item.examples).map(([key, examples]) => (
             <li key={key} className={RECORD}>
               <p className="text-dense flex flex-wrap items-baseline gap-x-2">
-                <RecordName sku={key} names={names} />
+                <RecordName recordKey={key} names={names} />
               </p>
               {examples.map((example, index) => (
                 <div key={index} className="grid gap-2">
