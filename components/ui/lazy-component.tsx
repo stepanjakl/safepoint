@@ -1,7 +1,16 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { createElement, useState, type ComponentType } from 'react';
+import {
+  createElement,
+  useState,
+  useSyncExternalStore,
+  type ComponentType,
+} from 'react';
+
+const noChange = () => () => {};
+const afterHydration = () => false;
+const whileHydrating = () => true;
 
 export function lazyComponent<Props extends object>(
   load: () => Promise<ComponentType<Props>>,
@@ -13,7 +22,12 @@ export function lazyComponent<Props extends object>(
   const Dynamic = dynamic(preload, { loading: () => null });
 
   function Lazy(props: Props) {
-    const [ready] = useState(() => loaded);
+    const hydrating = useSyncExternalStore(
+      noChange,
+      afterHydration,
+      whileHydrating,
+    );
+    const [ready] = useState(() => (hydrating ? null : loaded));
     return createElement((ready ?? Dynamic) as ComponentType<Props>, props);
   }
   return Object.assign(Lazy, { preload });
