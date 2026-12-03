@@ -202,10 +202,12 @@ export async function updateSet(
   at: RulebookAt,
   change: (set: DefinitionSet) => DefinitionSet,
   deciding?: Deciding,
+  revise?: (next: DefinitionSet) => Revising | null,
 ): Promise<DefinitionSet | null> {
   const db = await ready(owner);
   const hash = hashOf(textOf(at));
   const run = runOf(at);
+  if (revise) await mustKeepInstructions(db, owner.id, hash);
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const kept = await currentOf(db, owner.id, hash, run);
     if (!kept) return null;
@@ -264,6 +266,8 @@ export async function updateSet(
           actor: deciding.actor,
         });
       }
+      const revising = revise?.(next);
+      if (revising) await keepRevision(tx, owner, next, revising);
       return true;
     });
     if (landed) return next;
@@ -277,80 +281,83 @@ const ofHead = (process: string, hash: string) =>
     eq(rulebookHeads.instructionsHash, hash),
   );
 
-export async function putRevision(
+type Revising = {
+  reason: Revision['reason'];
+  parent?: string | null;
+  note?: string | null;
+  actor?: string | null;
+  run?: string | null;
+};
+
+async function keepRevision(
+  tx: Database,
   owner: DefinitionProcess,
-  set: DefinitionSet,
-  {
-    reason,
-    parent,
-    note = null,
-    actor = null,
-    run = null,
-  }: {
-    reason: Revision['reason'];
-    parent?: string | null;
-    note?: string | null;
-    actor?: string | null;
-    run?: string | null;
-  },
+  body: DefinitionSet,
+  { reason, parent, note = null, actor = null, run = null }: Revising,
 ): Promise<string> {
-  const db = await ready(owner);
-  const body = definitionSetSchema.parse(set);
   const id = fingerprintOf(body);
-  await mustKeepInstructions(db, owner.id, body.hash);
-  return db.transaction(async (tx) => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(${`rulebook_revisions:${owner.id}:${body.hash}`}, 0))`,
-    );
-    const [head] = run
-      ? await tx
-          .select({ id: rulebookRevisions.id })
-          .from(rulebookRevisions)
-          .where(
-            and(
-              eq(rulebookRevisions.process, owner.id),
-              eq(rulebookRevisions.instructionsHash, body.hash),
-              eq(rulebookRevisions.runId, run),
-            ),
-          )
-          .orderBy(desc(rulebookRevisions.seq))
-          .limit(1)
-      : await tx
-          .select({ id: rulebookHeads.revisionId })
-          .from(rulebookHeads)
-          .where(ofHead(owner.id, body.hash));
-    const inserted = await tx
-      .insert(rulebookRevisions)
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended(${`rulebook_revisions:${owner.id}:${body.hash}`}, 0))`,
+  );
+  const [head] = run
+    ? await tx
+        .select({ id: rulebookRevisions.id })
+        .from(rulebookRevisions)
+        .where(
+          and(
+            eq(rulebookRevisions.process, owner.id),
+            eq(rulebookRevisions.instructionsHash, body.hash),
+            eq(rulebookRevisions.runId, run),
+          ),
+        )
+        .orderBy(desc(rulebookRevisions.seq))
+        .limit(1)
+    : await tx
+        .select({ id: rulebookHeads.revisionId })
+        .from(rulebookHeads)
+        .where(ofHead(owner.id, body.hash));
+  const inserted = await tx
+    .insert(rulebookRevisions)
+    .values({
+      process: owner.id,
+      instructionsHash: body.hash,
+      id,
+      parent: parent === undefined ? (head?.id ?? null) : parent,
+      reason,
+      revisedAt: new Date(),
+      schemaVersion: RULEBOOK_SCHEMA,
+      note,
+      profileId: body.profileId ?? null,
+      actor,
+      runId: run,
+      body,
+    })
+    .onConflictDoNothing()
+    .returning({ id: rulebookRevisions.id });
+  if (inserted.length && !run && (reason !== 'used' || complete(body)))
+    await tx
+      .insert(rulebookHeads)
       .values({
         process: owner.id,
         instructionsHash: body.hash,
-        id,
-        parent: parent === undefined ? (head?.id ?? null) : parent,
-        reason,
-        revisedAt: new Date(),
-        schemaVersion: RULEBOOK_SCHEMA,
-        note,
-        profileId: body.profileId ?? null,
-        actor,
-        runId: run,
-        body,
+        revisionId: id,
       })
-      .onConflictDoNothing()
-      .returning({ id: rulebookRevisions.id });
-    if (inserted.length && !run && (reason !== 'used' || complete(body)))
-      await tx
-        .insert(rulebookHeads)
-        .values({
-          process: owner.id,
-          instructionsHash: body.hash,
-          revisionId: id,
-        })
-        .onConflictDoUpdate({
-          target: [rulebookHeads.process, rulebookHeads.instructionsHash],
-          set: { revisionId: id, updatedAt: sql`now()` },
-        });
-    return id;
-  });
+      .onConflictDoUpdate({
+        target: [rulebookHeads.process, rulebookHeads.instructionsHash],
+        set: { revisionId: id, updatedAt: sql`now()` },
+      });
+  return id;
+}
+
+export async function putRevision(
+  owner: DefinitionProcess,
+  set: DefinitionSet,
+  revising: Revising,
+): Promise<string> {
+  const db = await ready(owner);
+  const body = definitionSetSchema.parse(set);
+  await mustKeepInstructions(db, owner.id, body.hash);
+  return db.transaction((tx) => keepRevision(tx, owner, body, revising));
 }
 
 const FINGERPRINT = /^[0-9a-f]{12}$/;

@@ -31,7 +31,6 @@ import {
 import {
   loadSet,
   ownerFor,
-  putRevision,
   runOf,
   textOf,
   updateSet,
@@ -108,16 +107,19 @@ async function freezing(
   if (!set || !complete(set)) return set;
   const acceptedKeys = (await keysOn(owner, set, readOf)) ?? undefined;
   let same = false;
-  const kept = await updateSet(owner, at, (s) => {
-    same =
-      complete(s) &&
-      s.readId === set.readId &&
-      fingerprintOf(s) === fingerprintOf(set);
-    return same ? { ...s, acceptedKeys } : s;
-  });
-  if (kept && same)
-    await putRevision(owner, kept, { reason: 'accepted', run: runOf(at) });
-  return kept;
+  return updateSet(
+    owner,
+    at,
+    (s) => {
+      same =
+        complete(s) &&
+        s.readId === set.readId &&
+        fingerprintOf(s) === fingerprintOf(set);
+      return same ? { ...s, acceptedKeys } : s;
+    },
+    undefined,
+    () => (same ? { reason: 'accepted', run: runOf(at) } : null),
+  );
 }
 
 export const confirmIntent = (
