@@ -60,6 +60,15 @@ The client reaches the server through tRPC procedures served at `/api/trpc/<rout
 - Every path that reads the live sheet counts against the daily sheet reads, the write preview included, and a snapshot is kept for a run only when the server keeps that run, so neither can be looped for free. Every response carries `nosniff`, a strict referrer policy and a permissions policy that turns off devices the app never uses, and none names the framework (`poweredByHeader: false`, both in `next.config.ts`); framing is left open, since the embedded review (`docs/interface/EMBEDDED-REVIEW.md`) is meant to appear inside another product.
 - The proposal review in Brunch orders illustrates proposal accounting and inspection. Approval and execution of external effects are not implemented as a production flow.
 
+## Dependencies held back
+
+Updated together on 4 December 2026; what stays behind, and why:
+
+- **ESLint stays on 9.** `eslint-config-next` brings `eslint-plugin-react`, `eslint-plugin-import` and `eslint-plugin-jsx-a11y`, whose peer ranges stop at ESLint 9; move when they admit 10.
+- **`@types/node` follows the Node the app runs on** (`engines.node`, `.nvmrc`: 24), not the newest types, which would admit APIs the runtime lacks.
+- **Playwright's browser is a design input.** A new Chromium can paint the same CSS differently: 1.65's Chromium 159 dropped the hue of pale colours in OKLCH relative colours (STYLING-SYSTEM.md → relative colours lift in OKLab) and reports a shortened `background-size` list (the rail checker repeats it). After updating Playwright, run `pnpm check:visual`, `pnpm check:rail` and the suite before recording any baseline.
+- **Composio is pre-1.0**, so a minor can break; the browser tests read a captured sheet and never reach it, so confirm an update with one live read (`read.keep` with `source: 'live'`).
+
 ## Proposed production architecture
 
 The portfolio direction calls for server-authoritative review revisions, durable persistence, bounded model generation, application-owned adapters, preflight checks, verified writes, an effects ledger and compensation where safe. Those are proposed capabilities in the [archived technical design](../archive/TECHNICAL-DESIGN.md) and [delivery plan](../archive/DELIVERY-PLAN.md). The active [Brunch orders plan](../processes/brunch-orders/PLAN.md) gives the present sequence for calculation, proposal, checking, review, application and history; each phase must be checked against code when built.
