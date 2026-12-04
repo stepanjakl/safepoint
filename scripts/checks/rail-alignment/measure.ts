@@ -116,15 +116,19 @@ export function measureInPage(args: {
     return px(raw, extent - lineSize);
   };
 
-  const positions = layers(axisStyle.backgroundPositionX);
-  const sizes = layers(axisStyle.backgroundSize);
   const images = layers(axisStyle.backgroundImage);
-  if (positions.length !== images.length || sizes.length !== images.length) {
+  const repeated = (list: string[]) =>
+    images.map((_, i) => list[i % list.length] ?? '');
+  const positionList = layers(axisStyle.backgroundPositionX);
+  const sizeList = layers(axisStyle.backgroundSize);
+  if (!positionList.length || !sizeList.length) {
     return {
       ...empty,
-      error: `background layer counts disagree (${images.length} images, ${positions.length} positions, ${sizes.length} sizes)`,
+      error: `background layers have no ${positionList.length ? 'sizes' : 'positions'}`,
     };
   }
+  const positions = repeated(positionList);
+  const sizes = repeated(sizeList);
 
   const axes: Axis[] = [];
   for (let i = 0; i < images.length; i += 1) {
@@ -283,10 +287,14 @@ export function measureInPage(args: {
       error: 'the horizontal guides are not visible at this width',
     };
   }
-  const yPositions = layers(shellStyle.backgroundPositionY);
-  const ySizes = layers(shellStyle.backgroundSize);
   const yImages = layers(shellStyle.backgroundImage);
-  if (yImages.length !== 2 || yPositions.length !== 2 || ySizes.length !== 2) {
+  const yPositionList = layers(shellStyle.backgroundPositionY);
+  const ySizeList = layers(shellStyle.backgroundSize);
+  const yPositions = yImages.map(
+    (_, i) => yPositionList[i % yPositionList.length] ?? '',
+  );
+  const ySizes = yImages.map((_, i) => ySizeList[i % ySizeList.length] ?? '');
+  if (yImages.length !== 2 || !yPositionList.length || !ySizeList.length) {
     return {
       ...empty,
       error: 'expected header and profile background guide layers',
