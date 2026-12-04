@@ -52,18 +52,18 @@
     "colors:radix": "node scripts/colours/generate-radix-colors.ts"
   },
   "dependencies": {
-    "@ai-sdk/google": "4.0.109",
-    "@ai-sdk/openai-compatible": "3.0.83",
+    "@ai-sdk/google": "4.0.131",
+    "@ai-sdk/openai-compatible": "3.0.99",
     "@composio/core": "0.27.0",
     "@floating-ui/react-dom": "^2.1.9",
     "@marcbachmann/cel-js": "8.0.0",
     "@outpacelabs/avatars": "^0.6.0",
     "@tanstack/react-query": "5.108.4",
-    "@trpc/client": "11.28.0",
-    "@trpc/server": "11.28.0",
-    "@trpc/tanstack-react-query": "11.28.0",
+    "@trpc/client": "11.36.2",
+    "@trpc/server": "11.36.2",
+    "@trpc/tanstack-react-query": "11.36.2",
     "@vercel/functions": "3.12.1",
-    "ai": "7.0.159",
+    "ai": "7.0.189",
     "blode-icons-react": "^1.0.1",
     "drizzle-orm": "0.45.4",
     "geist": "1.9.2",
@@ -75,11 +75,11 @@
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
     "torph": "^0.1.4",
-    "workflow": "5.5.0",
+    "workflow": "5.8.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@ai-sdk/devtools": "1.0.62",
+    "@ai-sdk/devtools": "1.0.93",
     "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "0.5.16",
     "@next/env": "16.4.6",
@@ -106,6 +106,6 @@
     "tailwindcss": "4.3.3",
     "tweakpane": "^4.0.5",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vitest": "5.0.5"
+    "vitest": "5.1.2"
   }
 }
