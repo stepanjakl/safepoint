@@ -7,6 +7,7 @@ export const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60;
 const NAME_MAX_LENGTH = 80;
 
 const VERSION = 1;
+const KIND = 'session';
 const CLOCK_SKEW_SECONDS = 60;
 
 export type Session = { name: string; issuedAt: number };
@@ -26,7 +27,10 @@ export async function signSession(
 ): Promise<string> {
   const clean = cleanName(name);
   if (clean === null) throw new Error('A session needs a name.');
-  return signBody({ v: VERSION, n: clean, i: Math.floor(now / 1000) }, secret);
+  return signBody(
+    { v: VERSION, t: KIND, n: clean, i: Math.floor(now / 1000) },
+    secret,
+  );
 }
 
 export async function verifySession(
@@ -37,9 +41,9 @@ export async function verifySession(
   try {
     const body = await verifiedBody(value, secret);
     if (body === null) return null;
-    const { v, n, i } = body;
+    const { v, t, n, i } = body;
     const name = cleanName(n);
-    if (v !== VERSION || name === null || name !== n) return null;
+    if (v !== VERSION || t !== KIND || name === null || name !== n) return null;
     if (typeof i !== 'number' || !Number.isInteger(i)) return null;
     const age = Math.floor(now / 1000) - i;
     if (age > SESSION_LIFETIME_SECONDS || age < -CLOCK_SKEW_SECONDS)

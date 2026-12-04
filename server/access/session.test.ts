@@ -11,6 +11,7 @@ import {
   signSession,
   verifySession,
 } from './session';
+import { newVisitor, signVisitor } from './visitor';
 
 const SECRET = 'a-signing-secret-of-at-least-thirty-two-characters';
 const NOW = Date.UTC(2026, 10, 16, 12, 0, 0);
@@ -40,6 +41,16 @@ describe('a session cookie', () => {
     expect(
       await verifySession(`${forged}.${signature}`, SECRET, NOW),
     ).toBeNull();
+  });
+
+  it('is never a visitor cookie signed with the same secret', async () => {
+    const visitor = newVisitor(
+      NOW,
+      new Uint8Array(16).fill(7),
+      '11111111-1111-4111-8111-111111111111',
+    );
+    const value = await signVisitor(visitor, SECRET);
+    expect(await verifySession(value, SECRET, NOW)).toBeNull();
   });
 
   it('fails when the signature is changed', async () => {
