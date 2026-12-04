@@ -469,3 +469,11 @@ verified, stop. Report what was actually checked and any remaining limitation.
   distinguish them from this task, and review the task's diff. Investigate unrelated
   failures only when they block the requested work; report them without expanding
   the task into cleanup. Do not classify a failure as pre-existing without evidence.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
