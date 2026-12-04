@@ -1089,22 +1089,22 @@
   }
   .thread-step[data-status='attention'] .thread-step-flag {
     color: light-dark(
-      oklch(from var(--sp-state-caution) calc(l + var(--flag-lift-light)) c h),
-      oklch(from var(--sp-state-caution) calc(l + var(--flag-lift-dark)) c h)
+      oklab(from var(--sp-state-caution) calc(l + var(--flag-lift-light)) a b),
+      oklab(from var(--sp-state-caution) calc(l + var(--flag-lift-dark)) a b)
     );
     background-color: light-dark(
-      oklch(from var(--sp-thread-attention-face) calc(l + var(--flag-lift-light)) c h),
-      oklch(from var(--sp-thread-attention-face) calc(l + var(--flag-lift-dark)) c h)
+      oklab(from var(--sp-thread-attention-face) calc(l + var(--flag-lift-light)) a b),
+      oklab(from var(--sp-thread-attention-face) calc(l + var(--flag-lift-dark)) a b)
     );
   }
   .thread-step[data-status='blocked'] .thread-step-flag {
     color: light-dark(
-      oklch(from var(--sp-state-blocked) calc(l + var(--flag-lift-light)) c h),
-      oklch(from var(--sp-state-blocked) calc(l + var(--flag-lift-dark)) c h)
+      oklab(from var(--sp-state-blocked) calc(l + var(--flag-lift-light)) a b),
+      oklab(from var(--sp-state-blocked) calc(l + var(--flag-lift-dark)) a b)
     );
     background-color: light-dark(
-      oklch(from var(--sp-thread-blocked-face) calc(l + var(--flag-lift-light)) c h),
-      oklch(from var(--sp-thread-blocked-face) calc(l + var(--flag-lift-dark)) c h)
+      oklab(from var(--sp-thread-blocked-face) calc(l + var(--flag-lift-light)) a b),
+      oklab(from var(--sp-thread-blocked-face) calc(l + var(--flag-lift-dark)) a b)
     );
   }
   .thread-step:not([data-fixed])
@@ -1123,16 +1123,16 @@
     > .thread-step-row:is(:hover, :has(> .thread-step-toggle:focus-visible))
     .thread-step-flag:not(:hover, :focus-visible) {
     background-color: light-dark(
-      oklch(from var(--sp-thread-attention-face-hover) calc(l + var(--flag-lift-light)) c h),
-      oklch(from var(--sp-thread-attention-face-hover) calc(l + var(--flag-lift-dark)) c h)
+      oklab(from var(--sp-thread-attention-face-hover) calc(l + var(--flag-lift-light)) a b),
+      oklab(from var(--sp-thread-attention-face-hover) calc(l + var(--flag-lift-dark)) a b)
     );
   }
   .thread-step[data-status='blocked']:not([data-fixed])
     > .thread-step-row:is(:hover, :has(> .thread-step-toggle:focus-visible))
     .thread-step-flag:not(:hover, :focus-visible) {
     background-color: light-dark(
-      oklch(from var(--sp-thread-blocked-face-hover) calc(l + var(--flag-lift-light)) c h),
-      oklch(from var(--sp-thread-blocked-face-hover) calc(l + var(--flag-lift-dark)) c h)
+      oklab(from var(--sp-thread-blocked-face-hover) calc(l + var(--flag-lift-light)) a b),
+      oklab(from var(--sp-thread-blocked-face-hover) calc(l + var(--flag-lift-dark)) a b)
     );
   }
   .thread-step-link {
@@ -1163,22 +1163,22 @@
   }
   .thread-step[data-status='attention'] button.thread-step-flag:is(:hover, :focus-visible) {
     color: light-dark(
-      oklch(from var(--sp-thread-attention-ink-active) calc(l + var(--flag-lift-light)) c h),
-      oklch(from var(--sp-thread-attention-ink-active) calc(l + var(--flag-lift-dark)) c h)
+      oklab(from var(--sp-thread-attention-ink-active) calc(l + var(--flag-lift-light)) a b),
+      oklab(from var(--sp-thread-attention-ink-active) calc(l + var(--flag-lift-dark)) a b)
     );
     background-color: light-dark(
-      oklch(from var(--sp-thread-attention-face-active) calc(l + var(--flag-lift-light)) c h),
-      oklch(from var(--sp-thread-attention-face-active) calc(l + var(--flag-lift-dark)) c h)
+      oklab(from var(--sp-thread-attention-face-active) calc(l + var(--flag-lift-light)) a b),
+      oklab(from var(--sp-thread-attention-face-active) calc(l + var(--flag-lift-dark)) a b)
     );
   }
   .thread-step[data-status='blocked'] button.thread-step-flag:is(:hover, :focus-visible) {
     color: light-dark(
-      oklch(from var(--sp-thread-blocked-ink-active) calc(l + var(--flag-lift-light)) c h),
-      oklch(from var(--sp-thread-blocked-ink-active) calc(l + var(--flag-lift-dark)) c h)
+      oklab(from var(--sp-thread-blocked-ink-active) calc(l + var(--flag-lift-light)) a b),
+      oklab(from var(--sp-thread-blocked-ink-active) calc(l + var(--flag-lift-dark)) a b)
     );
     background-color: light-dark(
-      oklch(from var(--sp-thread-blocked-face-active) calc(l + var(--flag-lift-light)) c h),
-      oklch(from var(--sp-thread-blocked-face-active) calc(l + var(--flag-lift-dark)) c h)
+      oklab(from var(--sp-thread-blocked-face-active) calc(l + var(--flag-lift-light)) a b),
+      oklab(from var(--sp-thread-blocked-face-active) calc(l + var(--flag-lift-dark)) a b)
     );
   }
   .thread-step-time {

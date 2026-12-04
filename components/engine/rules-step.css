@@ -2,15 +2,24 @@
   --sp-rules-tried-face: light-dark(var(--sp-state-advisory-3), var(--sp-state-advisory-5));
   --sp-rules-calculation-chroma: 0.13;
   --sp-rules-calculation: light-dark(
-    oklch(
+    oklab(
       from color-mix(in oklab, var(--radix-orange-12) 40%, var(--radix-orange-11)) l
-        min(c, var(--sp-rules-calculation-chroma)) h
+        calc(a * min(1, var(--sp-rules-calculation-chroma) / max(hypot(a, b), 1e-6)))
+        calc(b * min(1, var(--sp-rules-calculation-chroma) / max(hypot(a, b), 1e-6)))
     ),
-    oklch(from var(--radix-orange-dark-11) l min(c, var(--sp-rules-calculation-chroma)) h)
+    oklab(
+      from var(--radix-orange-dark-11) l
+        calc(a * min(1, var(--sp-rules-calculation-chroma) / max(hypot(a, b), 1e-6)))
+        calc(b * min(1, var(--sp-rules-calculation-chroma) / max(hypot(a, b), 1e-6)))
+    )
   );
   --sp-rules-calculation-quiet: light-dark(
     var(--sp-neutral-675),
-    oklch(from var(--radix-orange-dark-10) l min(c, var(--sp-rules-calculation-chroma)) h)
+    oklab(
+      from var(--radix-orange-dark-10) l
+        calc(a * min(1, var(--sp-rules-calculation-chroma) / max(hypot(a, b), 1e-6)))
+        calc(b * min(1, var(--sp-rules-calculation-chroma) / max(hypot(a, b), 1e-6)))
+    )
   );
   --sp-rules-calculation-ring: light-dark(var(--radix-orange-5), var(--radix-orange-dark-6));
 }

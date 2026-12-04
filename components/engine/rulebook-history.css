@@ -181,41 +181,41 @@
     --count-lift-light: calc(var(--sp-ground-lift-light) - var(--sp-layer-lift-light));
     --count-lift-dark: calc(var(--sp-ground-lift-dark) - var(--sp-layer-lift-dark));
     background-color: light-dark(
-      oklch(from var(--rulebook-timeline-tone-4) calc(l + var(--count-lift-light)) c h),
-      oklch(from var(--rulebook-timeline-tone-5) calc(l + var(--count-lift-dark)) c h)
+      oklab(from var(--rulebook-timeline-tone-4) calc(l + var(--count-lift-light)) a b),
+      oklab(from var(--rulebook-timeline-tone-5) calc(l + var(--count-lift-dark)) a b)
     );
     @apply control-wash;
   }
   .rulebook-timeline-entry:focus-visible .rulebook-timeline-count {
     color: light-dark(
-      oklch(from var(--rulebook-timeline-tone-12) calc(l + var(--count-lift-light)) c h),
-      oklch(from var(--rulebook-timeline-tone-12) calc(l + var(--count-lift-dark)) c h)
+      oklab(from var(--rulebook-timeline-tone-12) calc(l + var(--count-lift-light)) a b),
+      oklab(from var(--rulebook-timeline-tone-12) calc(l + var(--count-lift-dark)) a b)
     );
     background-color: light-dark(
-      oklch(
+      oklab(
         from var(--rulebook-timeline-tone-4)
-          calc(l + var(--count-lift-light) - var(--pill-hover-lift-light)) c h
+          calc(l + var(--count-lift-light) - var(--pill-hover-lift-light)) a b
       ),
-      oklch(
+      oklab(
         from var(--rulebook-timeline-tone-5)
-          calc(l + var(--count-lift-dark) + var(--pill-hover-lift-dark)) c h
+          calc(l + var(--count-lift-dark) + var(--pill-hover-lift-dark)) a b
       )
     );
   }
   @media (hover: hover) {
     .rulebook-timeline-entry:hover .rulebook-timeline-count {
       color: light-dark(
-        oklch(from var(--rulebook-timeline-tone-12) calc(l + var(--count-lift-light)) c h),
-        oklch(from var(--rulebook-timeline-tone-12) calc(l + var(--count-lift-dark)) c h)
+        oklab(from var(--rulebook-timeline-tone-12) calc(l + var(--count-lift-light)) a b),
+        oklab(from var(--rulebook-timeline-tone-12) calc(l + var(--count-lift-dark)) a b)
       );
       background-color: light-dark(
-        oklch(
+        oklab(
           from var(--rulebook-timeline-tone-4)
-            calc(l + var(--count-lift-light) - var(--pill-hover-lift-light)) c h
+            calc(l + var(--count-lift-light) - var(--pill-hover-lift-light)) a b
         ),
-        oklch(
+        oklab(
           from var(--rulebook-timeline-tone-5)
-            calc(l + var(--count-lift-dark) + var(--pill-hover-lift-dark)) c h
+            calc(l + var(--count-lift-dark) + var(--pill-hover-lift-dark)) a b
         )
       );
     }
@@ -273,8 +273,8 @@
   }
   .rulebook-timeline-count[data-kind] {
     color: light-dark(
-      oklch(from var(--rulebook-timeline-ink) calc(l + var(--count-lift-light)) c h),
-      oklch(from var(--rulebook-timeline-ink) calc(l + var(--count-lift-dark)) c h)
+      oklab(from var(--rulebook-timeline-ink) calc(l + var(--count-lift-light)) a b),
+      oklab(from var(--rulebook-timeline-ink) calc(l + var(--count-lift-dark)) a b)
     );
   }
   .rulebook-timeline-sign {

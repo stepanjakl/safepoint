@@ -146,32 +146,32 @@
     --filter-edge-step: light-dark(var(--sp-neutral-175), var(--sp-neutral-625));
     --filter-ink: var(--sp-filter-neutral-on-solid);
     --filter-chip: light-dark(
-      oklch(from var(--filter-chip-step) calc(l + var(--filter-part-lift-light)) c h),
-      oklch(from var(--filter-chip-step) calc(l + var(--filter-part-lift-dark)) c h)
+      oklab(from var(--filter-chip-step) calc(l + var(--filter-part-lift-light)) a b),
+      oklab(from var(--filter-chip-step) calc(l + var(--filter-part-lift-dark)) a b)
     );
     --filter-chip-hover: light-dark(
-      oklch(from var(--filter-chip-hover-step) calc(l + var(--filter-part-lift-light)) c h),
-      oklch(from var(--filter-chip-hover-step) calc(l + var(--filter-part-lift-dark)) c h)
+      oklab(from var(--filter-chip-hover-step) calc(l + var(--filter-part-lift-light)) a b),
+      oklab(from var(--filter-chip-hover-step) calc(l + var(--filter-part-lift-dark)) a b)
     );
     --filter-pill-top: light-dark(
-      oklch(from var(--filter-pill-top-step) calc(l + var(--filter-part-lift-light)) c h),
-      oklch(from var(--filter-pill-top-step) calc(l + var(--filter-part-lift-dark)) c h)
+      oklab(from var(--filter-pill-top-step) calc(l + var(--filter-part-lift-light)) a b),
+      oklab(from var(--filter-pill-top-step) calc(l + var(--filter-part-lift-dark)) a b)
     );
     --filter-pill-bottom: light-dark(
-      oklch(from var(--filter-pill-bottom-step) calc(l + var(--filter-part-lift-light)) c h),
-      oklch(from var(--filter-pill-bottom-step) calc(l + var(--filter-part-lift-dark)) c h)
+      oklab(from var(--filter-pill-bottom-step) calc(l + var(--filter-part-lift-light)) a b),
+      oklab(from var(--filter-pill-bottom-step) calc(l + var(--filter-part-lift-dark)) a b)
     );
     --filter-chip-chosen: light-dark(
-      oklch(from var(--filter-chip-chosen-step) calc(l + var(--filter-part-lift-light)) c h),
-      oklch(from var(--filter-chip-chosen-step) calc(l + var(--filter-part-lift-dark)) c h)
+      oklab(from var(--filter-chip-chosen-step) calc(l + var(--filter-part-lift-light)) a b),
+      oklab(from var(--filter-chip-chosen-step) calc(l + var(--filter-part-lift-dark)) a b)
     );
     --filter-wash: light-dark(
-      oklch(from var(--filter-wash-step) calc(l + var(--filter-lift-light)) c h),
-      oklch(from var(--filter-wash-step) calc(l + var(--filter-lift-dark)) c h)
+      oklab(from var(--filter-wash-step) calc(l + var(--filter-lift-light)) a b),
+      oklab(from var(--filter-wash-step) calc(l + var(--filter-lift-dark)) a b)
     );
     --filter-edge: light-dark(
-      oklch(from var(--filter-edge-step) calc(l + var(--filter-lift-light)) c h),
-      oklch(from var(--filter-edge-step) calc(l + var(--filter-lift-dark)) c h)
+      oklab(from var(--filter-edge-step) calc(l + var(--filter-lift-light)) a b),
+      oklab(from var(--filter-edge-step) calc(l + var(--filter-lift-dark)) a b)
     );
   }
   :is(.review-tab-indicator, .review-tab-home, [data-review-filter-more], [data-review-filter]):not(
@@ -200,7 +200,7 @@
     --filter-edge-step: var(--severity-6);
     --filter-ink: light-dark(
       var(--severity-12),
-      oklch(from var(--severity-12) calc(l + var(--sp-ground-lift-dark)) c h)
+      oklab(from var(--severity-12) calc(l + var(--sp-ground-lift-dark)) a b)
     );
   }
   @media (forced-colors: active) {

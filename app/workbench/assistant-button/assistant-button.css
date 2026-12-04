@@ -251,117 +251,117 @@
   --fill-cyan-bottom-light: var(--radix-cyan-10);
   --fill-cyan-bottom-dark: var(--radix-cyan-dark-8);
   --ab-top-pink: light-dark(
-    oklch(from var(--fill-pink-top-light) calc(var(--fill-top-l) - var(--fill-hover)) c h),
-    oklch(from var(--fill-pink-top-dark) calc(var(--fill-top-l) + var(--fill-hover)) c h)
+    oklab(from var(--fill-pink-top-light) calc(var(--fill-top-l) - var(--fill-hover)) a b),
+    oklab(from var(--fill-pink-top-dark) calc(var(--fill-top-l) + var(--fill-hover)) a b)
   );
   --ab-edge-top-pink: light-dark(
-    oklch(
+    oklab(
       from var(--fill-pink-top-light)
         calc(var(--fill-top-l) - var(--fill-hover) - var(--fill-edge-top) - var(--fill-edge-hover))
-        c h
+        a b
     ),
-    oklch(
+    oklab(
       from var(--fill-pink-top-dark)
         calc(var(--fill-top-l) + var(--fill-hover) + var(--fill-edge-top) + var(--fill-edge-hover))
-        c h
+        a b
     )
   );
   --ab-bottom-pink: light-dark(
-    oklch(from var(--fill-pink-bottom-light) calc(var(--fill-bottom-l) - var(--fill-hover)) c h),
-    oklch(from var(--fill-pink-bottom-dark) calc(var(--fill-bottom-l) + var(--fill-hover)) c h)
+    oklab(from var(--fill-pink-bottom-light) calc(var(--fill-bottom-l) - var(--fill-hover)) a b),
+    oklab(from var(--fill-pink-bottom-dark) calc(var(--fill-bottom-l) + var(--fill-hover)) a b)
   );
   --ab-edge-bottom-pink: light-dark(
-    oklch(
+    oklab(
       from var(--fill-pink-bottom-light)
         calc(
           var(--fill-bottom-l) - var(--fill-hover) - var(--fill-edge-bottom) -
             var(--fill-edge-hover)
         )
-        c h
+        a b
     ),
-    oklch(
+    oklab(
       from var(--fill-pink-bottom-dark)
         calc(
           var(--fill-bottom-l) + var(--fill-hover) + var(--fill-edge-bottom) +
             var(--fill-edge-hover)
         )
-        c h
+        a b
     )
   );
   --ab-top-violet: light-dark(
-    oklch(from var(--fill-violet-top-light) calc(var(--fill-top-l) - var(--fill-hover)) c h),
-    oklch(from var(--fill-violet-top-dark) calc(var(--fill-top-l) + var(--fill-hover)) c h)
+    oklab(from var(--fill-violet-top-light) calc(var(--fill-top-l) - var(--fill-hover)) a b),
+    oklab(from var(--fill-violet-top-dark) calc(var(--fill-top-l) + var(--fill-hover)) a b)
   );
   --ab-edge-top-violet: light-dark(
-    oklch(
+    oklab(
       from var(--fill-violet-top-light)
         calc(var(--fill-top-l) - var(--fill-hover) - var(--fill-edge-top) - var(--fill-edge-hover))
-        c h
+        a b
     ),
-    oklch(
+    oklab(
       from var(--fill-violet-top-dark)
         calc(var(--fill-top-l) + var(--fill-hover) + var(--fill-edge-top) + var(--fill-edge-hover))
-        c h
+        a b
     )
   );
   --ab-bottom-violet: light-dark(
-    oklch(from var(--fill-violet-bottom-light) calc(var(--fill-bottom-l) - var(--fill-hover)) c h),
-    oklch(from var(--fill-violet-bottom-dark) calc(var(--fill-bottom-l) + var(--fill-hover)) c h)
+    oklab(from var(--fill-violet-bottom-light) calc(var(--fill-bottom-l) - var(--fill-hover)) a b),
+    oklab(from var(--fill-violet-bottom-dark) calc(var(--fill-bottom-l) + var(--fill-hover)) a b)
   );
   --ab-edge-bottom-violet: light-dark(
-    oklch(
+    oklab(
       from var(--fill-violet-bottom-light)
         calc(
           var(--fill-bottom-l) - var(--fill-hover) - var(--fill-edge-bottom) -
             var(--fill-edge-hover)
         )
-        c h
+        a b
     ),
-    oklch(
+    oklab(
       from var(--fill-violet-bottom-dark)
         calc(
           var(--fill-bottom-l) + var(--fill-hover) + var(--fill-edge-bottom) +
             var(--fill-edge-hover)
         )
-        c h
+        a b
     )
   );
   --ab-top-cyan: light-dark(
-    oklch(from var(--fill-cyan-top-light) calc(var(--fill-top-l) - var(--fill-hover)) c h),
-    oklch(from var(--fill-cyan-top-dark) calc(var(--fill-top-l) + var(--fill-hover)) c h)
+    oklab(from var(--fill-cyan-top-light) calc(var(--fill-top-l) - var(--fill-hover)) a b),
+    oklab(from var(--fill-cyan-top-dark) calc(var(--fill-top-l) + var(--fill-hover)) a b)
   );
   --ab-edge-top-cyan: light-dark(
-    oklch(
+    oklab(
       from var(--fill-cyan-top-light)
         calc(var(--fill-top-l) - var(--fill-hover) - var(--fill-edge-top) - var(--fill-edge-hover))
-        c h
+        a b
     ),
-    oklch(
+    oklab(
       from var(--fill-cyan-top-dark)
         calc(var(--fill-top-l) + var(--fill-hover) + var(--fill-edge-top) + var(--fill-edge-hover))
-        c h
+        a b
     )
   );
   --ab-bottom-cyan: light-dark(
-    oklch(from var(--fill-cyan-bottom-light) calc(var(--fill-bottom-l) - var(--fill-hover)) c h),
-    oklch(from var(--fill-cyan-bottom-dark) calc(var(--fill-bottom-l) + var(--fill-hover)) c h)
+    oklab(from var(--fill-cyan-bottom-light) calc(var(--fill-bottom-l) - var(--fill-hover)) a b),
+    oklab(from var(--fill-cyan-bottom-dark) calc(var(--fill-bottom-l) + var(--fill-hover)) a b)
   );
   --ab-edge-bottom-cyan: light-dark(
-    oklch(
+    oklab(
       from var(--fill-cyan-bottom-light)
         calc(
           var(--fill-bottom-l) - var(--fill-hover) - var(--fill-edge-bottom) -
             var(--fill-edge-hover)
         )
-        c h
+        a b
     ),
-    oklch(
+    oklab(
       from var(--fill-cyan-bottom-dark)
         calc(
           var(--fill-bottom-l) + var(--fill-hover) + var(--fill-edge-bottom) +
             var(--fill-edge-hover)
         )
-        c h
+        a b
     )
   );
   --control-highlight: transparent;

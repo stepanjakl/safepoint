@@ -3,13 +3,43 @@
   --sp-menu-tile-ring-hover: transparent;
   --sp-menu-tile-highlight-hover: transparent;
   --sp-menu-shine: light-dark(
-    oklch(
+    oklab(
       from var(--radix-yellow-11) l
-        min(c, calc(var(--tile-chroma-glyph-light) * var(--tile-chroma-scale))) h
+        calc(
+          a *
+            min(
+              1,
+              calc(var(--tile-chroma-glyph-light) * var(--tile-chroma-scale)) /
+                max(hypot(a, b), 1e-6)
+            )
+        )
+        calc(
+          b *
+            min(
+              1,
+              calc(var(--tile-chroma-glyph-light) * var(--tile-chroma-scale)) /
+                max(hypot(a, b), 1e-6)
+            )
+        )
     ),
-    oklch(
+    oklab(
       from var(--radix-yellow-dark-11) l
-        min(c, calc(var(--tile-chroma-glyph-dark) * var(--tile-chroma-scale))) h
+        calc(
+          a *
+            min(
+              1,
+              calc(var(--tile-chroma-glyph-dark) * var(--tile-chroma-scale)) /
+                max(hypot(a, b), 1e-6)
+            )
+        )
+        calc(
+          b *
+            min(
+              1,
+              calc(var(--tile-chroma-glyph-dark) * var(--tile-chroma-scale)) /
+                max(hypot(a, b), 1e-6)
+            )
+        )
     )
   );
 }
@@ -89,28 +119,76 @@
   --tile-cap-glyph-light: calc(var(--tile-chroma-glyph-light) * var(--tile-chroma-scale));
   --tile-cap-glyph-dark: calc(var(--tile-chroma-glyph-dark) * var(--tile-chroma-scale));
   --control-face-top: light-dark(
-    oklch(from var(--tile-face-light) l min(c, var(--tile-cap-face-light)) h),
-    oklch(from var(--tile-face-dark) l min(c, var(--tile-cap-face-dark)) h)
+    oklab(
+      from var(--tile-face-light) l
+        calc(a* min(1, var(--tile-cap-face-light) / max(hypot(a, b), 1e-6)))
+        calc(b* min(1, var(--tile-cap-face-light) / max(hypot(a, b), 1e-6)))
+    ),
+    oklab(
+      from var(--tile-face-dark) l
+        calc(a* min(1, var(--tile-cap-face-dark) / max(hypot(a, b), 1e-6)))
+        calc(b* min(1, var(--tile-cap-face-dark) / max(hypot(a, b), 1e-6)))
+    )
   );
   --control-face-bottom: light-dark(
-    oklch(from var(--tile-face-light) l min(c, var(--tile-cap-face-light)) h),
-    oklch(from var(--tile-face-dark) l min(c, var(--tile-cap-face-dark)) h)
+    oklab(
+      from var(--tile-face-light) l
+        calc(a* min(1, var(--tile-cap-face-light) / max(hypot(a, b), 1e-6)))
+        calc(b* min(1, var(--tile-cap-face-light) / max(hypot(a, b), 1e-6)))
+    ),
+    oklab(
+      from var(--tile-face-dark) l
+        calc(a* min(1, var(--tile-cap-face-dark) / max(hypot(a, b), 1e-6)))
+        calc(b* min(1, var(--tile-cap-face-dark) / max(hypot(a, b), 1e-6)))
+    )
   );
   --control-ring-top: light-dark(
-    oklch(from var(--tile-ring-top-light) l min(c, var(--tile-cap-ring-light)) h),
-    oklch(from var(--tile-ring-top-dark) l min(c, var(--tile-cap-ring-dark)) h)
+    oklab(
+      from var(--tile-ring-top-light) l
+        calc(a* min(1, var(--tile-cap-ring-light) / max(hypot(a, b), 1e-6)))
+        calc(b* min(1, var(--tile-cap-ring-light) / max(hypot(a, b), 1e-6)))
+    ),
+    oklab(
+      from var(--tile-ring-top-dark) l
+        calc(a* min(1, var(--tile-cap-ring-dark) / max(hypot(a, b), 1e-6)))
+        calc(b* min(1, var(--tile-cap-ring-dark) / max(hypot(a, b), 1e-6)))
+    )
   );
   --control-ring-bottom: light-dark(
-    oklch(from var(--tile-ring-bottom-light) l min(c, var(--tile-cap-ring-light)) h),
-    oklch(from var(--tile-ring-bottom-dark) l min(c, var(--tile-cap-ring-dark)) h)
+    oklab(
+      from var(--tile-ring-bottom-light) l
+        calc(a* min(1, var(--tile-cap-ring-light) / max(hypot(a, b), 1e-6)))
+        calc(b* min(1, var(--tile-cap-ring-light) / max(hypot(a, b), 1e-6)))
+    ),
+    oklab(
+      from var(--tile-ring-bottom-dark) l
+        calc(a* min(1, var(--tile-cap-ring-dark) / max(hypot(a, b), 1e-6)))
+        calc(b* min(1, var(--tile-cap-ring-dark) / max(hypot(a, b), 1e-6)))
+    )
   );
   --control-highlight: light-dark(
-    oklch(from var(--tile-highlight-light) l min(c, var(--tile-cap-face-light)) h),
-    oklch(from var(--tile-highlight-dark) l min(c, var(--tile-cap-face-dark)) h)
+    oklab(
+      from var(--tile-highlight-light) l
+        calc(a* min(1, var(--tile-cap-face-light) / max(hypot(a, b), 1e-6)))
+        calc(b* min(1, var(--tile-cap-face-light) / max(hypot(a, b), 1e-6)))
+    ),
+    oklab(
+      from var(--tile-highlight-dark) l
+        calc(a* min(1, var(--tile-cap-face-dark) / max(hypot(a, b), 1e-6)))
+        calc(b* min(1, var(--tile-cap-face-dark) / max(hypot(a, b), 1e-6)))
+    )
   );
   color: light-dark(
-    oklch(from var(--tile-glyph-light) l min(c, var(--tile-cap-glyph-light)) h),
-    oklch(from var(--tile-glyph-dark) l min(c, var(--tile-cap-glyph-dark)) h)
+    oklab(
+      from var(--tile-glyph-light) l
+        calc(a* min(1, var(--tile-cap-glyph-light) / max(hypot(a, b), 1e-6)))
+        calc(b* min(1, var(--tile-cap-glyph-light) / max(hypot(a, b), 1e-6)))
+    ),
+    oklab(
+      from var(--tile-glyph-dark) l
+        calc(a* min(1, var(--tile-cap-glyph-dark) / max(hypot(a, b), 1e-6)))
+        calc(b* min(1, var(--tile-cap-glyph-dark) / max(hypot(a, b), 1e-6)))
+    )
   );
 }
 @utility surface-menu-tile-hover {
@@ -120,8 +198,16 @@
   --control-ring-bottom: var(--sp-menu-tile-ring-hover);
   --control-highlight: var(--sp-menu-tile-highlight-hover);
   color: light-dark(
-    oklch(from var(--tile-glyph-hover-light) l min(c, var(--tile-cap-glyph-light)) h),
-    oklch(from var(--tile-glyph-hover-dark) l min(c, var(--tile-cap-glyph-dark)) h)
+    oklab(
+      from var(--tile-glyph-hover-light) l
+        calc(a* min(1, var(--tile-cap-glyph-light) / max(hypot(a, b), 1e-6)))
+        calc(b* min(1, var(--tile-cap-glyph-light) / max(hypot(a, b), 1e-6)))
+    ),
+    oklab(
+      from var(--tile-glyph-hover-dark) l
+        calc(a* min(1, var(--tile-cap-glyph-dark) / max(hypot(a, b), 1e-6)))
+        calc(b* min(1, var(--tile-cap-glyph-dark) / max(hypot(a, b), 1e-6)))
+    )
   );
 }
 @utility menu-tile-yellow {

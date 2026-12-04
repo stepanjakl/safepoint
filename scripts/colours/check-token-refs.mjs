@@ -296,11 +296,31 @@ if (raw.length > 0) {
   process.exit(1);
 }
 
+const HUE_RELATIVE = /\b(?:oklch|lch|hsl|hwb)\(\s*from\b/g;
+const hueRelative = [];
+for (const path of [...cssFiles, ...sourceFiles]) {
+  const text = stripComments(read(path));
+  for (const match of text.matchAll(HUE_RELATIVE)) {
+    const line = text.slice(0, match.index).split('\n').length;
+    hueRelative.push(`${path}:${line}  ${text.split('\n')[line - 1]?.trim()}`);
+  }
+}
+if (hueRelative.length > 0) {
+  for (const entry of hueRelative) process.stderr.write(`${entry}\n`);
+  process.stderr.write(
+    `\n${hueRelative.length} relative colour through a hue. Chromium 159 drops ` +
+      `the hue of a pale colour there and paints it pink: write ` +
+      `oklab(from <colour> calc(l + <lift>) a b), and cap chroma by scaling a and b.\n`,
+  );
+  process.exit(1);
+}
+
 const provided = fromPackages.size;
 process.stdout.write(
   `${cssFiles.length} stylesheets, ${defined.size} properties in scope` +
     (provided > 0 ? `, ${provided} provided by dependencies` : '') +
     `, all imported, no unresolved references, every role within ${MAX_DEPTH} reads of a step, ` +
     `every component class styled in one file, every role read, ` +
-    `no faded white or black, every duration, curve and weight named\n`,
+    `no faded white or black, every duration, curve and weight named, ` +
+    `no relative colour through a hue\n`,
 );
