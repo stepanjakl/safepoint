@@ -184,8 +184,20 @@ const changeProcedure = <Schema extends z.ZodType>(input: Schema) =>
     return next();
   });
 
+const profileProcedure = <Schema extends z.ZodType>(input: Schema) =>
+  rulesProcedure(input).use(({ ctx, next }) => {
+    if (sharedRulesLocked(ctx.open ?? false))
+      throw new TRPCError({
+        code: 'FORBIDDEN',
+        message: SHARED_PROFILE_LOCKED,
+      });
+    return next();
+  });
+
 const SHARED_RULES_LOCKED =
   'In this public demo the shared rules are fixed, so a run can use them but not change them.';
+const SHARED_PROFILE_LOCKED =
+  'In this public demo the data profile is shared and fixed, so a run can use it but not change it.';
 
 const runId = runIdSchema.optional();
 
@@ -213,7 +225,7 @@ export const rulesRouter = router({
     return revision?.definitions.map(({ id, text }) => ({ id, text })) ?? null;
   }),
 
-  profile: changeProcedure(
+  profile: profileProcedure(
     z.strictObject({ text, runId, readId: readIdSchema }),
   ).mutation(async ({ input }) => {
     const at = await placeOf(input);
@@ -223,7 +235,7 @@ export const rulesRouter = router({
     return replyWith(at, input.readId, () => loadSet(owner, at));
   }),
 
-  profileColumn: changeProcedure(
+  profileColumn: profileProcedure(
     z.strictObject({
       text,
       runId,
@@ -246,7 +258,7 @@ export const rulesRouter = router({
     return replyWith(at, null, () => loadSet(owner, at));
   }),
 
-  confirmProfile: changeProcedure(z.strictObject({ text, runId })).mutation(
+  confirmProfile: profileProcedure(z.strictObject({ text, runId })).mutation(
     async ({ ctx, input }) => {
       const at = await placeOf(input);
       const confirmed = await changeProfile(

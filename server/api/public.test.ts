@@ -72,6 +72,21 @@ describe('a public deployment', () => {
     ).toBe('FORBIDDEN');
   });
 
+  it('keeps the shared data profile closed, whichever run asks', async () => {
+    const visitor = await visitorCaller('66666666-6666-4666-8666-666666666666');
+    const runId = 'run-77777777-7777-4777-8777-777777777777';
+    for (const refused of [
+      visitor.rules.profileColumn({
+        text: TEXT,
+        runId,
+        column: 'any',
+        type: 'text',
+      }),
+      visitor.rules.confirmProfile({ text: TEXT, runId }),
+    ])
+      expect((await failure(refused)).code).toBe('FORBIDDEN');
+  });
+
   it('opens the shared rules again with SAFEPOINT_PUBLIC_RULES=open', async () => {
     vi.stubEnv('SAFEPOINT_PUBLIC_RULES', 'open');
     const visitor = await visitorCaller('55555555-5555-4555-8555-555555555555');
