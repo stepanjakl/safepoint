@@ -730,9 +730,9 @@ What worked, in this order:
   `lines:compare --radius` for a curve.
 - **Zoom.** Browser zoom gives fractional ratios such as 2.2×, where no CSS
   width is a whole number of device pixels; expect small differences there.
-- **CI runs Chromium on Linux only.** The spec's Chromium half runs there; the
-  WebKit comparison runs on macOS only (`@local-baseline`), since Linux WebKit
-  does not paint with Safari's graphics stack.
+- **The WebKit comparison runs on macOS only.** The spec's Chromium half runs
+  in `pnpm test:e2e`; the WebKit half is tagged `@local-baseline`, since Linux
+  WebKit does not paint with Safari's graphics stack.
 
 ## Where things are
 

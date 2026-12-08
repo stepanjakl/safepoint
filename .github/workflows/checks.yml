@@ -1,7 +1,6 @@
-# Every check the repository defines, on every push to main and every pull
-# request. The visual baseline is the one exception: it records text metrics,
-# which follow the fonts installed where it runs, so it stays a local check
-# (`pnpm check:visual`; see AGENTS.md).
+# The static checks and the build, on every push to main and every pull
+# request. The browser suite is not run here: it runs locally before a
+# release (`pnpm test:e2e`; see README.md, "Deploying to Vercel").
 
 name: Checks
 
@@ -38,24 +37,3 @@ jobs:
       - run: pnpm check:colours
       - run: pnpm check:unused
       - run: pnpm build
-
-  browser:
-    name: Browser checks
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      # Starts `pnpm dev` itself (playwright.config.ts).
-      - run: pnpm test:e2e
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: playwright-report
-          path: playwright-report
-          retention-days: 7

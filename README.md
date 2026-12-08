@@ -69,7 +69,7 @@ pnpm check:colour-system # colour-system browser checks
 pnpm trace:token <role>  # where a role is declared and what it paints (a tool, not a check)
 ```
 
-CI (`.github/workflows/checks.yml`) runs `lint`, `typecheck`, `format:check`, `test`, `check:tokens`, `check:colours`, `check:unused` and `build`, then the Playwright suite (which includes the colour-system checks), on each push to `main` and each pull request. The visual baseline (`pnpm check:visual`) stays local: it records text metrics, which follow the fonts installed where it runs.
+CI (`.github/workflows/checks.yml`) runs `lint`, `typecheck`, `format:check`, `test`, `check:tokens`, `check:colours`, `check:unused` and `build`, on each push to `main` and each pull request. The Playwright suite (`pnpm test:e2e`, which includes the colour-system checks) runs locally, before a release: on GitHub's runner its timing and pixel checks failed for reasons of the machine, not the code, and it finished after the push had already deployed. The visual baseline (`pnpm check:visual`) is local too: it records text metrics, which follow the fonts installed where it runs.
 
 In development, the design pane's Neutrals control (or `?neutral=`) switches
 between the five generated neutral families on the real application.
@@ -148,6 +148,8 @@ A checklist, in order. Both Brunch orders processes are served wherever the gate
 - **Enable access to System Environment Variables** (Environment Variables), then redeploy. Workflow knows it is deployed by `VERCEL_DEPLOYMENT_ID`, which Vercel exposes only with this setting; without it the build emits local output, every run fails on the read-only filesystem (`EROFS`), and no run appears in the dashboard. The build also reads `VERCEL_ENV` to decide whether to migrate.
 - Nothing to set for Workflow's queue: the request proxy (`proxy.ts`) leaves `/.well-known/workflow/` open, as Workflow authenticates each delivery itself.
 - Deploy from a clean checkout with `vercel deploy --prod --archive=tgz`, which uploads one archive. The per-file upload hit the Hobby plan's daily file limit. The CLI does not apply `.gitignore`'s folder rules (it sent agent worktrees, kept run data and reports), so `.vercelignore` names what must not be uploaded and must be kept in step with `.gitignore` when a new local folder appears.
+- Before pushing to `main`, run the browser suite locally (`pnpm test:e2e`, about 25 minutes); CI does not run it.
+- **Deployment Checks** (Settings, Deployment Checks): require the GitHub check "Lint, types, tests, tokens and build", so production is promoted only once it passes.
 - The project is connected to the GitHub repository: a push to `main` deploys to production (its build migrates first), and a push to any other branch makes a preview, which has no database or gate variables of its own and so answers that it is not configured. A deploy by hand, as above, is for when Git is not the source.
 - Function duration: `app/api/trpc/[trpc]/route.ts` asks for 300 seconds, the most a Hobby plan allows, for the cross-check and the rule advice, which ask a model inside the request and can need longer. On Pro, raise `maxDuration` there towards 800.
 

@@ -392,8 +392,10 @@ is recorded with `pnpm check:visual:update`, and the baseline diff goes in the
 same commit; one you did not intend is a regression. Record the baseline on
 the machine that checks it -- text metrics depend on installed fonts -- and on
 the server Playwright starts (`pnpm dev`, webpack): Turbopack polyfills
-`light-dark()` and rounds some mixes one unit apart. It is the one check CI
-(`.github/workflows/checks.yml`) does not run, tagged `@local-baseline`.
+`light-dark()` and rounds some mixes one unit apart. It is tagged
+`@local-baseline`, which `pnpm test:e2e` leaves out. CI
+(`.github/workflows/checks.yml`) runs no browser tests at all: run
+`pnpm test:e2e` locally before a release.
 After recording, run `pnpm check:visual` once more: a baseline that fails
 against itself has caught something random, not a regression. The capture
 already leaves out what differs by design -- the visitor's random name and

@@ -86,7 +86,7 @@ sRGB.
 
 | Tier         | Question                        | How                                                                                                                        | Gate                                      |
 | ------------ | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| 0 Invariants | Did anything drift or break?    | Computed colours read from the live page; OKLab distance, WCAG, ΔE2000 floors, state order, across surfaces and 5 families | CI, **blocking**                          |
+| 0 Invariants | Did anything drift or break?    | Computed colours read from the live page; OKLab distance, WCAG, ΔE2000 floors, state order, across surfaces and 5 families | `pnpm test:e2e`, **blocking**             |
 | 1 Ensemble   | Do the models agree?            | One colour through OKLab, CIE L\*, CAM16 J, Hellwig J and J_HK, Helmlab; spread and sign                                   | report, advisory; disagreement ⇒ a person |
 | 2 Other eyes | Does it survive other palettes? | Chromium vision emulation plus pixel sampling; forced colours; Machado cross-check                                         | forced colours **blocking**, CVD advisory |
 | 3 People     | What looks equal?               | `/workbench/calibration`: side by side, flicker, greyscale, blur, CVD; median of several settings                          | manual; result recorded as an offset      |
