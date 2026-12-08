@@ -581,7 +581,7 @@ test('a run summary updates and writing can be confirmed or cancelled from the k
   const writeSection = page.locator('[data-test-write-section]');
   const frames = writeSection.evaluate(async (layer) => {
     while (
-      layer.getAnimations().some(({ playState }) => playState === 'running')
+      layer.getAnimations().some(({ playState }) => playState !== 'finished')
     )
       await new Promise(requestAnimationFrame);
     const initial = layer.getBoundingClientRect().height;
@@ -669,10 +669,22 @@ for (const [process, stage] of [
               scroller = scroller.parentElement;
             }
             if (!scroller) throw new Error('Run scroller is missing');
+            const thread = section.parentElement;
+            let covered = scroller.getBoundingClientRect().top;
+            for (const sibling of thread?.parentElement?.children ?? []) {
+              if (sibling === thread) break;
+              const { position, top } = getComputedStyle(sibling);
+              if (position === 'sticky' && top !== 'auto') {
+                covered = Math.max(
+                  covered,
+                  sibling.getBoundingClientRect().bottom,
+                );
+              }
+            }
             const distanceToSection =
               section.getBoundingClientRect().top -
-              scroller.getBoundingClientRect().top -
-              scroller.clientTop;
+              covered -
+              parseFloat(getComputedStyle(section).scrollMarginTop);
             const remainingScroll =
               scroller.scrollHeight -
               scroller.scrollTop -

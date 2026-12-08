@@ -29,8 +29,10 @@ import { AlertBox } from '@/components/ui/alert-box';
 import { Button } from '@/components/ui/button';
 import { FilterTabs } from '@/components/ui/filter-tabs';
 import { Fold } from '@/components/ui/fold';
+import { HeightSwap } from '@/components/ui/height-swap';
 import { Loader } from '@/components/ui/loader';
 import { Pill } from '@/components/ui/pill';
+import { Reveal } from '@/components/ui/reveal';
 import {
   DATA_TABLE_BODY,
   DATA_TABLE_HEAD,
@@ -210,6 +212,12 @@ export function CalculateStep({
       : [],
   );
   const [showing, setShowing] = useState<Showing>('all');
+  const stale = answer?.kind === 'stale' ? answer : null;
+  const shownPhase = shown
+    ? 'shown'
+    : working.phase === 'shown' || working.phase === 'slow'
+      ? 'working'
+      : 'none';
   const crossCheck = () =>
     cross.mutate({
       text,
@@ -228,9 +236,14 @@ export function CalculateStep({
           ? ' The model can cross-check them, working each one out on its own from the instructions, without the formulas.'
           : null}
       </Lede>
-      {answer?.kind === 'stale' ? (
-        <StaleRules stale={answer} onMove={movePin} />
-      ) : calculated.error ? (
+      <Reveal show={stale !== null} gap="pt-4" className="-mt-4">
+        {stale ? <StaleRules stale={stale} onMove={movePin} /> : null}
+      </Reveal>
+      <Reveal
+        show={!stale && calculated.error !== null}
+        gap="pt-4"
+        className="-mt-4"
+      >
         <AlertBox
           title="Could not work the values out"
           action={
@@ -245,107 +258,137 @@ export function CalculateStep({
         >
           {failureText(calculated.error)}
         </AlertBox>
-      ) : cross.error || checkFailure ? (
+      </Reveal>
+      <Reveal
+        show={Boolean(
+          !stale && !calculated.error && (cross.error || checkFailure),
+        )}
+        gap="pt-4"
+        className="-mt-4"
+      >
         <AlertBox>
           {cross.error ? failureText(cross.error) : checkFailure}
         </AlertBox>
-      ) : null}
-      {shown ? (
-        <>
-          {shown.current !== shown.calculation.fingerprint ? (
-            <div role="note" className="flex flex-wrap items-center gap-3">
-              <p className="text-dense text-muted max-w-prose">
-                The rules accepted for these instructions have changed since
-                this run calculated. These values are from the rules it used.
+      </Reveal>
+      <div className="-mt-4">
+        <HeightSwap contentKey={shownPhase}>
+          {shown ? (
+            <div className="grid gap-4 pt-4">
+              <Reveal
+                show={shown.current !== shown.calculation.fingerprint}
+                gap="pt-4"
+                className="-mt-4"
+              >
+                <div role="note" className="flex flex-wrap items-center gap-3">
+                  <p className="text-dense text-muted max-w-prose">
+                    The rules accepted for these instructions have changed since
+                    this run calculated. These values are from the rules it
+                    used.
+                  </p>
+                  <Button isDisabled={busy} onPress={movePin}>
+                    Calculate on the current rules
+                  </Button>
+                </div>
+              </Reveal>
+              {debug ? (
+                <section
+                  aria-label="Cross-check setup"
+                  className="trial-setup rounded-shell grid gap-3 p-4"
+                >
+                  <div className="flex flex-wrap items-end gap-3">
+                    {modelPlan ? (
+                      <p className="text-meta text-muted">
+                        Using {modelPlanLabel(modelPlan)}
+                      </p>
+                    ) : (
+                      <ModelSelect
+                        model={model}
+                        busy={busy}
+                        onChange={setModel}
+                      />
+                    )}
+                    <Button
+                      variant={shown.check ? 'secondary' : 'primary'}
+                      isDisabled={busy}
+                      onPress={crossCheck}
+                    >
+                      {shown.check
+                        ? 'Cross-check again'
+                        : 'Cross-check with the model'}
+                    </Button>
+                    {shown.check ? (
+                      <Button onPress={() => setReplays((count) => count + 1)}>
+                        Replay the marks
+                      </Button>
+                    ) : null}
+                  </div>
+                  {quotaModel ? (
+                    <ModelLimits model={quotaModel} enabled={!mock} />
+                  ) : null}
+                  <p className="text-meta text-muted max-w-prose">
+                    The model works every value out again from the instructions
+                    and the data, without the formulas.
+                  </p>
+                </section>
+              ) : null}
+              <Reveal
+                show={debug || shown.check !== null}
+                gap="pt-4"
+                className="-mt-4"
+              >
+                <CrossCheckResult
+                  check={shown.check}
+                  busy={busy}
+                  step={checking ? shown.progress?.step : undefined}
+                  records={shown.calculation.rows.length}
+                  differing={differing.size}
+                  showing={showing}
+                  onShow={setShowing}
+                />
+              </Reveal>
+              <ValuesTable
+                key={replays}
+                calculation={shown.calculation}
+                check={shown.check}
+                only={showing === 'differ' ? differing : null}
+                reveal={
+                  revealKey !== null &&
+                  (replays > 0 || reveal?.animate === true)
+                }
+              />
+              <p className="text-meta text-muted font-medium">
+                On the accepted rules{' '}
+                {showRevision ? (
+                  <StepLink
+                    label={shown.calculation.fingerprint}
+                    action={{
+                      label: 'Open in rulebook history',
+                      onPress: () =>
+                        showRevision({
+                          text,
+                          id: shown.calculation.fingerprint,
+                        }),
+                    }}
+                    size="compact"
+                    revealArrow
+                  />
+                ) : (
+                  <code className="value">{shown.calculation.fingerprint}</code>
+                )}{' '}
+                ({plural(shown.calculation.accepted, 'definition')}).
               </p>
-              <Button isDisabled={busy} onPress={movePin}>
-                Calculate on the current rules
-              </Button>
+            </div>
+          ) : shownPhase === 'working' && working.phase ? (
+            <div className="pt-4">
+              <Loader
+                phase={working.phase}
+                label="Working the values out…"
+                className="text-dense"
+              />
             </div>
           ) : null}
-          {debug ? (
-            <section
-              aria-label="Cross-check setup"
-              className="trial-setup rounded-shell grid gap-3 p-4"
-            >
-              <div className="flex flex-wrap items-end gap-3">
-                {modelPlan ? (
-                  <p className="text-meta text-muted">
-                    Using {modelPlanLabel(modelPlan)}
-                  </p>
-                ) : (
-                  <ModelSelect model={model} busy={busy} onChange={setModel} />
-                )}
-                <Button
-                  variant={shown.check ? 'secondary' : 'primary'}
-                  isDisabled={busy}
-                  onPress={crossCheck}
-                >
-                  {shown.check
-                    ? 'Cross-check again'
-                    : 'Cross-check with the model'}
-                </Button>
-                {shown.check ? (
-                  <Button onPress={() => setReplays((count) => count + 1)}>
-                    Replay the marks
-                  </Button>
-                ) : null}
-              </div>
-              {quotaModel ? (
-                <ModelLimits model={quotaModel} enabled={!mock} />
-              ) : null}
-              <p className="text-meta text-muted max-w-prose">
-                The model works every value out again from the instructions and
-                the data, without the formulas.
-              </p>
-            </section>
-          ) : null}
-          {debug || shown.check !== null ? (
-            <CrossCheckResult
-              check={shown.check}
-              busy={busy}
-              step={checking ? shown.progress?.step : undefined}
-              records={shown.calculation.rows.length}
-              differing={differing.size}
-              showing={showing}
-              onShow={setShowing}
-            />
-          ) : null}
-          <ValuesTable
-            key={replays}
-            calculation={shown.calculation}
-            check={shown.check}
-            only={showing === 'differ' ? differing : null}
-            reveal={
-              revealKey !== null && (replays > 0 || reveal?.animate === true)
-            }
-          />
-          <p className="text-meta text-muted font-medium">
-            On the accepted rules{' '}
-            {showRevision ? (
-              <StepLink
-                label={shown.calculation.fingerprint}
-                action={{
-                  label: 'Open in rulebook history',
-                  onPress: () =>
-                    showRevision({ text, id: shown.calculation.fingerprint }),
-                }}
-                size="compact"
-                revealArrow
-              />
-            ) : (
-              <code className="value">{shown.calculation.fingerprint}</code>
-            )}{' '}
-            ({plural(shown.calculation.accepted, 'definition')}).
-          </p>
-        </>
-      ) : working.phase ? (
-        <Loader
-          phase={working.phase}
-          label="Working the values out…"
-          className="text-dense"
-        />
-      ) : null}
+        </HeightSwap>
+      </div>
     </div>
   );
 }
@@ -439,12 +482,12 @@ function CrossCheckResult({
           />
         ) : null}
       </div>
-      {differ ? (
+      <Reveal show={differ > 0} gap="pt-3" className="-mt-3">
         <p className="text-meta text-muted max-w-prose">
           Where they differ, the rule&rsquo;s formula or the model has read the
           instructions another way. Open the record to compare the two workings.
         </p>
-      ) : null}
+      </Reveal>
     </div>
   );
 }
@@ -504,7 +547,11 @@ function ValuesTable({
                   className={cx(DATA_TABLE_HEAD, 'pl-3 text-right last:pr-4')}
                 >
                   <Tooltip label={c.name} description={c.text}>
-                    <span tabIndex={0} className="cursor-help">
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      className="cursor-help select-text"
+                    >
                       {c.name}
                     </span>
                   </Tooltip>
@@ -672,11 +719,12 @@ function CheckedValue({
       description={cross.working}
     >
       <span
+        role="button"
         tabIndex={0}
         data-severity={cross.agrees ? 3 : 0}
         data-reveal={reveal || undefined}
         style={{ '--calc-index': index, '--calc-count': count }}
-        className="calc-value bg-severity-pill value cursor-help tabular-nums"
+        className="calc-value bg-severity-pill value cursor-help tabular-nums select-text"
       >
         {value ?? '—'}
         <span className="calc-value-tail">

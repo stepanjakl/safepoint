@@ -14,6 +14,7 @@ import {
 import { Thread } from '@/components/app-shell/thread/thread-arrivals';
 import { ResponseSection } from '@/components/app-shell/thread/thread-page';
 import { AlertBox } from '@/components/ui/alert-box';
+import { Reveal } from '@/components/ui/reveal';
 import type { ProcessSummary } from '@/lib/shell/model';
 import { SHEET_USE, SUBJECT } from '@/lib/processes/brunch-orders/data';
 import { COMING } from '@/lib/processes/brunch-orders/steps';
@@ -342,9 +343,9 @@ function OrdersThread({
           ]),
         )}
       />
-      {selection.recordError ? (
-        <AlertBox className="mt-6">{selection.recordError}</AlertBox>
-      ) : null}
+      <Reveal show={Boolean(selection.recordError)} gap="pt-6">
+        <AlertBox>{selection.recordError}</AlertBox>
+      </Reveal>
     </>
   );
 }

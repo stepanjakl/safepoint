@@ -22,7 +22,7 @@ import { AlertBox } from '@/components/ui/alert-box';
 import { Button } from '@/components/ui/button';
 import { Fold } from '@/components/ui/fold';
 import { MorphingText } from '@/components/ui/morphing-text';
-import { useHeightSwap } from '@/components/ui/height-swap';
+import { HeightSwap, useHeightSwap } from '@/components/ui/height-swap';
 import { SmoothHeight } from '@/components/ui/smooth-height';
 import {
   DURATION_STATE,
@@ -185,62 +185,69 @@ export function ModelRunThread({
       ) : (
         <InstructionsText text={run.instructions.text} />
       ),
-    sources:
-      stopped?.at === 'sources' ? (
-        <Stopped
-          title={`Could not read the ${sourceNoun}`}
-          reason={stopped.reason}
-          again="Read again"
-          {...actions}
-        />
-      ) : (
-        <ResponseSection>
-          <div className="grid gap-3">
-            {facts.unfit.length ? (
-              <AlertBox
-                title={`The ${sourceNoun} does not fit what this process reads. Fix it and start a new run:`}
-              >
-                <ul className="list-disc pl-5">
-                  {facts.unfit.map((problem) => (
-                    <li key={problem}>{problem}</li>
-                  ))}
-                </ul>
-              </AlertBox>
-            ) : null}
-            <SheetReadCard
-              kind={run.sourceKind}
-              read={shownRead}
-              revealing={revealingRead}
-              onRevealed={() => setRevealingRead(false)}
-              data={run.data}
-            />
-          </div>
-        </ResponseSection>
-      ),
-    evaluation:
-      stopped?.at === 'evaluation' ? (
-        <div className="grid gap-4">
+    sources: (
+      <HeightSwap contentKey={stopped?.at === 'sources' ? 'stopped' : 'read'}>
+        {stopped?.at === 'sources' ? (
           <Stopped
-            title="Could not finish the proposal"
+            title={`Could not read the ${sourceNoun}`}
             reason={stopped.reason}
-            again="Propose again"
+            again="Read again"
             {...actions}
           />
-          <ModelAt
-            activity={run.activity}
-            facts={facts}
-            version={version}
-            working={false}
-          />
-        </div>
-      ) : (
+        ) : (
+          <ResponseSection>
+            <div className="grid gap-3">
+              <Reveal
+                show={facts.unfit.length > 0}
+                gap="pb-3"
+                className="-mb-3"
+              >
+                <AlertBox
+                  title={`The ${sourceNoun} does not fit what this process reads. Fix it and start a new run:`}
+                >
+                  <ul className="list-disc pl-5">
+                    {facts.unfit.map((problem) => (
+                      <li key={problem}>{problem}</li>
+                    ))}
+                  </ul>
+                </AlertBox>
+              </Reveal>
+              <SheetReadCard
+                kind={run.sourceKind}
+                read={shownRead}
+                revealing={revealingRead}
+                onRevealed={() => setRevealingRead(false)}
+                data={run.data}
+              />
+            </div>
+          </ResponseSection>
+        )}
+      </HeightSwap>
+    ),
+    evaluation: (
+      <div className="grid gap-4">
+        <Reveal
+          show={stopped?.at === 'evaluation'}
+          gap="pb-4"
+          className="-mb-4"
+        >
+          {stopped?.at === 'evaluation' ? (
+            <Stopped
+              title="Could not finish the proposal"
+              reason={stopped.reason}
+              again="Propose again"
+              {...actions}
+            />
+          ) : null}
+        </Reveal>
         <ModelAt
           activity={run.activity}
           facts={facts}
           version={version}
           working={stage === 'evaluating'}
         />
-      ),
+      </div>
+    ),
     review: run.review ? (
       <ResponseSection>
         <ProposalTable

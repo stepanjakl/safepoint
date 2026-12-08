@@ -23,12 +23,8 @@ export function Fold({
     const outer = fold.current;
     const inner = body.current;
     if (!outer || !inner) return;
-    const observer = new ResizeObserver(() =>
-      outer.style.setProperty('--fold-height', String(inner.offsetHeight)),
-    );
-    observer.observe(inner);
-    return () => observer.disconnect();
-  }, []);
+    outer.style.setProperty('--fold-height', String(inner.offsetHeight));
+  }, [open]);
   return (
     <div
       ref={fold}

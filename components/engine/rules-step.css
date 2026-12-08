@@ -399,6 +399,15 @@ html:has([data-draft-holds-scroll]) {
     animation-delay: calc(var(--draft-fresh-step) * 3);
   }
 }
+[data-draft-held] {
+  & > :nth-child(2) > section:first-child > div > :nth-child(n + 2),
+  & > :nth-child(2) > :not(section):nth-child(n + 2),
+  & > :nth-child(2) > section:nth-child(2) > h5,
+  & > :nth-child(2) > section:nth-child(2) > ul > li,
+  & > :nth-child(3) > * {
+    opacity: 0;
+  }
+}
 [data-leaving] {
   --draft-leave: 360ms;
   animation: draft-leave var(--draft-leave) ease-in forwards;

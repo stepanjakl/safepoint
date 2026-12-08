@@ -17,6 +17,7 @@ import { failureText } from '@/components/trpc/failure';
 import { useTRPC } from '@/components/trpc/provider';
 import { AlertBox } from '@/components/ui/alert-box';
 import { Reveal } from '@/components/ui/reveal';
+import { StatusLine } from '@/components/ui/status-line';
 import { Button } from '@/components/ui/button';
 import { proposalAsReviewed } from '@/lib/engine/reviewed';
 import type { DefinitionSubject } from '@/lib/engine/subject';
@@ -218,6 +219,7 @@ export function ProposeStep({
   };
   const [confirming, setConfirming] = useState(false);
   const hasDecisions = Object.keys(decisions).length > 0;
+  const tableShown = Boolean(proposal && shown);
   const table =
     proposal && shown ? (
       <ProposalTable
@@ -300,19 +302,20 @@ export function ProposeStep({
     return (
       <div className="grid gap-4">
         {failureAlert}
-        <p
-          role="status"
-          className={proposal && !running ? 'sr-only' : 'text-dense text-muted'}
-        >
-          {running
-            ? `Working out the ${subject.proposal
-                .map((field) => `${field.label}s`)
-                .join(' and ')} from the instructions…`
-            : !proposal && !failure
-              ? 'Getting the proposal…'
-              : ''}
-        </p>
-        {table}
+        <StatusLine
+          text={
+            running
+              ? `Working out the ${subject.proposal
+                  .map((field) => `${field.label}s`)
+                  .join(' and ')} from the instructions…`
+              : !proposal && !failure
+                ? 'Getting the proposal…'
+                : ''
+          }
+        />
+        <Reveal show={tableShown} gap="pt-4" className="-mt-4">
+          {table}
+        </Reveal>
       </div>
     );
   }
@@ -327,11 +330,15 @@ export function ProposeStep({
       {stale && onMoveRules ? (
         <StaleRules stale={stale} onMove={onMoveRules} />
       ) : debug ? (
-        (notice?.error ?? start.error ?? loadError) ? (
+        <Reveal
+          show={Boolean(notice?.error ?? start.error ?? loadError)}
+          gap="pt-4"
+          className="-mt-4"
+        >
           <AlertBox>
             {notice?.error ?? failureText(start.error ?? loadError)}
           </AlertBox>
-        ) : null
+        </Reveal>
       ) : (
         failureAlert
       )}
@@ -385,41 +392,35 @@ export function ProposeStep({
           {quotaModel ? (
             <ModelLimits model={quotaModel} enabled={!mock} />
           ) : null}
-          <p
-            role="status"
-            className={
-              running || shown?.progress?.error
-                ? 'text-meta text-muted'
-                : 'sr-only'
+          <StatusLine
+            text={
+              running
+                ? (shown?.progress?.step ?? 'Proposing…')
+                : (shown?.progress?.error ?? '')
             }
-          >
-            {running
-              ? (shown?.progress?.step ?? 'Proposing…')
-              : (shown?.progress?.error ?? '')}
-          </p>
-          {confirming ? (
+            gap={3}
+            className="text-meta text-muted"
+          />
+          <Reveal show={confirming} gap="pt-3" className="-mt-3">
             <p className="text-meta text-muted max-w-prose">
               A new proposal starts afresh: the decisions made on this one go.
             </p>
-          ) : null}
+          </Reveal>
         </section>
       ) : (
-        <p
-          role="status"
-          className={
-            running || (!proposal && !failure && !stale)
-              ? 'text-dense text-muted'
-              : 'sr-only'
+        <StatusLine
+          text={
+            running
+              ? (shown?.progress?.step ?? 'Proposing…')
+              : !proposal && !failure && !stale
+                ? 'Getting the proposal…'
+                : ''
           }
-        >
-          {running
-            ? (shown?.progress?.step ?? 'Proposing…')
-            : !proposal && !failure && !stale
-              ? 'Getting the proposal…'
-              : ''}
-        </p>
+        />
       )}
-      {table}
+      <Reveal show={tableShown} gap="pt-4" className="-mt-4">
+        {table}
+      </Reveal>
     </div>
   );
 }

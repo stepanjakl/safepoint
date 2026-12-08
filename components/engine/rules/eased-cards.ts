@@ -10,6 +10,7 @@ function settle(card: HTMLElement) {
   delete card.dataset.draftEasing;
   card.style.gridTemplateRows = '';
   card.style.removeProperty('--draft-ease-height');
+  if (card.dataset.draftHeld !== undefined) freshen(card);
 }
 
 const freshening = new WeakMap<HTMLElement, object>();
@@ -17,6 +18,7 @@ const freshening = new WeakMap<HTMLElement, object>();
 function freshen(card: HTMLElement) {
   const token = {};
   freshening.set(card, token);
+  delete card.dataset.draftHeld;
   card.dataset.draftFresh = '';
   const fades = card
     .getAnimations({ subtree: true })
@@ -122,7 +124,9 @@ export function useEasedCards(
         card.style.gridTemplateRows = `auto ${to}px auto`;
         const token = {};
         easing.set(card, token);
-        freshen(card);
+        freshening.delete(card);
+        delete card.dataset.draftFresh;
+        card.dataset.draftHeld = '';
         const rows = card
           .getAnimations()
           .filter(

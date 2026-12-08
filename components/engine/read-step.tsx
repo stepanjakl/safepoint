@@ -31,6 +31,8 @@ import {
 import { ExternalLink } from '@/components/ui/external-link';
 import { Fold } from '@/components/ui/fold';
 import { Pill } from '@/components/ui/pill';
+import { Reveal } from '@/components/ui/reveal';
+import { StatusLine } from '@/components/ui/status-line';
 import { failureText } from '@/components/trpc/failure';
 import { useTRPC } from '@/components/trpc/provider';
 import { cx } from '@/lib/ui/cx';
@@ -173,7 +175,20 @@ export function ReadStep({
     <div className="grid gap-4">
       {automatic ? (
         <>
-          {read ? null : unreadable ? (
+          <StatusLine
+            text={
+              read || unreadable
+                ? ''
+                : loadingRead
+                  ? 'Loading this run’s read…'
+                  : `Reading the ${noun}…`
+            }
+          />
+          <Reveal
+            show={!read && unreadable !== null}
+            gap="pt-4"
+            className="-mt-4"
+          >
             <AlertBox
               title={
                 loadFailed
@@ -194,24 +209,22 @@ export function ReadStep({
             >
               {unreadable}
             </AlertBox>
-          ) : (
-            <p role="status" className="text-dense text-muted">
-              {loadingRead
-                ? 'Loading this run’s read…'
-                : `Reading the ${noun}…`}
-            </p>
-          )}
-          {read?.problems?.length ? (
+          </Reveal>
+          <Reveal
+            show={Boolean(read?.problems?.length)}
+            gap="pt-4"
+            className="-mt-4"
+          >
             <AlertBox
               title={`The ${noun} does not fit what this process reads, so nothing is proposed on it. Fix the ${noun} and start a new run:`}
             >
               <ul className="list-disc pl-5">
-                {read.problems.map((problem) => (
+                {read?.problems?.map((problem) => (
                   <li key={problem}>{problem}</li>
                 ))}
               </ul>
             </AlertBox>
-          ) : null}
+          </Reveal>
         </>
       ) : (
         <section

@@ -5,6 +5,7 @@ import {
   DURATION_STATE,
   EASE_OUT_EMPHASIZED,
   EASE_OUT_QUAD,
+  cssTimeMs,
   pacedDuration,
 } from './motion';
 
@@ -82,5 +83,30 @@ describe('pacedDuration', () => {
       '--fold-max': '50ms',
     });
     expect(pacedDuration(fold, 'fold', 30)).toBe(30);
+  });
+
+  it('reads the tokens as a minifier writes them, in seconds', () => {
+    const minified = withTokens({
+      '--fold-pace': '1.1ms',
+      '--fold-min': '.2s',
+      '--fold-max': '.35s',
+    });
+    expect(pacedDuration(minified, 'fold', 10)).toBe(200);
+    expect(pacedDuration(minified, 'fold', 2000)).toBe(350);
+  });
+});
+
+describe('cssTimeMs', () => {
+  it('reads a CSS time in either unit as milliseconds', () => {
+    expect(cssTimeMs('350ms')).toBe(350);
+    expect(cssTimeMs(' .35s ')).toBe(350);
+    expect(cssTimeMs('1.1ms')).toBe(1.1);
+    expect(cssTimeMs('0s')).toBe(0);
+    expect(cssTimeMs('640')).toBe(640);
+  });
+
+  it('refuses what is not a time', () => {
+    expect(cssTimeMs('')).toBeNaN();
+    expect(cssTimeMs('var(--fold-max)')).toBeNaN();
   });
 });

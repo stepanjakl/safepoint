@@ -52,8 +52,11 @@ import { useEasedCards } from '@/components/engine/rules/eased-cards';
 import { type RulesReply } from '@/components/engine/rules/rules-queries';
 import { Lede, saidBy } from '@/components/engine/trial-parts';
 import { AlertBox } from '@/components/ui/alert-box';
+import { HeightSwap } from '@/components/ui/height-swap';
 import { Reveal } from '@/components/ui/reveal';
+import { StatusLine } from '@/components/ui/status-line';
 import { Button } from '@/components/ui/button';
+import { FadeInPlace } from '@/components/ui/fade-in-place';
 import { Fold } from '@/components/ui/fold';
 import { Pill, SEVERITY } from '@/components/ui/pill';
 import { failureText } from '@/components/trpc/failure';
@@ -343,10 +346,12 @@ export function RulesStep({
               confirmIntent.mutate({ text, runId: rulebookRun });
             }}
           />
-          {!set.intentConfirmedAt && sheet ? (
-            <DecisionButton decision="deny" onPress={sheet.showInstructions}>
-              Deny: edit the instructions
-            </DecisionButton>
+          {sheet ? (
+            <FadeInPlace show={!set.intentConfirmedAt}>
+              <DecisionButton decision="deny" onPress={sheet.showInstructions}>
+                Deny: edit the instructions
+              </DecisionButton>
+            </FadeInPlace>
           ) : null}
         </div>
       </div>
@@ -493,9 +498,10 @@ export function RulesStep({
     : complete
       ? set.definitions
       : null;
+  const settled = complete || rulebook !== null;
 
   return (
-    <div className="rules-review grid gap-4">
+    <div className="rules-review grid">
       {debug ? (
         <RulesDebug
           debugging={debugging}
@@ -505,234 +511,256 @@ export function RulesStep({
           onClose={() => setDebugging(null)}
         />
       ) : null}
-      {appliedRules ? (
-        <AppliedRules rules={appliedRules} onShowRules={sheet?.showRules} />
-      ) : rulebook ? (
-        <p className="text-dense text-muted">
-          {applied.isPending
-            ? 'Loading the applied rules…'
-            : 'The applied rules could not be loaded.'}
-        </p>
-      ) : (
-        <Lede>
-          The model turns your instructions into calculations and checks, and
-          tries each on records from the data. Accept the ones it got right;
-          {ownRulebook
-            ? ' this run alone will use them.'
-            : ' every run under these instructions will use them.'}
-        </Lede>
-      )}
+      <HeightSwap contentKey={settled ? 'settled' : 'review'}>
+        <div className="grid gap-4">
+          {appliedRules ? (
+            <AppliedRules rules={appliedRules} onShowRules={sheet?.showRules} />
+          ) : rulebook ? (
+            <p className="text-dense text-muted">
+              {applied.isPending
+                ? 'Loading the applied rules…'
+                : 'The applied rules could not be loaded.'}
+            </p>
+          ) : (
+            <Lede>
+              The model turns your instructions into calculations and checks,
+              and tries each on records from the data. Accept the ones it got
+              right;
+              {ownRulebook
+                ? ' this run alone will use them.'
+                : ' every run under these instructions will use them.'}
+            </Lede>
+          )}
 
-      {(profile && (!complete || !dataConfirmed)) || (debug && complete) ? (
-        <div
-          className={
-            debug && ((profile && set && dataConfirmed) || complete)
-              ? 'trial-setup rounded-shell grid gap-3 p-4'
-              : 'grid gap-3'
-          }
-        >
-          {profile ? (
-            <div className="grid gap-3">
-              {debug && set && dataConfirmed ? (
+          {(profile && (!complete || !dataConfirmed)) || (debug && complete) ? (
+            <div
+              className={
+                debug && ((profile && set && dataConfirmed) || complete)
+                  ? 'trial-setup rounded-shell grid gap-3 p-4'
+                  : 'grid gap-3'
+              }
+            >
+              {profile ? (
+                <div className="grid gap-3">
+                  {debug && set && dataConfirmed ? (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <p className="text-dense">
+                        The data’s columns are confirmed.
+                      </p>
+                      <Button
+                        size="medium"
+                        aria-expanded={profileOpen}
+                        aria-controls={profileId}
+                        onPress={() => setProfileOpen(!profileOpen)}
+                      >
+                        {profileOpen
+                          ? 'Hide the data’s columns'
+                          : 'Show the data’s columns'}
+                      </Button>
+                    </div>
+                  ) : null}
+                  <Fold
+                    open={
+                      !set ||
+                      !dataConfirmed ||
+                      (profileOpen && (debug || !complete))
+                    }
+                    id={profileId}
+                  >
+                    <DataProfilePanel
+                      state={profile}
+                      busy={busy}
+                      canRead={readId !== null}
+                      drafted={set !== null}
+                      headingRef={profileHeading}
+                      className={ASKS}
+                      onChange={(change: ProfileChange) => {
+                        setProfileOpen(true);
+                        if (change.action === 'profile') {
+                          if (readId)
+                            proposeProfile.mutate({
+                              text,
+                              readId,
+                              runId: rulebookRun,
+                            });
+                        } else if (change.action === 'confirmProfile')
+                          confirmProfile.mutate({ text, runId: rulebookRun });
+                        else
+                          changeProfile.mutate({
+                            text,
+                            runId: rulebookRun,
+                            column: change.column,
+                            label: change.label,
+                            type: change.type,
+                            blank: change.blank,
+                          });
+                      }}
+                    />
+                  </Fold>
+                </div>
+              ) : null}
+              {debug && set && complete ? (
                 <div className="flex flex-wrap items-center gap-3">
                   <p className="text-dense">
-                    The data’s columns are confirmed.
+                    Using the accepted rules:{' '}
+                    {plural(
+                      set.definitions.filter((d) => d.result === 'number')
+                        .length,
+                      'calculation',
+                    )}
+                    ,{' '}
+                    {plural(
+                      set.definitions.filter((d) => d.result === 'check')
+                        .length,
+                      'check',
+                    )}
+                    .
                   </p>
                   <Button
                     size="medium"
-                    aria-expanded={profileOpen}
-                    aria-controls={profileId}
-                    onPress={() => setProfileOpen(!profileOpen)}
+                    aria-expanded={showAll}
+                    aria-controls={cardsId}
+                    onPress={() => setShowAll(!showAll)}
                   >
-                    {profileOpen
-                      ? 'Hide the data’s columns'
-                      : 'Show the data’s columns'}
+                    {showAll ? 'Hide the rules' : 'Show the rules'}
                   </Button>
                 </div>
               ) : null}
-              <Fold
-                open={
-                  !set ||
-                  !dataConfirmed ||
-                  (profileOpen && (debug || !complete))
-                }
-                id={profileId}
-              >
-                <DataProfilePanel
-                  state={profile}
-                  busy={busy}
-                  canRead={readId !== null}
-                  drafted={set !== null}
-                  headingRef={profileHeading}
-                  className={ASKS}
-                  onChange={(change: ProfileChange) => {
-                    setProfileOpen(true);
-                    if (change.action === 'profile') {
-                      if (readId)
-                        proposeProfile.mutate({
-                          text,
-                          readId,
-                          runId: rulebookRun,
-                        });
-                    } else if (change.action === 'confirmProfile')
-                      confirmProfile.mutate({ text, runId: rulebookRun });
-                    else
-                      changeProfile.mutate({
-                        text,
-                        runId: rulebookRun,
-                        column: change.column,
-                        label: change.label,
-                        type: change.type,
-                        blank: change.blank,
-                      });
-                  }}
-                />
-              </Fold>
             </div>
           ) : null}
-          {debug && set && complete ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="text-dense">
-                Using the accepted rules:{' '}
-                {plural(
-                  set.definitions.filter((d) => d.result === 'number').length,
-                  'calculation',
-                )}
-                ,{' '}
-                {plural(
-                  set.definitions.filter((d) => d.result === 'check').length,
-                  'check',
-                )}
-                .
-              </p>
-              <Button
-                size="medium"
-                aria-expanded={showAll}
-                aria-controls={cardsId}
-                onPress={() => setShowAll(!showAll)}
-              >
-                {showAll ? 'Hide the rules' : 'Show the rules'}
-              </Button>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
 
-      {debug ? (
-        <section
-          aria-label="Draft setup"
-          className="trial-setup rounded-shell grid gap-3 p-4"
-        >
-          {set ? (
-            <div>
-              <Button
-                size="medium"
-                onPress={() => setDebugging({ kind: 'draft' })}
+          {debug ? (
+            <section
+              aria-label="Draft setup"
+              className="trial-setup rounded-shell grid gap-3 p-4"
+            >
+              {set ? (
+                <div>
+                  <Button
+                    size="medium"
+                    onPress={() => setDebugging({ kind: 'draft' })}
+                  >
+                    <Bug className="size-4" aria-hidden />
+                    Debug the draft
+                  </Button>
+                </div>
+              ) : null}
+              <DraftControl
+                kept={set?.definitions.length ?? 0}
+                accepted={progress?.approved ?? 0}
+                canDraft={readId !== null && dataConfirmed}
+                busy={busy}
+                mock={mock}
+                modelPlan={modelPlan}
+                onDraft={(model) =>
+                  !mock &&
+                  readId &&
+                  draft.mutate({
+                    text,
+                    version,
+                    readId,
+                    runId,
+                    ...(model ? { model } : {}),
+                  })
+                }
+              />
+              {!readId ? (
+                <p className="text-dense text-muted">
+                  Read the data first: the examples are worked out on it.
+                </p>
+              ) : profile && !dataConfirmed ? (
+                <p className="text-dense text-muted">{CONFIRM_FIRST}</p>
+              ) : null}
+              <DraftStatus
+                drafting={drafting}
+                writing={writing}
+                problem={said ?? (drafting?.error || null)}
+                gap={3}
+              />
+            </section>
+          ) : (
+            <>
+              <Reveal
+                show={Boolean(
+                  !draftRunning && (said !== null || drafting?.error),
+                )}
+                gap="pt-4"
+                className="-mt-4"
               >
-                <Bug className="size-4" aria-hidden />
-                Debug the draft
-              </Button>
-            </div>
-          ) : null}
-          <DraftControl
-            kept={set?.definitions.length ?? 0}
-            accepted={progress?.approved ?? 0}
-            canDraft={readId !== null && dataConfirmed}
-            busy={busy}
-            mock={mock}
-            modelPlan={modelPlan}
-            onDraft={(model) =>
-              !mock &&
-              readId &&
-              draft.mutate({
-                text,
-                version,
-                readId,
-                runId,
-                ...(model ? { model } : {}),
-              })
-            }
-          />
-          {!readId ? (
-            <p className="text-dense text-muted">
-              Read the data first: the examples are worked out on it.
-            </p>
-          ) : profile && !dataConfirmed ? (
-            <p className="text-dense text-muted">{CONFIRM_FIRST}</p>
-          ) : null}
-          <DraftStatus
-            drafting={drafting}
-            writing={writing}
-            problem={said ?? (drafting?.error || null)}
-          />
-        </section>
-      ) : (
-        <>
+                <AlertBox
+                  title={
+                    loadFailed
+                      ? 'Could not load the rules'
+                      : 'Could not draft the rules'
+                  }
+                  action={
+                    loadFailed ? (
+                      <Button
+                        size="small"
+                        isDisabled={asked.isFetching}
+                        onPress={() => void asked.refetch()}
+                      >
+                        Try again
+                      </Button>
+                    ) : readId !== null && dataConfirmed ? (
+                      <Button
+                        size="small"
+                        isDisabled={busy}
+                        onPress={() =>
+                          !mock &&
+                          draft.mutate({ text, version, readId, runId })
+                        }
+                      >
+                        Try again
+                      </Button>
+                    ) : null
+                  }
+                >
+                  {said ?? drafting?.error}
+                </AlertBox>
+              </Reveal>
+              <DraftStatus
+                drafting={drafting}
+                writing={writing}
+                problem={null}
+              />
+            </>
+          )}
+
           <Reveal
-            show={Boolean(!draftRunning && (said !== null || drafting?.error))}
+            show={!set && answered && !rulebook}
             gap="pt-4"
             className="-mt-4"
           >
-            <AlertBox
-              title={
-                loadFailed
-                  ? 'Could not load the rules'
-                  : 'Could not draft the rules'
-              }
-              action={
-                loadFailed ? (
-                  <Button
-                    size="small"
-                    isDisabled={asked.isFetching}
-                    onPress={() => void asked.refetch()}
-                  >
-                    Try again
-                  </Button>
-                ) : readId !== null && dataConfirmed ? (
-                  <Button
-                    size="small"
-                    isDisabled={busy}
-                    onPress={() =>
-                      !mock && draft.mutate({ text, version, readId, runId })
-                    }
-                  >
-                    Try again
-                  </Button>
-                ) : null
-              }
-            >
-              {said ?? drafting?.error}
-            </AlertBox>
-          </Reveal>
-          <DraftStatus drafting={drafting} writing={writing} problem={null} />
-        </>
-      )}
-
-      {!set ? (
-        answered && !rulebook ? (
-          <p className="text-dense text-muted">
-            Nothing drafted for these instructions yet.
-          </p>
-        ) : null
-      ) : complete || rulebook ? (
-        debug ? (
-          <Fold open={showAll} id={cardsId} className="grid gap-4">
-            {cards}
-          </Fold>
-        ) : null
-      ) : (
-        <>
-          <SetAside set={set} />
-          {set.definitions.every((d) => d.result === 'check') ? (
-            <p className="text-dense text-state-advisory">
-              No calculations were found, so Calculate will have nothing to
-              show. If the instructions explain how to work a number out, draft
-              again.
+            <p className="text-dense text-muted">
+              Nothing drafted for these instructions yet.
             </p>
-          ) : null}
-          {cards}
-        </>
-      )}
+          </Reveal>
+          {set && settled ? (
+            debug ? (
+              <Fold open={showAll} id={cardsId} className="grid gap-4">
+                {cards}
+              </Fold>
+            ) : null
+          ) : (
+            <Reveal show={set !== null} gap="grid gap-4 pt-4" className="-mt-4">
+              {set ? (
+                <>
+                  <SetAside set={set} />
+                  {set.definitions.every((d) => d.result === 'check') ? (
+                    <p className="text-dense text-state-advisory">
+                      No calculations were found, so Calculate will have nothing
+                      to show. If the instructions explain how to work a number
+                      out, draft again.
+                    </p>
+                  ) : null}
+                  {cards}
+                </>
+              ) : null}
+            </Reveal>
+          )}
+        </div>
+      </HeightSwap>
     </div>
   );
 }
@@ -793,27 +821,27 @@ function DraftStatus({
   drafting,
   writing,
   problem,
+  gap = 4,
 }: {
   drafting: DraftProgress | null | undefined;
   writing: boolean;
   problem: string | null;
+  gap?: 3 | 4;
 }) {
   const running = drafting?.running ?? false;
   return (
-    <p
-      role="status"
-      className={
-        writing || running || problem !== null
-          ? 'text-meta text-muted'
-          : 'sr-only'
+    <StatusLine
+      text={
+        running
+          ? (drafting?.step ?? '')
+          : writing
+            ? 'Working… writing one can take a minute.'
+            : (problem ?? '')
       }
-    >
-      {running
-        ? drafting?.step
-        : writing
-          ? 'Working… writing one can take a minute.'
-          : (problem ?? '')}
-    </p>
+      shown={writing || running || problem !== null}
+      gap={gap}
+      className="text-meta text-muted"
+    />
   );
 }
 

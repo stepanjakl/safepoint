@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { flushSync } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/ui/pill';
 import { scrollerOf } from './follow-run';
@@ -109,7 +110,7 @@ export function RequestBubble({
       );
     };
     measure();
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(() => flushSync(measure));
     observer.observe(inner);
     return () => observer.disconnect();
   }, [peekLines]);

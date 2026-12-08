@@ -2,6 +2,7 @@
 
 import { useId } from 'react';
 import { AlertBox } from '@/components/ui/alert-box';
+import { Reveal } from '@/components/ui/reveal';
 import {
   DATA_TABLE_BODY,
   DATA_TABLE_HEAD,
@@ -80,11 +81,17 @@ export function Approval({
 
   return (
     <div className="grid gap-4">
-      {stage === 'intervention' && mismatch ? (
+      <Reveal
+        show={Boolean(stage === 'intervention' && mismatch)}
+        gap="pb-4"
+        className="-mb-4"
+      >
         <AlertBox>{mismatch}</AlertBox>
-      ) : null}
-      {write.error ? <AlertBox>{write.error}</AlertBox> : null}
-      {write.problems.length ? (
+      </Reveal>
+      <Reveal show={Boolean(write.error)} gap="pb-4" className="-mb-4">
+        <AlertBox>{write.error}</AlertBox>
+      </Reveal>
+      <Reveal show={write.problems.length > 0} gap="pb-4" className="-mb-4">
         <AlertBox>
           <ul className="grid gap-1">
             {write.problems.map((problem) => (
@@ -92,7 +99,7 @@ export function Approval({
             ))}
           </ul>
         </AlertBox>
-      ) : null}
+      </Reveal>
       <div className="flex flex-wrap items-center gap-2">
         <Pill tone="ready">{count('approve')} approved</Pill>
         {count('change') ? (

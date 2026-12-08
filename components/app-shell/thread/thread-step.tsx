@@ -1,6 +1,11 @@
 'use client';
 
-import { pacedDuration, prefersReducedMotion } from '@/lib/ui/motion';
+import {
+  easeHeight,
+  shiftHeightEase,
+  trackNestedHeight,
+} from '@/lib/ui/height-ease';
+import { prefersReducedMotion } from '@/lib/ui/motion';
 import { SEVERITY } from '@/components/ui/pill';
 import {
   createContext,
@@ -23,7 +28,6 @@ import ClockFilled from 'blode-icons-react/icons/clock-filled';
 import CircleXFilled from 'blode-icons-react/icons/circle-x-filled';
 import ExclamationCircleFilled from 'blode-icons-react/icons/exclamation-circle-filled';
 import { Glyph } from '@/components/ui/glyph';
-import { SMOOTH_HEIGHT_ANIMATION_ID } from '@/components/ui/smooth-height';
 import { Tooltip } from '@/components/ui/tooltip';
 import { stepMarker, toneText } from '@/components/app-shell/markers';
 import {
@@ -375,12 +379,10 @@ export function ThreadStep({
     const body = bodyRef.current;
     if (!fold || !body || restoring) return;
     let last: number | undefined;
+    const nested = trackNestedHeight(body);
     const observer = new ResizeObserver(([entry]) => {
       const height = entry?.borderBoxSize[0]?.blockSize ?? body.offsetHeight;
-      fold.style.setProperty(
-        '--thread-fold-height',
-        String(Math.round(height)),
-      );
+      const explained = nested.explains(height - (last ?? height));
       const from = last;
       last = height;
       const clip = body.parentElement;
@@ -396,43 +398,45 @@ export function ThreadStep({
           visibilityProperty: true,
         }) ||
         fold.getAnimations().length > 0 ||
-        body
-          .getAnimations({ subtree: true })
-          .some(
-            (animation) =>
-              animation.id === SMOOTH_HEIGHT_ANIMATION_ID ||
-              (animation instanceof CSSTransition &&
-                (animation.transitionProperty === 'grid-template-rows' ||
-                  animation.transitionProperty === 'height')),
-          ) ||
         prefersReducedMotion()
       )
         return;
-      const easing = clip.getAnimations();
-      const start = easing.length ? clip.getBoundingClientRect().height : from;
-      easing.forEach((animation) => animation.cancel());
-      clip.animate(
-        { height: [`${start}px`, `${height}px`] },
-        {
-          duration: pacedDuration(fold, 'thread-fold', height - start),
-          easing: getComputedStyle(fold).getPropertyValue('--ease-fold').trim(),
-        },
-      );
+      if (explained) {
+        shiftHeightEase(clip, height - from);
+        return;
+      }
+      easeHeight(clip, height, { from, pacing: 'thread-fold', tokens: fold });
     });
     observer.observe(body);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      nested.stop();
+    };
   }, [restoring]);
   const earned = keepOpen || earnsOpen(step, latest);
   const [open, setOpen] = useState(earned);
+  const [unfoldAfterPaint, setUnfoldAfterPaint] = useState(false);
+  const unfolded = open && !unfoldAfterPaint;
+  useEffect(() => {
+    if (!unfoldAfterPaint) return;
+    let painted = 0;
+    const rendered = requestAnimationFrame(() => {
+      painted = requestAnimationFrame(() => setUnfoldAfterPaint(false));
+    });
+    return () => {
+      cancelAnimationFrame(rendered);
+      cancelAnimationFrame(painted);
+    };
+  }, [unfoldAfterPaint]);
   useLayoutEffect(() => {
     const fold = foldRef.current;
     const body = bodyRef.current;
-    if (!fold || !body || !open || restoring) return;
+    if (!fold || !body || restoring) return;
     fold.style.setProperty(
       '--thread-fold-height',
       String(Math.round(body.offsetHeight)),
     );
-  }, [open, restoring]);
+  }, [unfolded, restoring]);
   const [settled, setSettled] = useState(earned);
   const [kept, setKept] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -444,6 +448,9 @@ export function ThreadStep({
         setClosing(true);
         closingNow = true;
       }
+      setUnfoldAfterPaint(
+        !restoring && earned && !open && !prefersReducedMotion(),
+      );
       setOpen(earned);
     }
   }
@@ -548,7 +555,7 @@ export function ThreadStep({
       data-status={step.status}
       data-latest={latest || undefined}
       data-current={current || undefined}
-      data-open={open || undefined}
+      data-open={unfolded || undefined}
       data-flag-when-closed={row.flagWhenClosed || undefined}
       data-entering={entering || undefined}
       data-settling={leaving || undefined}
@@ -613,6 +620,7 @@ export function ThreadStep({
               aria-controls={bodyId}
               onClick={() => {
                 setClosing(false);
+                setUnfoldAfterPaint(false);
                 setKept(!open);
                 setOpen(!open);
               }}

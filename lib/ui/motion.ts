@@ -18,6 +18,13 @@ export const EMPTY_STATE_ARRIVE = {
 };
 export const EMPTY_STATE_STAGGER = 0.12;
 
+export function cssTimeMs(value: string) {
+  const time = value.trim().match(/^(-?(?:\d+\.?\d*|\.\d+))(ms|s)?$/i);
+  if (!time) return Number.NaN;
+  const amount = Number(time[1]);
+  return time[2]?.toLowerCase() === 's' ? amount * 1000 : amount;
+}
+
 export function pacedDuration(
   element: Element,
   name: string,
@@ -25,7 +32,7 @@ export function pacedDuration(
 ) {
   const style = getComputedStyle(element);
   const read = (part: string) =>
-    parseFloat(style.getPropertyValue(`--${name}-${part}`));
+    cssTimeMs(style.getPropertyValue(`--${name}-${part}`));
   const [pace, min, max] = [read('pace'), read('min'), read('max')];
   return Math.min(
     max || Infinity,

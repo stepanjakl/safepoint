@@ -34,6 +34,7 @@ import { needsPerson } from '@/components/engine/propose/verdict';
 import { useTRPC } from '@/components/trpc/provider';
 import { failureText } from '@/components/trpc/failure';
 import { AlertBox } from '@/components/ui/alert-box';
+import { Reveal } from '@/components/ui/reveal';
 import { Button } from '@/components/ui/button';
 import type { Application } from '@/lib/engine/types';
 import { SHEET_USE, SUBJECT } from '@/lib/processes/brunch-orders/data';
@@ -510,9 +511,8 @@ function DirectThread({
         look="proposed"
         enterFirst={!reopened}
       />
-      {loadFailure ? (
+      <Reveal show={Boolean(loadFailure)} gap="pt-6">
         <AlertBox
-          className="mt-6"
           title="Could not load this run"
           action={
             <Button
@@ -526,11 +526,13 @@ function DirectThread({
         >
           {loadFailure}
         </AlertBox>
-      ) : decideError || selection.recordError ? (
-        <AlertBox className="mt-6">
-          {decideError ?? selection.recordError}
-        </AlertBox>
-      ) : null}
+      </Reveal>
+      <Reveal
+        show={Boolean(!loadFailure && (decideError || selection.recordError))}
+        gap="pt-6"
+      >
+        <AlertBox>{decideError ?? selection.recordError}</AlertBox>
+      </Reveal>
     </>
   );
 }

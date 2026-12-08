@@ -436,6 +436,105 @@ margin on the `Reveal` (as `-mt-4` with `pt-4`). Content that stays and
 changes height uses `SmoothHeight`; a panel arriving after a load uses
 `Arrival` (`working-mark.tsx`).
 
+A status line that is shown only while something is under way (drafting,
+proposing, reading) is `StatusLine` (`components/ui/status-line.tsx`). Its
+live region stays mounted and `sr-only`, so every change is still announced,
+and a visible copy, hidden from assistive technology, opens and closes with
+`Reveal`. Switching one paragraph between `sr-only` and visible moved
+everything below it by a line in one frame.
+
+A control or note that leaves a row of controls, where nothing below it moves,
+fades in place with `FadeInPlace` (`components/ui/fade-in-place.tsx`): Deny and
+Write beside an Accept that has just been pressed fade out while Accept morphs,
+rather than vanishing under it.
+
+**Every height container follows one rule** (`lib/ui/height-ease.ts`, used by
+`ThreadStep` for a step's body and by `SmoothHeight`, and so `HeightSwap`). A
+change that something inside is already animating passes through; anything
+else is eased. The container measures, on each resize, how far its moving
+descendants moved since the last one -- an element under a `height` or
+`grid-template-rows` transition (its start read on `transitionrun`), a nested
+ease, a `Reveal` marked `data-height-motion` (motion drives its height from
+JavaScript, which `getAnimations()` cannot see) -- and passes the change
+through only when that movement accounts for all of it, within 3px. Excusing
+the whole change whenever any transition ran inside let 1,253px of newly
+mounted draft cards through in one frame while one card eased its rows; easing
+what a child already eases, on the other hand, restarted the container's ease
+every frame and it stuttered behind the cards.
+
+While its own ease runs, a container shifts that ease by what the children
+moved rather than restarting it, and a change nothing inside explains retargets
+it from its current height at its current speed (the fold curve's first control
+point raised to match), never from rest. An ease that starts from rest is
+created paused at its first frame and plays two frames later: the commit that
+causes a resize is often followed by a long main-thread task, and an ease
+already playing loses its opening to it -- proposal rows landed 40px at a time
+in development and 17px in production. Holding and resuming go through
+`holdHeightEase` and `resumeHeightEase`, so a held swap is not released early
+and the wait for paint is not skipped.
+
+`Reveal` paces itself the same way: it measures its content when it mounts,
+opens at `--fold-pace` per pixel between `--fold-min` and `--fold-max` (a fixed
+220ms threw a 1,600px card list open at 150px a frame), and, unless it was
+there from the first render, waits two frames at zero height before opening.
+A step the run opens (`ThreadStep`, not a person's click) likewise sets
+`data-open` two frames after its content renders; a person's click opens it at
+once.
+
+**Read a CSS time with its unit.** The production build's minifier rewrites
+`350ms` as `.35s`, so `pacedDuration` reads every token through `cssTimeMs`.
+Reading `parseFloat` made every paced ease in production last 0.35ms -- step
+bodies, swaps and draft cards all jumped -- while development, unminified, was
+fine. Check motion in a production build (`NEXT_DIST_DIR=… next build`) as well
+as in `pnpm dev`.
+
+**Write a fold's height token only when it toggles.** `--thread-fold-height`
+and `--fold-height` set the fold's duration and are inherited, so writing one
+restyles the whole subtree; written on every resize, they cost the Rules step
+most of its frame while cards eased. They are set when the fold opens or
+closes, from the content's height then.
+
+**A followed thread glides to the newest step's title, not its end.**
+`useFollowRun` (`follow-run.ts`) scrolls a growing thread until the current
+step's title rests one `--thread-gap` (the step's `scroll-margin-top`) below
+whatever covers the scroller's top: the sticky siblings before the thread, such
+as the player bar, stuck by `top`, measured where they will stick (`top` plus
+their height) rather than where they sit: a bar not yet stuck sits lower and
+left the title one gap short. The jump anchor after the thread sticks by
+`bottom` and covers nothing. Content that grows below a title resting there
+stays where it is to be read; the page only scrolls further when it is too
+short to bring the title up. A reader who has already scrolled past the title,
+to the end, is followed to the end as before, so controls that open below them
+(a write's confirmation) come into view. "Jump to" lands the title at the same
+resting place; `scrollIntoView` left it under the player bar. A catch-up of
+more than 8px scrolls smoothly and keeps following until `scrollend` (or 700ms,
+for a browser without it), ignoring its own scroll events meanwhile; wheel,
+touch or a key hands control back. An instant catch-up moved the whole thread
+20–100px in a frame when the page grew around it.
+
+Whether a reader is following is judged once, two frames after the screen
+settles (`useScreenSettled`): they are if they are at the follow point or the
+current step is in view. Read a frame after mount instead, the run screen was
+still entering, the step's box was not where it lands, and a fresh run never
+followed. After that only the reader's own scroll decides. The scroll event of
+an instant follow lands a frame later, after more growth, so judging it by its
+distance to the target let a run stop following on its own: an event that lands
+where the follow scrolled to is skipped. A flag set per follow went stale when
+a follow produced no event, and then swallowed the reader's next scroll.
+
+A test that waits for a height ease to finish waits while any animation is
+unfinished, not only running: an ease queued behind paint reads as paused.
+
+A request bubble measures its clamp again whenever its text box resizes, and
+commits it before paint (`flushSync`): the first measurement can run before the
+bubble has a box, and without it the instructions painted at full length for a
+frame before folding to five lines.
+
+A draft card that grows when a rule is written holds its new parts hidden
+(`data-draft-held`, `eased-cards.ts`) until its rows' own `transitionend`,
+and only then fades them in (`data-draft-fresh`). Holding clears a fade
+already running, because a running animation outranks the held opacity.
+
 **In-place replacements fade out, resize, then fade in.** Use `HeightSwap`
 when one section replaces another inside a run step. It holds the old height
 through the exit, measures the hidden replacement, and eases to its height
@@ -479,7 +578,7 @@ CSS's own keywords (`ease`, `ease-out`, `linear` …) are names already and stay
 
 **A swap in the side panel holds its head still.** When the drawer aside trades one detail for another (`components/ui/swap.css`), what heads it -- its header, or a band its body opens with (`.swap-band`) -- stays where it is and only its words fade; the content under it travels. The layer keeps the swap's timing without moving, so its own `animationend` still ends the swap. A new detail that heads itself with a band marks it `swap-band` rather than animating it.
 
-**One set of fold timings.** A thread step's body and the shared `Fold` (`components/ui/fold.tsx`) open at `--fold-pace` per pixel of content, between `--fold-min` and `--fold-max`, then fade in over `--fold-fade` (all in `geometry.css`). Anything that opens in place uses `Fold` rather than a fold of its own.
+**One set of fold timings.** A thread step's body, the shared `Fold` (`components/ui/fold.tsx`), `Reveal` and every eased height open at `--fold-pace` per pixel of content, between `--fold-min` and `--fold-max`, on `--ease-fold` (all in `geometry.css`); a fold's body then fades in over `--fold-fade`, a `Reveal`'s over `--duration-state`. Anything that opens in place uses `Fold` rather than a fold of its own.
 
 **Linked animations read one clock.** Elements that express one activity share their cycle and their start delay through custom properties, never through matching numbers. One element's keyframes own the moments that matter -- where a beat swells, where it peaks -- and the others key off those offsets, named after the keyframes they follow.
 

@@ -314,11 +314,38 @@ export function ProposalTable({
                 <SmoothHeight className="sm:grid sm:content-center">
                   <div className="relative flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      {counts.map(({ verdict, count }) => (
-                        <Pill key={verdict} tone={VERDICT[verdict].tone}>
-                          {count} {VERDICT[verdict].label.toLowerCase()}
-                        </Pill>
-                      ))}
+                      <AnimatePresence initial={false}>
+                        {counts.map(({ verdict, count }) => (
+                          <m.span
+                            key={verdict}
+                            className="inline-flex"
+                            initial={reduceMotion ? false : { opacity: 0 }}
+                            animate={{
+                              opacity: 1,
+                              transition: {
+                                duration: reduceMotion ? 0 : DURATION_STATE,
+                                ease: EASE_OUT_QUAD,
+                              },
+                            }}
+                            exit={
+                              reduceMotion
+                                ? undefined
+                                : {
+                                    opacity: 0,
+                                    transition: {
+                                      duration: DURATION_STATE,
+                                      ease: EASE_OUT_QUAD,
+                                    },
+                                  }
+                            }
+                          >
+                            <Pill tone={VERDICT[verdict].tone}>
+                              <MorphingText text={String(count)} />{' '}
+                              {VERDICT[verdict].label.toLowerCase()}
+                            </Pill>
+                          </m.span>
+                        ))}
+                      </AnimatePresence>
                     </div>
                     <AnimatePresence initial={false} mode="popLayout">
                       {ready.length ||

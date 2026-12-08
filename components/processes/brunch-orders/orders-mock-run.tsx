@@ -912,7 +912,6 @@ export function OrdersMockRun({
             ) : step.id === 'calculate' && rulesDone && readId ? (
               <ResponseSection>
                 <CalculateStep
-                  key={stage.key}
                   text={mockText}
                   readId={readId}
                   calculatedOn={pinned}

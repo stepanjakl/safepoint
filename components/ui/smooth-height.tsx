@@ -3,9 +3,14 @@
 import { useEffectEvent, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 import { cx } from '@/lib/ui/cx';
-import { pacedDuration, prefersReducedMotion } from '@/lib/ui/motion';
-
-export const SMOOTH_HEIGHT_ANIMATION_ID = 'smooth-height';
+import {
+  easeHeight,
+  holdHeightEase,
+  resumeHeightEase,
+  shiftHeightEase,
+  trackNestedHeight,
+} from '@/lib/ui/height-ease';
+import { prefersReducedMotion } from '@/lib/ui/motion';
 
 export function SmoothHeight({
   className,
@@ -31,35 +36,35 @@ export function SmoothHeight({
     if (!clip || !inner) return;
     let last: number | undefined;
     let animation: Animation | undefined;
+    const nested = trackNestedHeight(inner);
     const resize = (height: number) => {
+      const explained = nested.explains(height - (last ?? height));
       if (isHeld() && last !== undefined) return;
       if (height === last) {
-        if (animation?.playState === 'paused') animation.play();
+        if (animation) resumeHeightEase(animation);
         if (!animation && !isHeld()) reportSettled();
         return;
       }
-      const start = animation ? clip.getBoundingClientRect().height : last;
+      const from = last;
       last = height;
       clip.style.height = `${height}px`;
-      animation?.cancel();
-      animation = undefined;
       if (
-        start === undefined ||
-        Math.abs(height - start) < 1 ||
-        prefersReducedMotion()
-      ) {
+        from !== undefined &&
+        explained &&
+        animation &&
+        shiftHeightEase(clip, height - from)
+      )
+        return;
+      const passing = from === undefined || prefersReducedMotion() || explained;
+      const next = passing
+        ? undefined
+        : easeHeight(clip, height, { from, pacing: 'fold' });
+      if (!next) {
+        animation?.cancel();
+        animation = undefined;
         if (!isHeld()) reportSettled();
         return;
       }
-
-      const next = clip.animate(
-        { height: [`${start}px`, `${height}px`] },
-        {
-          id: SMOOTH_HEIGHT_ANIMATION_ID,
-          duration: pacedDuration(clip, 'fold', height - start),
-          easing: getComputedStyle(clip).getPropertyValue('--ease-fold').trim(),
-        },
-      );
       animation = next;
       next.onfinish = () => {
         if (animation !== next) return;
@@ -70,7 +75,7 @@ export function SmoothHeight({
     syncHeight.current = () => {
       if (last === undefined) return;
       if (isHeld()) {
-        if (animation?.playState === 'running') animation.pause();
+        if (animation) holdHeightEase(animation);
       } else {
         resize(inner.getBoundingClientRect().height);
       }
@@ -82,6 +87,7 @@ export function SmoothHeight({
     return () => {
       syncHeight.current = null;
       observer.disconnect();
+      nested.stop();
       animation?.cancel();
       clip.style.removeProperty('height');
     };

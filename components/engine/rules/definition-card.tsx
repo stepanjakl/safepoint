@@ -21,6 +21,7 @@ import {
   FromModel,
 } from '@/components/engine/rules-parts';
 import { Button } from '@/components/ui/button';
+import { FadeInPlace } from '@/components/ui/fade-in-place';
 import { MORPH_WORDS_MS, MorphingText } from '@/components/ui/morphing-text';
 import { Pill, type Tone } from '@/components/ui/pill';
 import { Tooltip } from '@/components/ui/tooltip';
@@ -133,7 +134,7 @@ function DefinitionPills({ item }: { item: Definition }) {
   return (
     <>
       <Tooltip label={kind.label} description={kind.about}>
-        <Pill tone="neutral" interactive tabIndex={0}>
+        <Pill tone="neutral" interactive role="button" tabIndex={0}>
           {kind.label}
         </Pill>
       </Tooltip>
@@ -472,7 +473,7 @@ export function DefinitionCard({
                     canAccept={canAcceptItem(item)}
                     onAccept={() => onDecide('accept')}
                   />
-                  {open ? (
+                  <FadeInPlace show={open}>
                     <DecisionButton
                       decision="deny"
                       ref={denyButton}
@@ -481,10 +482,10 @@ export function DefinitionCard({
                     >
                       Deny
                     </DecisionButton>
-                  ) : null}
+                  </FadeInPlace>
                 </>
               ) : null}
-              {open ? (
+              <FadeInPlace show={open}>
                 <Button
                   ref={writeButton}
                   size="medium"
@@ -495,12 +496,14 @@ export function DefinitionCard({
                     ? 'Write again'
                     : `Write the ${kind.label.toLowerCase()}`}
                 </Button>
-              ) : null}
-              {item.formula && open && !acceptable(item) ? (
+              </FadeInPlace>
+              <FadeInPlace
+                show={Boolean(item.formula && open && !acceptable(item))}
+              >
                 <span className="text-meta text-muted">
                   Accept waits until the app’s check agrees with every example.
                 </span>
-              ) : null}
+              </FadeInPlace>
             </div>
           )}
         </div>
