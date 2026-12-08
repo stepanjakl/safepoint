@@ -22,6 +22,8 @@ import {
   setRailGuides,
   readRunDebug,
   setRunDebug,
+  readLayeredTableEdges,
+  setLayeredTableEdges,
   setTypeface,
   setMono,
   setTypescale,
@@ -71,6 +73,7 @@ function readPreferences() {
     speed: readMotionSpeed(),
     railGuides: readRailGuides(),
     runDebug: readRunDebug(),
+    layeredTableEdges: readLayeredTableEdges(),
   };
 }
 
@@ -214,6 +217,14 @@ export function mountDesignPane(host: HTMLElement) {
   railBinding.element
     .querySelector('input')
     ?.setAttribute('aria-label', 'Icon axis guides');
+  const tableEdgesBinding = debug
+    .addBinding(model, 'layeredTableEdges', { label: 'Layered tables' })
+    .on('change', (event) => setLayeredTableEdges(event.value));
+  tableEdgesBinding.element.title =
+    'Draws table rings and head rules as a solid and a soft layer, the earlier style, instead of one solid line.';
+  tableEdgesBinding.element
+    .querySelector('input')
+    ?.setAttribute('aria-label', 'Layered table edges');
   debug
     .addButton({ title: 'Inspect styles', label: 'Hold ⌥' })
     .on('click', () => window.dispatchEvent(new Event(INSPECT_EVENT)));
@@ -237,6 +248,7 @@ export function mountDesignPane(host: HTMLElement) {
     setMotionSpeed(DEFAULT_MOTION_SPEED);
     setRailGuides(false);
     setRunDebug(false);
+    setLayeredTableEdges(false);
   });
 
   let activeSpeed = model.speed;

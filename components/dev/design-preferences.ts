@@ -287,3 +287,19 @@ export function setRunDebug(next: boolean) {
   persist(RUN_DEBUG_STORAGE_KEY, next ? 'on' : 'off');
   emit();
 }
+
+export const TABLE_EDGES_STORAGE_KEY = 'safepoint.dev.table-edges';
+
+export function readLayeredTableEdges(): boolean {
+  return document.documentElement.dataset.tableEdges === 'layered';
+}
+
+export function setLayeredTableEdges(next: boolean) {
+  if (next) {
+    document.documentElement.dataset.tableEdges = 'layered';
+  } else {
+    delete document.documentElement.dataset.tableEdges;
+  }
+  persist(TABLE_EDGES_STORAGE_KEY, next ? 'layered' : 'single');
+  emit();
+}

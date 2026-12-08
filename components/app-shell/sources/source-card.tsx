@@ -215,7 +215,7 @@ function SourceFile({
 
   const table = (view?: (resource: string) => void) => (
     <div className={TABLE}>
-      <div className="border-rule-faint border-b-section col-span-full grid grid-cols-subgrid">
+      <div className="data-table-head col-span-full grid grid-cols-subgrid">
         <div className={cx(ROW, BAND, HEAD, 'pl-5')}>
           <span aria-hidden>{kind.resource.singular}</span>
           <span aria-hidden className="justify-self-end">
@@ -363,7 +363,7 @@ function SourceFile({
         </div>
       </div>
 
-      <div className="min-w-0">
+      <div className="source-file-table min-w-0">
         {summary ? (
           <SourceDrawer
             source={use.source}

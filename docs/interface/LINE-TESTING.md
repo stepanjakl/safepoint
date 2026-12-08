@@ -356,6 +356,14 @@ at its soft row. A border or a shadow cannot stop short of its box's ends, so
 one pseudo-element paints both, each band inset by its own amount; the border
 keeps its place, unpainted, and forced colours keep it plain.
 
+A data table's lines (`.data-table-card`, `.data-table-head`) are each one
+solid layer -- the ring at `--edge-rule`, the head's rule at
+`--section-rule-width` -- not split: the soft layer is kept for surfaces with a
+highlight. The earlier split drawing stays behind `data-table-edges="layered"`
+(STYLING-SYSTEM.md → `DataTable`); there the head's soft row starts at the
+ring's depth at either side, so the ring's soft column keeps its own shade,
+and the solid row runs through it and joins the ring.
+
 ### Every line meets the edge it reaches
 
 The rules all of the above keep, at any surface with a ring:

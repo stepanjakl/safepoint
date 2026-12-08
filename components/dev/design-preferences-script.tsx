@@ -12,6 +12,7 @@ import {
   NEUTRAL_STORAGE_KEY,
   RAIL_GUIDES_STORAGE_KEY,
   RUN_DEBUG_STORAGE_KEY,
+  TABLE_EDGES_STORAGE_KEY,
   DEFAULT_SLANT_RADIUS,
   SLANT_RADIUS_MAX,
   SLANT_RADIUS_MIN,
@@ -103,4 +104,5 @@ var radius = inRange(${json(SLANT_RADIUS_STORAGE_KEY)}, ${SLANT_RADIUS_MIN}, ${S
 if (radius !== null) root.style.setProperty('--slant-radius', radius + 'px');
 if (read(${json(RAIL_GUIDES_STORAGE_KEY)}) === 'on') root.dataset.railGuides = 'on';
 if (read(${json(RUN_DEBUG_STORAGE_KEY)}) === 'on') root.dataset.runDebug = 'on';
+if (read(${json(TABLE_EDGES_STORAGE_KEY)}) === 'layered') root.dataset.tableEdges = 'layered';
 `.trim();

@@ -494,7 +494,7 @@ function ColumnTable({
                     colSpan={COLUMN_SPAN}
                     className={cx(
                       DATA_TABLE_HEADING,
-                      'border-raised-ring border-b-section px-4 py-2 text-left',
+                      'data-table-head px-4 py-2 text-left',
                     )}
                   >
                     {group.lookup}

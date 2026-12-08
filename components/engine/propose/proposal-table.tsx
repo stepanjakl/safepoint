@@ -309,7 +309,7 @@ export function ProposalTable({
                 role="group"
                 aria-label="Proposal summary"
                 tabIndex={-1}
-                className="proposal-table-summary ground-raised bg-surface-primary border-t-section sticky bottom-0 z-3 border-transparent"
+                className="proposal-table-summary ground-raised bg-surface-primary sticky bottom-0 z-3"
               >
                 <SmoothHeight className="sm:grid sm:content-center">
                   <div className="relative flex flex-wrap items-center justify-between gap-3 px-4 py-3">

@@ -37,10 +37,7 @@ export const DATA_TABLE_BODY =
 export const DATA_TABLE_HEADING =
   'ground-band bg-surface-band readout text-muted-strong font-semibold';
 
-export const DATA_TABLE_HEAD = cx(
-  DATA_TABLE_HEADING,
-  'border-raised-ring border-b-section py-3',
-);
+export const DATA_TABLE_HEAD = cx(DATA_TABLE_HEADING, 'data-table-head py-3');
 
 export const DATA_TABLE_SECONDARY_NAME = 'text-muted font-normal';
 

@@ -310,7 +310,7 @@ For example, a completed run's state label uses verified 11 through its bare ali
 
 ### Checking painted divider junctions
 
-Trace the winning rules for the divider, ring and highlight in both edge presets. A real border reserves space for its paint. An inset shadow sits behind descendants and reserves no space. Reuse the structural inset rule and forced-colours border when matching sheet chrome. Let the drawer rule join the ring and start its highlight inside the ring. Use the section rule width for table-header weight.
+Trace the winning rules for the divider, ring and highlight in both edge presets. A real border reserves space for its paint. An inset shadow sits behind descendants and reserves no space. Reuse the structural inset rule and forced-colours border when matching sheet chrome. Let the drawer rule join the ring and start its highlight inside the ring. A table's ring and head rule are each one solid layer; the head rule takes the section rule width (`.data-table-head` below).
 
 Run `pnpm exec playwright test e2e/shell/process-dividers.spec.ts` alongside the edge audit. The pixel tests launch Chromium with a forced 2× device scale as well as a 2× browser context. For a new junction, adapt a screenshot test to compare the painted stroke at both ends with its middle, and compare the ring beside the highlight with the ring away from it. Compare the stroke's pixel depth when its width matters. Bounding boxes and computed shadows help trace the cascade, but neither measures how fractional paint lands on device pixels.
 
@@ -628,6 +628,28 @@ Two shapes are utilities, because stylesheets compose them as well as markup:
   `DATA_TABLE_RULE_ON` (`row-rule-flush`), so the rule runs on unbroken.
 
 Standard data cards use `DataTable`, `DATA_TABLE_BODY` and `DATA_TABLE_HEAD`.
+A table's lines are each one solid layer: the card's ring is a plain border
+at `--edge-rule`, and the head's rule (`.data-table-head`, `data-table.css`)
+is one solid band at `--section-rule-width`, a step heavier than the ring and
+the row rules (two device pixels at 2× retina, against one). A soft layer belongs to surfaces
+that carry an inner or outer highlight; a table has none. The head's rule is
+painted by a pseudo-element over a border that only reserves its depth
+(`--data-table-rule`, which the proposal table's head inset reads too), so the
+band is clipped above it. A heading that spans a table's group (the data
+profile's lookups), the source card's head band and a source card's title bar
+(`SourceHead`) take the same class, and the proposal table's summary bar draws
+the same rule against its top from the same `--data-table-rule*` properties on
+the card. Forced colours paint the border plainly.
+
+The earlier layered style -- ring and head rules as a solid row and a soft row
+from the `--edge-ring` and `--edge-hairline` splits -- is kept behind
+`data-table-edges="layered"` on `<html>` (Design controls → Debug → Layered
+tables, development only). It only changes the `--data-table-rule*` values and
+restores the retina ring's two shadows; the soft row starts at the ring's depth
+at a card's side (`--data-table-rule-side`), and a region whose head meets a
+column divider instead sets `--data-table-head-side-start: 0px` (the source
+card's table, beside its details column from `lg`).
+
 Secondary record names use `DATA_TABLE_SECONDARY_NAME` at every step. Simple
 workbench tables add `data-table-simple` for shared cell insets and row rules;
 interactive tables keep their own cell layout. Raw source grids use

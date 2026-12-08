@@ -10,6 +10,11 @@
 }
 
 @layer components {
+  .source-file-table {
+    @variant lg {
+      --data-table-head-side-start: 0px;
+    }
+  }
   :is(.source-remove, .source-cross) {
     background-color: var(--sp-source-remove-face);
     color: var(--sp-source-remove-ink);
