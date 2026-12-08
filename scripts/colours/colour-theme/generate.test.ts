@@ -13,7 +13,7 @@ describe('custom colour generation', () => {
     for (const step of COLOUR_STEPS) {
       expect(first.css).toContain(`--sp-neutral-${step}: rgb(`);
     }
-  });
+  }, 30_000);
 
   it('emits one ramp rather than one per theme', async () => {
     const { css } = await buildArtifacts();

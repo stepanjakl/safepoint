@@ -185,12 +185,8 @@ describe('Brunch orders, unchanged by the engine being made agnostic', () => {
     expect(heldOn(capturedRead())).toMatchSnapshot();
   });
 
-  const kept = existsSync(KEPT_READ);
-  it.skipIf(!kept)(
-    `on the kept read ${KEPT_READ}${kept ? '' : ' (absent here, so skipped)'}`,
-    () => {
-      const read = JSON.parse(readFileSync(KEPT_READ, 'utf8')) as KeptRead;
-      expect(heldOn(read)).toMatchSnapshot();
-    },
-  );
+  it.skipIf(!existsSync(KEPT_READ))(`on the kept read ${KEPT_READ}`, () => {
+    const read = JSON.parse(readFileSync(KEPT_READ, 'utf8')) as KeptRead;
+    expect(heldOn(read)).toMatchSnapshot();
+  });
 });
