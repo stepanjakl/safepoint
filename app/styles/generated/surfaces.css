@@ -88,6 +88,9 @@
   --sp-recess-field-edge-active: light-dark(var(--sp-neutral-600), var(--sp-neutral-350));
   --sp-recess-off-ring: light-dark(var(--sp-neutral-275), var(--sp-neutral-750));
   --sp-recess-enclosure-edge: light-dark(var(--sp-neutral-75), var(--sp-neutral-800));
+  --sp-recess-scrollbar-thumb: light-dark(var(--sp-neutral-375), var(--sp-neutral-700));
+  --sp-recess-scrollbar-thumb-hover: light-dark(var(--sp-neutral-475), var(--sp-neutral-600));
+  --sp-recess-scrollbar-thumb-active: light-dark(var(--sp-neutral-575), var(--sp-neutral-500));
   --sp-recess-filter-face: light-dark(var(--sp-neutral-100), var(--sp-neutral-950));
   --sp-recess-filter-track-edge: light-dark(var(--sp-neutral-250), var(--sp-neutral-800));
   --sp-recess-filter-track-edge-active: light-dark(var(--sp-neutral-625), var(--sp-neutral-275));
@@ -218,6 +221,9 @@
   --sp-band-field-edge-active: light-dark(var(--sp-neutral-600), var(--sp-neutral-275));
   --sp-band-off-ring: light-dark(var(--sp-neutral-275), var(--sp-neutral-675));
   --sp-band-enclosure-edge: light-dark(var(--sp-neutral-75), var(--sp-neutral-725));
+  --sp-band-scrollbar-thumb: light-dark(var(--sp-neutral-375), var(--sp-neutral-625));
+  --sp-band-scrollbar-thumb-hover: light-dark(var(--sp-neutral-475), var(--sp-neutral-525));
+  --sp-band-scrollbar-thumb-active: light-dark(var(--sp-neutral-575), var(--sp-neutral-425));
   --sp-band-filter-face: light-dark(var(--sp-neutral-100), var(--sp-neutral-875));
   --sp-band-filter-track-edge: light-dark(var(--sp-neutral-250), var(--sp-neutral-725));
   --sp-band-filter-track-edge-active: light-dark(var(--sp-neutral-625), var(--sp-neutral-200));
@@ -337,6 +343,9 @@
   --sp-field-edge-active: light-dark(var(--sp-neutral-550), var(--sp-neutral-250));
   --sp-off-ring: light-dark(var(--sp-neutral-225), var(--sp-neutral-650));
   --sp-enclosure-edge: light-dark(var(--sp-neutral-25), var(--sp-neutral-700));
+  --sp-scrollbar-thumb: light-dark(var(--sp-neutral-325), var(--sp-neutral-600));
+  --sp-scrollbar-thumb-hover: light-dark(var(--sp-neutral-425), var(--sp-neutral-500));
+  --sp-scrollbar-thumb-active: light-dark(var(--sp-neutral-525), var(--sp-neutral-400));
   --sp-filter-face: light-dark(var(--sp-neutral-50), var(--sp-neutral-850));
   --sp-filter-track-edge: light-dark(var(--sp-neutral-200), var(--sp-neutral-700));
   --sp-filter-track-edge-active: light-dark(var(--sp-neutral-575), var(--sp-neutral-175));
@@ -455,6 +464,9 @@
   --sp-recess-field-edge-active: light-dark(var(--sp-neutral-575), var(--sp-neutral-300));
   --sp-recess-off-ring: light-dark(var(--sp-neutral-250), var(--sp-neutral-700));
   --sp-recess-enclosure-edge: light-dark(var(--sp-neutral-50), var(--sp-neutral-750));
+  --sp-recess-scrollbar-thumb: light-dark(var(--sp-neutral-350), var(--sp-neutral-650));
+  --sp-recess-scrollbar-thumb-hover: light-dark(var(--sp-neutral-450), var(--sp-neutral-550));
+  --sp-recess-scrollbar-thumb-active: light-dark(var(--sp-neutral-550), var(--sp-neutral-450));
   --sp-recess-filter-face: light-dark(var(--sp-neutral-75), var(--sp-neutral-900));
   --sp-recess-filter-track-edge: light-dark(var(--sp-neutral-225), var(--sp-neutral-750));
   --sp-recess-filter-track-edge-active: light-dark(var(--sp-neutral-600), var(--sp-neutral-225));
@@ -585,6 +597,9 @@
   --sp-band-field-edge-active: light-dark(var(--sp-neutral-575), var(--sp-neutral-225));
   --sp-band-off-ring: light-dark(var(--sp-neutral-250), var(--sp-neutral-625));
   --sp-band-enclosure-edge: light-dark(var(--sp-neutral-50), var(--sp-neutral-675));
+  --sp-band-scrollbar-thumb: light-dark(var(--sp-neutral-350), var(--sp-neutral-575));
+  --sp-band-scrollbar-thumb-hover: light-dark(var(--sp-neutral-450), var(--sp-neutral-475));
+  --sp-band-scrollbar-thumb-active: light-dark(var(--sp-neutral-550), var(--sp-neutral-375));
   --sp-band-filter-face: light-dark(var(--sp-neutral-75), var(--sp-neutral-825));
   --sp-band-filter-track-edge: light-dark(var(--sp-neutral-225), var(--sp-neutral-675));
   --sp-band-filter-track-edge-active: light-dark(var(--sp-neutral-600), var(--sp-neutral-150));
@@ -704,6 +719,9 @@
   --sp-field-edge-active: light-dark(var(--sp-neutral-525), var(--sp-neutral-200));
   --sp-off-ring: light-dark(var(--sp-neutral-200), var(--sp-neutral-600));
   --sp-enclosure-edge: light-dark(var(--sp-neutral-0), var(--sp-neutral-650));
+  --sp-scrollbar-thumb: light-dark(var(--sp-neutral-300), var(--sp-neutral-550));
+  --sp-scrollbar-thumb-hover: light-dark(var(--sp-neutral-400), var(--sp-neutral-450));
+  --sp-scrollbar-thumb-active: light-dark(var(--sp-neutral-500), var(--sp-neutral-350));
   --sp-filter-face: light-dark(var(--sp-neutral-25), var(--sp-neutral-800));
   --sp-filter-track-edge: light-dark(var(--sp-neutral-175), var(--sp-neutral-650));
   --sp-filter-track-edge-active: light-dark(var(--sp-neutral-550), var(--sp-neutral-125));
@@ -822,6 +840,9 @@
   --sp-recess-field-edge-active: light-dark(var(--sp-neutral-550), var(--sp-neutral-250));
   --sp-recess-off-ring: light-dark(var(--sp-neutral-225), var(--sp-neutral-650));
   --sp-recess-enclosure-edge: light-dark(var(--sp-neutral-25), var(--sp-neutral-700));
+  --sp-recess-scrollbar-thumb: light-dark(var(--sp-neutral-325), var(--sp-neutral-600));
+  --sp-recess-scrollbar-thumb-hover: light-dark(var(--sp-neutral-425), var(--sp-neutral-500));
+  --sp-recess-scrollbar-thumb-active: light-dark(var(--sp-neutral-525), var(--sp-neutral-400));
   --sp-recess-filter-face: light-dark(var(--sp-neutral-50), var(--sp-neutral-850));
   --sp-recess-filter-track-edge: light-dark(var(--sp-neutral-200), var(--sp-neutral-700));
   --sp-recess-filter-track-edge-active: light-dark(var(--sp-neutral-575), var(--sp-neutral-175));
@@ -952,6 +973,9 @@
   --sp-band-field-edge-active: light-dark(var(--sp-neutral-550), var(--sp-neutral-175));
   --sp-band-off-ring: light-dark(var(--sp-neutral-225), var(--sp-neutral-575));
   --sp-band-enclosure-edge: light-dark(var(--sp-neutral-25), var(--sp-neutral-625));
+  --sp-band-scrollbar-thumb: light-dark(var(--sp-neutral-325), var(--sp-neutral-525));
+  --sp-band-scrollbar-thumb-hover: light-dark(var(--sp-neutral-425), var(--sp-neutral-425));
+  --sp-band-scrollbar-thumb-active: light-dark(var(--sp-neutral-525), var(--sp-neutral-325));
   --sp-band-filter-face: light-dark(var(--sp-neutral-50), var(--sp-neutral-775));
   --sp-band-filter-track-edge: light-dark(var(--sp-neutral-200), var(--sp-neutral-625));
   --sp-band-filter-track-edge-active: light-dark(var(--sp-neutral-575), var(--sp-neutral-100));
@@ -1071,6 +1095,9 @@
   --sp-field-edge-active: light-dark(var(--sp-neutral-500), var(--sp-neutral-150));
   --sp-off-ring: light-dark(var(--sp-neutral-175), var(--sp-neutral-550));
   --sp-enclosure-edge: light-dark(var(--sp-neutral-0), var(--sp-neutral-600));
+  --sp-scrollbar-thumb: light-dark(var(--sp-neutral-275), var(--sp-neutral-500));
+  --sp-scrollbar-thumb-hover: light-dark(var(--sp-neutral-375), var(--sp-neutral-400));
+  --sp-scrollbar-thumb-active: light-dark(var(--sp-neutral-475), var(--sp-neutral-300));
   --sp-filter-face: light-dark(var(--sp-neutral-0), var(--sp-neutral-750));
   --sp-filter-track-edge: light-dark(var(--sp-neutral-150), var(--sp-neutral-600));
   --sp-filter-track-edge-active: light-dark(var(--sp-neutral-525), var(--sp-neutral-75));
@@ -1186,6 +1213,9 @@
   --sp-recess-field-edge-active: light-dark(var(--sp-neutral-525), var(--sp-neutral-200));
   --sp-recess-off-ring: light-dark(var(--sp-neutral-200), var(--sp-neutral-600));
   --sp-recess-enclosure-edge: light-dark(var(--sp-neutral-0), var(--sp-neutral-650));
+  --sp-recess-scrollbar-thumb: light-dark(var(--sp-neutral-300), var(--sp-neutral-550));
+  --sp-recess-scrollbar-thumb-hover: light-dark(var(--sp-neutral-400), var(--sp-neutral-450));
+  --sp-recess-scrollbar-thumb-active: light-dark(var(--sp-neutral-500), var(--sp-neutral-350));
   --sp-recess-filter-face: light-dark(var(--sp-neutral-25), var(--sp-neutral-800));
   --sp-recess-filter-track-edge: light-dark(var(--sp-neutral-175), var(--sp-neutral-650));
   --sp-recess-filter-track-edge-active: light-dark(var(--sp-neutral-550), var(--sp-neutral-125));
@@ -1313,6 +1343,9 @@
   --sp-band-field-edge-active: light-dark(var(--sp-neutral-525), var(--sp-neutral-125));
   --sp-band-off-ring: light-dark(var(--sp-neutral-200), var(--sp-neutral-525));
   --sp-band-enclosure-edge: light-dark(var(--sp-neutral-0), var(--sp-neutral-575));
+  --sp-band-scrollbar-thumb: light-dark(var(--sp-neutral-300), var(--sp-neutral-475));
+  --sp-band-scrollbar-thumb-hover: light-dark(var(--sp-neutral-400), var(--sp-neutral-375));
+  --sp-band-scrollbar-thumb-active: light-dark(var(--sp-neutral-500), var(--sp-neutral-275));
   --sp-band-filter-face: light-dark(var(--sp-neutral-25), var(--sp-neutral-725));
   --sp-band-filter-track-edge: light-dark(var(--sp-neutral-175), var(--sp-neutral-575));
   --sp-band-filter-track-edge-active: light-dark(var(--sp-neutral-550), var(--sp-neutral-50));
@@ -1422,6 +1455,9 @@
   --sp-field-edge-active: var(--sp-recess-field-edge-active);
   --sp-off-ring: var(--sp-recess-off-ring);
   --sp-enclosure-edge: var(--sp-recess-enclosure-edge);
+  --sp-scrollbar-thumb: var(--sp-recess-scrollbar-thumb);
+  --sp-scrollbar-thumb-hover: var(--sp-recess-scrollbar-thumb-hover);
+  --sp-scrollbar-thumb-active: var(--sp-recess-scrollbar-thumb-active);
   --sp-filter-face: var(--sp-recess-filter-face);
   --sp-filter-track-edge: var(--sp-recess-filter-track-edge);
   --sp-filter-track-edge-active: var(--sp-recess-filter-track-edge-active);
@@ -1525,6 +1561,9 @@
   --sp-field-edge-active: var(--sp-band-field-edge-active);
   --sp-off-ring: var(--sp-band-off-ring);
   --sp-enclosure-edge: var(--sp-band-enclosure-edge);
+  --sp-scrollbar-thumb: var(--sp-band-scrollbar-thumb);
+  --sp-scrollbar-thumb-hover: var(--sp-band-scrollbar-thumb-hover);
+  --sp-scrollbar-thumb-active: var(--sp-band-scrollbar-thumb-active);
   --sp-filter-face: var(--sp-band-filter-face);
   --sp-filter-track-edge: var(--sp-band-filter-track-edge);
   --sp-filter-track-edge-active: var(--sp-band-filter-track-edge-active);

@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Fold } from '@/components/ui/fold';
 import { Pill } from '@/components/ui/pill';
 import { useScreenSettled } from '@/components/ui/screen-settled';
+import { useScrollbar } from '@/components/ui/scrollbar';
 
 type Entry = History['revisions'][number] & { sample?: true };
 
@@ -110,6 +111,7 @@ export function RulebookHistory({
 }) {
   const [open, setOpen] = useState(false);
   const settled = useScreenSettled();
+  const scroller = useScrollbar<HTMLDivElement>();
   const trigger = useRef<HTMLButtonElement>(null);
   const targetId = target?.id;
 
@@ -150,7 +152,7 @@ export function RulebookHistory({
           aside={null}
           width="fixed"
         >
-          <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto p-3">
             {target && !selected ? (
               <p role="status" className="text-meta text-muted">
                 {target.loading

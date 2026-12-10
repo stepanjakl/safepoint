@@ -27,6 +27,7 @@ import type {
 } from '@/lib/engine/debug';
 import { DRAFTING_MODELS, type DraftingModel } from '@/lib/models';
 import { TabSwap } from '@/components/ui/swap';
+import { useScrollbar } from '@/components/ui/scrollbar';
 
 export type Debugging = { kind: 'draft' } | { kind: 'rule'; id: string };
 
@@ -93,8 +94,10 @@ function KindPill({ kind }: { kind: AccountedSentence['kind'] }) {
 const TAB_BODY = 'flex min-h-0 min-w-0 flex-1 flex-col';
 
 function Scroller({ label, children }: { label: string; children: ReactNode }) {
+  const scroller = useScrollbar<HTMLDivElement>();
   return (
     <div
+      ref={scroller}
       tabIndex={0}
       role="region"
       aria-label={label}

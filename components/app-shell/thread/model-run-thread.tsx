@@ -50,6 +50,7 @@ import { type HeldWriteCheck } from '@/components/engine/write-controls';
 import type { DataTabs } from '@/components/engine/data-drawer';
 import { SheetReadCard, type RunRead } from '@/components/engine/read-step';
 import { Reveal } from '@/components/ui/reveal';
+import { ScrollBox } from '@/components/ui/scrollbar';
 import { useScreenSettled } from '@/components/ui/screen-settled';
 import { useRunDebug } from '@/components/engine/run-parts';
 import type { ModelPlan } from '@/lib/models';
@@ -758,13 +759,14 @@ function ModelOutput({
                   </time>
                 </p>
                 {shown ? (
-                  <pre
+                  <ScrollBox
+                    as="pre"
                     tabIndex={0}
                     aria-label={`${type}, as it came`}
                     className="bg-surface-inset rounded-control value text-meta max-h-64 overflow-auto p-3 break-all whitespace-pre-wrap"
                   >
                     {shown}
-                  </pre>
+                  </ScrollBox>
                 ) : null}
               </m.li>
             );

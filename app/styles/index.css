@@ -23,6 +23,8 @@
 @import '../../components/ui/fold.css';
 @import '../../components/ui/filter-tabs.css';
 @import '../../components/ui/edge-scroll.css';
+@import 'overlayscrollbars/styles/overlayscrollbars.css' layer(base);
+@import '../../components/ui/scrollbar.css';
 @import '../../components/app-shell/thread/thread-step.css';
 @import '../../components/app-shell/drawer-overlay.css';
 @import '../../components/app-shell/thread/request-bubble.css';

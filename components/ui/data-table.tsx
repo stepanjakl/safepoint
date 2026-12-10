@@ -1,5 +1,6 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 
+import { ScrollBox } from '@/components/ui/scrollbar';
 import { cx } from '@/lib/ui/cx';
 
 export function DataTable({
@@ -15,18 +16,28 @@ export function DataTable({
 }) {
   const Element = as as 'article';
   const standard = variant === 'standard';
+  if (!standard)
+    return (
+      <ScrollBox
+        as={as}
+        {...props}
+        className={cx(
+          'bg-surface-inset rounded-control min-w-0 overflow-auto',
+          className,
+        )}
+      >
+        {children}
+      </ScrollBox>
+    );
   return (
     <Element
       {...props}
       className={cx(
-        'min-w-0',
-        standard
-          ? 'data-table-card ground-raised bg-surface-primary rounded-shell'
-          : 'bg-surface-inset rounded-control overflow-auto',
+        'data-table-card ground-raised bg-surface-primary rounded-shell min-w-0',
         className,
       )}
     >
-      {standard ? <div className="data-table-clip">{children}</div> : children}
+      <div className="data-table-clip">{children}</div>
     </Element>
   );
 }

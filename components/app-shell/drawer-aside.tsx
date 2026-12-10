@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { cx } from '@/lib/ui/cx';
 import { useScreenSettled } from '@/components/ui/screen-settled';
+import { useScrollbar } from '@/components/ui/scrollbar';
 
 export type SwapDirection = 'up' | 'down';
 
@@ -204,6 +205,7 @@ function AsideContent({
   inert?: boolean;
   onAnimationEnd?: (event: AnimationEvent<HTMLDivElement>) => void;
 }) {
+  const scroller = useScrollbar<HTMLDivElement>();
   const swapProps = {
     inert,
     'aria-hidden': inert || undefined,
@@ -251,6 +253,7 @@ function AsideContent({
       <div
         key={persistentBand ? layer.key : undefined}
         {...(persistentBand ? swapProps : {})}
+        ref={scroller}
         className={cx(
           'swap-body overflow-y-auto overscroll-contain',
           persistentBand ? cx('row-start-3', swapClass) : undefined,

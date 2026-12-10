@@ -438,6 +438,11 @@ const FOLLOWING_BY_FILE = {
     '--sp-off-ring': { light: 175, dark: -200 },
     '--sp-enclosure-edge': { light: -25, dark: -150 },
   },
+  'components/ui/scrollbar.css': {
+    '--sp-scrollbar-thumb': { light: 275, dark: -250 },
+    '--sp-scrollbar-thumb-hover': { light: 375, dark: -350 },
+    '--sp-scrollbar-thumb-active': { light: 475, dark: -450 },
+  },
   'components/ui/filter-tabs.css': {
     '--sp-filter-face': { light: 0, dark: 0 },
     '--sp-filter-track-edge': { light: 150, dark: -150 },

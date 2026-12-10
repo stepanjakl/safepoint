@@ -24,6 +24,7 @@ import {
 } from './assistant-context';
 import { AssistantMark } from './assistant-mark';
 import { useAssistant, type Consultation } from './assistant-state';
+import { useScrollbar } from '@/components/ui/scrollbar';
 
 const PROMPTS = [
   'Explain this run',
@@ -57,6 +58,7 @@ export function AssistantPanel({
   const suggesting = draft === '' && !consultation;
   const asking = useLoader(consultation?.state === 'asking');
   const [notice, setNotice] = useState('');
+  const scroller = useScrollbar<HTMLDivElement>();
   useEffect(() => {
     if (initialFocus.current) composer.current?.focus({ preventScroll: true });
   }, [composer]);
@@ -94,7 +96,10 @@ export function AssistantPanel({
           </IconButton>
         </span>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div
+        ref={scroller}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      >
         {consultation ? (
           <section aria-label="Answer" className="grid gap-3">
             <p className="text-body text-muted-strong">

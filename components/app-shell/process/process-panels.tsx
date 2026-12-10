@@ -22,6 +22,7 @@ import { useAsidePanel } from '@/components/app-shell/use-aside-panel';
 import { SECTION } from './panel-parts';
 import { SectionRow } from '@/components/app-shell/runs/section-row';
 import type { ProcessTab } from './process-tab-store';
+import { useScrollbar } from '@/components/ui/scrollbar';
 
 const COLUMNS = 'grid h-full min-h-0 grid-cols-[minmax(0,1fr)]';
 const ONE_ROW = 'shell:grid-rows-[minmax(0,1fr)]';
@@ -44,6 +45,8 @@ export function ProcessPanels({
     next,
     draft,
   } = useInstructions(process.id, process.instructions);
+  const listScroller = useScrollbar<HTMLDivElement>();
+  const emptyScroller = useScrollbar<HTMLDivElement>();
   const draftAction = draft === null ? 'New version' : `Continue ${next}`;
 
   const place = (view: AsideView) => {
@@ -151,6 +154,7 @@ export function ProcessPanels({
       onKeyDownCapture={onKeyDownCapture}
     >
       <div
+        ref={listScroller}
         className={cx(
           'process-panel-list sheet-bleed shell:min-h-0 shell:overflow-y-auto shell:overscroll-contain min-w-0',
           tab !== 'instructions' && 'sheet-bleed-head',
@@ -209,7 +213,10 @@ export function ProcessPanels({
           )}
         />
       ) : opensDetail ? (
-        <div className="@sheet-wide/sheet:flex hidden min-h-0 flex-col overflow-y-auto px-8">
+        <div
+          ref={emptyScroller}
+          className="@sheet-wide/sheet:flex hidden min-h-0 flex-col overflow-y-auto px-8"
+        >
           <EmptyState role="status" title="No version open.">
             Choose a version to read it and see what changed in it.
           </EmptyState>

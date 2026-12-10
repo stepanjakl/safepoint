@@ -944,6 +944,67 @@ bites through. And the content steps in by `--spacing-control-edge`, the width
 `control-face` draws, which the notch pulls back over with `-mt-control-edge
 -mr-control-edge`.
 
+### Scrollbars
+
+A vertical scroller takes `useScrollbar()` (`components/ui/scrollbar.tsx`) as its
+ref, passing on any ref it already had (`useScrollbar(scrollRef)`). It draws an
+OverlayScrollbars thumb over the content: no gutter, so a scroller's insets
+against the pane's highlight hold whether the system shows scrollbars or not; a
+pill that widens under the pointer, shown on scroll or pointer movement and
+hidden after a pause. The thumb is painted in `--sp-scrollbar-thumb*`,
+following roles in `components/ui/scrollbar.css`, so it keeps its distance from
+whichever surface it crosses. A device with no fine pointer keeps its native
+scrollbar.
+
+- **The scroller stays the scroller.** The library is handed the element as
+  both target and viewport, so it wraps nothing: sticky heads, `follow-run.ts`
+  (which finds the scroller by its computed `overflow-y`) and `watchScrollBox`
+  all see the same element.
+- **The bars live beside it, not in it.** Left inside the scroller, the library
+  pins them with a transform written on every scroll event, a frame behind the
+  compositor's scroll, and the bar shakes. They are slotted into the scroller's
+  parent instead and placed over the scroller's box by `placeScrollbars`, which
+  writes `--scrollbar-box-*`, `--scrollbar-start` and `--scrollbar-end` on each
+  bar and runs only when a size changes, never on scroll.
+- **They sit inside what can be seen.** The box is the scroller's, clipped by
+  every ancestor that clips (a bleeding column runs past its frame). The bar
+  starts below the sticky heads at the scroller's top and stops where a corner
+  on its side begins: the radius of an ancestor whose corner meets the box's.
+  Ends and side then keep one gap, `--scrollbar-inset`, in every section.
+- **Thickness follows the section and the edge mode.** A box at least 32rem wide
+  takes `--scrollbar-thumb-wide*` (`data-wide`), a narrower one
+  `--scrollbar-thumb*`; the retina edge mode takes half a pixel off each, as it
+  does for the other edges.
+- **Its stylesheet sits in the base layer.** `index.css` imports
+  `overlayscrollbars.css` with `layer(base)`. Unlayered, its `overflow: auto`
+  and `[data-overlayscrollbars-viewport]` overflow rules would beat the
+  responsive utilities (`shell:overflow-y-auto`) that decide where an element
+  scrolls at all, and in `components` its higher-specificity placement rules
+  would beat the theme's.
+- **It shows for the reader's scrolling, not the app's.** A scroll with no
+  wheel, key, pointer or touch input on the scroller or its bars in the last
+  250ms (following a run, restoring a position) marks the bars `data-quiet`,
+  which hides them until the next input; otherwise the follow would flash the
+  bar, and its thumb would resize in view as the thread grows. A thumb that
+  does change length while shown eases it (`--ease-fold`); the bar's own box
+  only fades.
+- **Its focus restore is limited.** On setup and teardown the library calls
+  `focus()` on whatever element is already focused, to keep focus while it
+  rearranges markup, which it does not do here. React Aria patches `focus()` to
+  note that the next focus event was caused by code; focusing the element that
+  already has focus fires no event, so the note goes stale and the next real
+  focus is read as pointer input. A tooltip then never opens on keyboard
+  focus after a mouse movement (`e2e/design/visual.spec.ts`, the `tooltip`
+  state, caught it). `keepingFocus` lets that call through only when focus
+  really has moved: the library also focuses a probe element of its own while
+  it sets up, and swallowing the restore after that lost focus to the body
+  (`e2e/shell/process-panels.spec.ts`: Escape stopped closing the drawer).
+
+An element that cannot call a hook takes `ScrollBox` from the same module (a
+compact `DataTable`, a model output's `pre`); `data-table.tsx` stays a server
+module because server components read its class constants. Horizontal strips
+hide their scrollbar instead (`edge-scroll`).
+
 ### rem for what scales, px for what must not
 
 Structural header, footer and section boundaries use `--section-rule-width`

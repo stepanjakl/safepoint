@@ -23,6 +23,7 @@ import { MENU_LEVEL_BUTTON, MENU_RAIL, MenuIcon } from './menu-parts';
 import { NavigationDrawerContext } from './navigation-drawer';
 import { ProcessRunsBadge } from './process-runs-badge';
 import { ROW_HEIGHT, type ProcessReorder } from './use-process-reorder';
+import { useScrollbar } from '@/components/ui/scrollbar';
 
 const ROW_BADGE = cx(
   'rounded-full text-micro font-mono inline-flex h-5 flex-none items-center justify-center [font-weight:var(--sp-mono-weight-strong)] select-none',
@@ -92,6 +93,7 @@ export function ProcessList({
     escapeDrag,
     moveFromKeyboard,
   } = reorder;
+  const scroller = useScrollbar(scrollRef);
   const [rowAnchors] = useState(
     () => new Map<string, { current: HTMLLIElement | null }>(),
   );
@@ -125,7 +127,7 @@ export function ProcessList({
       ) : null}
       <div className="process-list-fade shell:min-h-0 shell:flex-1 relative flex flex-col">
         <div
-          ref={scrollRef}
+          ref={scroller}
           className="shell:min-h-0 shell:flex-1 shell:overflow-y-auto shell:overscroll-contain shell:py-menu-fade shell:-mx-menu-drag-edge shell:px-menu-drag-edge"
         >
           <ol

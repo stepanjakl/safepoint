@@ -47,6 +47,7 @@ import {
 import { TAB_PACE, useSwap } from '@/components/ui/swap';
 import { watchScrollBox } from '@/components/ui/edge-scroll';
 import { motionTime } from '@/lib/ui/motion-time';
+import { useScrollbar } from '@/components/ui/scrollbar';
 
 const ProcessPanels = lazyComponent(() =>
   import('./process-panels').then((module) => module.ProcessPanels),
@@ -166,7 +167,7 @@ export function ProcessSheet({
           },
     currentVersion: version,
   };
-  const scrollRuns = useVerticalScrollFade();
+  const scrollRuns = useScrollbar(useVerticalScrollFade<HTMLElement>());
   const hasLiveThread = liveThread !== undefined;
   const asksForMockRun = initialRunId === NEW_MOCK_RUN;
   const selection = useRunSelectionState({
@@ -369,8 +370,12 @@ function rising(element: Element) {
 }
 
 function RunsDetail({ children }: { children: ReactNode }) {
+  const scroller = useScrollbar<HTMLDivElement>();
   return (
-    <div className="process-runs-detail shell:min-h-0 shell:min-w-0 shell:overflow-y-auto shell:overscroll-contain relative">
+    <div
+      ref={scroller}
+      className="process-runs-detail shell:min-h-0 shell:min-w-0 shell:overflow-y-auto shell:overscroll-contain relative"
+    >
       {children}
     </div>
   );
@@ -387,9 +392,13 @@ export function SinglePanel({
   width?: 'reading' | 'wide' | 'full';
   children: ReactNode;
 }) {
+  const scroller = useScrollbar<HTMLDivElement>();
   return (
     <div className="process-panels grid h-full min-h-0 grid-cols-[minmax(0,1fr)]">
-      <div className="process-panel-list sheet-bleed sheet-bleed-head sheet-bleed-end sheet-bleed-end-head shell:min-h-0 shell:overflow-y-auto shell:overscroll-contain flex min-w-0 flex-col">
+      <div
+        ref={scroller}
+        className="process-panel-list sheet-bleed sheet-bleed-head sheet-bleed-end sheet-bleed-end-head shell:min-h-0 shell:overflow-y-auto shell:overscroll-contain flex min-w-0 flex-col"
+      >
         <SectionRow id={id} title={title} />
         <section
           aria-labelledby={id}

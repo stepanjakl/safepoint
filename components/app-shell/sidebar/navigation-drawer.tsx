@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Notch } from '@/components/ui/notch';
 import { PANEL } from '../drawer-aside';
 import { DrawerOverlay } from '../drawer-overlay';
+import { useScrollbar } from '@/components/ui/scrollbar';
 
 export const NavigationDrawerContext = createContext<{
   id: string;
@@ -61,6 +62,7 @@ export function NavigationNotch() {
 
 export function NavigationDrawer({ children }: { children: ReactNode }) {
   const drawer = useContext(NavigationDrawerContext);
+  const scroller = useScrollbar<HTMLDivElement>();
   if (!drawer) return null;
 
   return (
@@ -78,7 +80,10 @@ export function NavigationDrawer({ children }: { children: ReactNode }) {
         <Heading slot="title" className="sr-only">
           Menu
         </Heading>
-        <div className="min-h-0 flex-1 overflow-y-auto [&>aside]:min-h-full">
+        <div
+          ref={scroller}
+          className="min-h-0 flex-1 overflow-y-auto [&>aside]:min-h-full"
+        >
           {children}
         </div>
       </div>
