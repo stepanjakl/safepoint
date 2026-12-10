@@ -615,6 +615,15 @@ CSS's own keywords (`ease`, `ease-out`, `linear` …) are names already and stay
 
 **Verify motion by measurement and by eye.** Sample layout every frame across a change, reading after the page's own resize handling: a read made earlier sees a frame that is never painted. Freeze animations at chosen times to inspect frames. Judge the feel of alternatives side by side on a workbench page, on one clock, with a slow-motion switch -- `/workbench/run` has one for the thread.
 
+## Sound
+
+Sounds are synthesised in the page from a few tones each (`components/ui/sound.ts`), so there are no audio files and every sound is tuned as one family. The person chooses a level in Settings (`safepoint.sounds.v1`): **Off** (the default), **Key moments**, or **All**. `/workbench/sounds` plays each one, whatever the setting.
+
+- **Key moments** are the ones a person would want to hear: a decision (`DecisionButton` plays `accept` or `deny` itself), work that finished or failed (`useJobSound`, which plays `done` only when the tab is hidden or the job ran five seconds or more, and `failed` always), a run that starts waiting (`turn`, from the sidebar's runs badge), and a copy (`copied`).
+- **All** adds a mark to every control, from one document-level listener (`components/ui/control-sounds.tsx`) that reads the control's role: a switch or checkbox plays on or off, a tab, radio or toggle plays `select`, an option, menu item or native `<select>` plays `pick`, a button with words plays `press`, and an icon-only button or a link plays `tap`. Keyboard presses are heard too: React Aria prevents the native click on Enter and Space, so the listener reads the key as well and ignores the click that may follow it.
+- A control that plays its own sound carries `data-sound`, and the listener leaves it, and anything inside it, alone. Never call `playSound` for an ordinary control: the listener already covers it, and a second call doubles the sound.
+- A sound is never the only signal. Whatever it marks is already shown and, where it matters, announced.
+
 ## Conventions
 
 ### Reasons live here, not in comments
@@ -775,6 +784,10 @@ Check each of these in the browser rather than by eye: read the boxes (`getBound
 ### A placeholder is drawn live
 
 A control the product will have but does not yet is drawn as it will be: focusable and lit on hover, announced as unavailable (`aria-disabled`, never `isDisabled`, which greys it), its tooltip its name alone. A choice it will offer shows only the choices that would be valid -- Add tab lists only tabs the sheet already has -- with the items disabled until the choice is wired.
+
+### A tooltip's trigger rests while its region is inert
+
+Closed panels and the sidebar's other levels stay mounted and `inert`. React Aria checks each tooltip trigger as it is enabled and warns that an inert one cannot take focus, once per trigger. `Tooltip` (`components/ui/tooltip.tsx`) therefore keeps its `Focusable` disabled while the trigger sits inside an `inert` region, watching the attribute, and enables it once the region opens; then the check runs for real. The trigger is read a frame after mount or a change, because a region often turns inert in the commit straight after its content mounts, and reading sooner enables the trigger just as it goes inert. Nothing can reach an inert trigger, so nothing is lost meanwhile.
 
 ### Do not put two utilities for the same property on one element
 

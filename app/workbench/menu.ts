@@ -196,6 +196,12 @@ export const WORKBENCH_GROUPS: readonly WorkbenchGroup[] = [
           'Text buttons at candidate corner radii, beside the tabs and status pills they should read apart from.',
       },
       {
+        href: '/workbench/sounds',
+        title: 'Sounds',
+        summary:
+          'Every interface sound, synthesised in the page, at the level that plays it: key moments, and every control.',
+      },
+      {
         href: '/workbench/section-transitions',
         title: 'Section transitions',
         summary:

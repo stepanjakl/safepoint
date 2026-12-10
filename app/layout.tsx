@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { DEFAULT_EDGE_PRESET } from '@/components/dev/design-preferences';
 import { DesignPreferencesScript } from '@/components/dev/design-preferences-script';
 import { QueryProvider } from '@/components/trpc/provider';
+import { ControlSounds } from '@/components/ui/control-sounds';
 import { DevicePixelScript } from '@/components/ui/device-pixel-script';
 import { DEFAULT_MONO, DEFAULT_THEME } from '@/lib/ui/typography';
 
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to review
         </a>
         <QueryProvider>{children}</QueryProvider>
+        <ControlSounds />
         <DevTools />
       </body>
     </html>

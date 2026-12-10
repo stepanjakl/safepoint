@@ -162,7 +162,11 @@ function FormulaLine({
           </span>
         ) : about ? (
           <Tooltip key={key} label={whole} description={about}>
-            <span tabIndex={0} className={cx(DOTTED, 'cursor-help')}>
+            <span
+              role="button"
+              tabIndex={0}
+              className={cx(DOTTED, 'cursor-help select-text')}
+            >
               {whole}
             </span>
           </Tooltip>
@@ -190,7 +194,11 @@ function FormulaLine({
           label={bare}
           description="The value being proposed. Each example sets it, to show where the check holds and where it fails."
         >
-          <span tabIndex={0} className={cx(TRIED_VARIABLE, 'cursor-help')}>
+          <span
+            role="button"
+            tabIndex={0}
+            className={cx(TRIED_VARIABLE, 'cursor-help select-text')}
+          >
             {bare}
           </span>
         </Tooltip>,

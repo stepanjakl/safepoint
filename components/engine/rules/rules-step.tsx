@@ -59,6 +59,7 @@ import { Button } from '@/components/ui/button';
 import { FadeInPlace } from '@/components/ui/fade-in-place';
 import { Fold } from '@/components/ui/fold';
 import { Pill, SEVERITY } from '@/components/ui/pill';
+import { useJobSound } from '@/components/ui/use-job-sound';
 import { failureText } from '@/components/trpc/failure';
 import { useTRPC } from '@/components/trpc/provider';
 import { cx } from '@/lib/ui/cx';
@@ -208,6 +209,7 @@ export function RulesStep({
     });
   const shown = current ?? last;
   const latestDrafting = body?.drafting ?? null;
+  useJobSound(latestDrafting?.running ?? false, latestDrafting?.error ?? null);
   const list = useRef<HTMLOListElement>(null);
   const leavingState = useMemo(
     () => ({ shown, drafting: latestDrafting }),

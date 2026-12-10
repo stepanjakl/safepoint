@@ -1,9 +1,12 @@
+'use client';
+
 import Check from 'blode-icons-react/icons/checkmark-1-small';
 import Cross from 'blode-icons-react/icons/cross-small';
 import { Button as AriaButton } from 'react-aria-components';
 import type { ComponentProps, ReactNode } from 'react';
 
 import { MorphingLabel, plainLabel } from '@/components/ui/morphing-text';
+import { playSound } from '@/components/ui/sound';
 import { Tooltip } from '@/components/ui/tooltip';
 import { cx } from '@/lib/ui/cx';
 
@@ -30,7 +33,12 @@ export function DecisionButton({
   const button = (
     <AriaButton
       {...props}
+      onPress={(event) => {
+        playSound(decision);
+        props.onPress?.(event);
+      }}
       aria-label={label}
+      data-sound={decision}
       data-severity={severity}
       className={cx(
         'control-face control-hairline control-tone text-severity-ink interact:control-tone-hover interact:control-tone-ink-hover data-[disabled]:control-off data-[disabled]:text-muted inline-flex cursor-pointer items-center gap-1 font-medium whitespace-nowrap data-[disabled]:cursor-not-allowed',

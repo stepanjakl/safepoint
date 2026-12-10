@@ -46,6 +46,7 @@ import { failureText } from '@/components/trpc/failure';
 import { useTRPC } from '@/components/trpc/provider';
 import { Tooltip } from '@/components/ui/tooltip';
 import { useLoader } from '@/components/ui/working-mark';
+import { useJobSound } from '@/components/ui/use-job-sound';
 import type {
   Calculation,
   CrossCell,
@@ -177,6 +178,7 @@ export function CalculateStep({
   if (current && current !== last) setLast(current);
   const shown = current ?? last;
   const checking = shown?.progress?.running ?? false;
+  useJobSound(checking, shown?.progress?.error ?? null);
   const checkFailure =
     debug && !checking ? (shown?.progress?.error ?? null) : null;
   const busy =

@@ -20,6 +20,14 @@ import {
 } from '@/components/dev/design-preferences';
 import { useNonModalPopover } from '@/components/dev/agentation-popover';
 import { NonModalPopoverPanel } from '@/components/ui/non-modal-popover-panel';
+import {
+  DEFAULT_SOUND_LEVEL,
+  readSoundLevel,
+  setSoundLevel,
+  SOUND_LEVEL_LABELS,
+  SOUND_LEVELS,
+  subscribeSound,
+} from '@/components/ui/sound';
 import { Tooltip } from '@/components/ui/tooltip';
 import { DEFAULT_THEME, type ThemeChoice } from '@/lib/ui/typography';
 import { DISCLOSURE_ICON_BUTTON, MenuIcon } from './menu-parts';
@@ -85,6 +93,11 @@ function AppearanceFields() {
     readEdgePreset,
     () => DEFAULT_EDGE_PRESET,
   );
+  const sounds = useSyncExternalStore(
+    subscribeSound,
+    readSoundLevel,
+    () => DEFAULT_SOUND_LEVEL,
+  );
 
   return (
     <div className="grid gap-2">
@@ -115,6 +128,20 @@ function AppearanceFields() {
           if (preset) setEdgePreset(preset);
         }}
       />
+      <div data-sound="preview" className="grid">
+        <AppearanceField
+          label="Sounds"
+          options={SOUND_LEVELS.map((value) => [
+            value,
+            SOUND_LEVEL_LABELS[value],
+          ])}
+          value={sounds}
+          onChange={(next) => {
+            const level = SOUND_LEVELS.find((value) => value === next);
+            if (level) setSoundLevel(level);
+          }}
+        />
+      </div>
     </div>
   );
 }
@@ -132,11 +159,11 @@ function AppearanceField({
 }) {
   return (
     <label className="relative grid">
-      <span className="text-muted border-rule-faint text-meta pointer-events-none absolute inset-y-1.5 left-0 flex w-14 items-center border-r pl-2.5 font-medium">
+      <span className="text-muted border-rule-faint text-meta pointer-events-none absolute inset-y-1.5 left-0 flex w-16 items-center border-r pl-2.5 font-medium">
         {label}
       </span>
       <select
-        className="field text-meta text-primary min-h-8 cursor-pointer appearance-none py-1 pr-5 pl-17 text-left"
+        className="field text-meta text-primary min-h-8 cursor-pointer appearance-none py-1 pr-8 pl-19 text-left"
         value={value}
         onChange={(event) => onChange(event.currentTarget.value)}
       >

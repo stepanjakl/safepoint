@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 
 import { JOB_POLL_MS } from '@/components/app-shell/runs/run-readiness';
 import { useTRPC } from '@/components/trpc/provider';
+import { useJobSound } from '@/components/ui/use-job-sound';
 import { proposalAsReviewed } from '@/lib/engine/reviewed';
 import type { AppRouter } from '@/server/api/root';
 
@@ -56,5 +57,6 @@ export function useProposal(
     [shown, evaluation],
   );
   const running = shown?.progress?.running ?? false;
+  useJobSound(running, shown?.progress?.error ?? null);
   return { query, asked, start, answer, shown, proposal, running };
 }

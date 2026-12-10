@@ -1,12 +1,14 @@
 'use client';
 
 import {
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import {
   Focusable,
@@ -33,6 +35,47 @@ function arrowPaths(tipRadius: number) {
 }
 
 const ARROW = arrowPaths(ARROW_TIP_RADIUS);
+
+const inertListeners = new Set<() => void>();
+let inertObserver: MutationObserver | null = null;
+
+function watchInert(listener: () => void) {
+  inertListeners.add(listener);
+  inertObserver ??= new MutationObserver(() =>
+    inertListeners.forEach((notify) => notify()),
+  );
+  if (inertListeners.size === 1)
+    inertObserver.observe(document.documentElement, {
+      subtree: true,
+      attributeFilter: ['inert'],
+    });
+  return () => {
+    inertListeners.delete(listener);
+    if (inertListeners.size === 0) inertObserver?.disconnect();
+  };
+}
+
+function useInsideInert(ref: RefObject<HTMLElement | null>) {
+  const [inside, setInside] = useState(true);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    let frame = 0;
+    const read = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() =>
+        setInside(element.closest('[inert]') !== null),
+      );
+    };
+    read();
+    const unwatch = watchInert(read);
+    return () => {
+      cancelAnimationFrame(frame);
+      unwatch();
+    };
+  }, [ref]);
+  return inside;
+}
 
 export function TooltipArrowShape() {
   const inside = `tooltip-arrow-${useId().replace(/[^\w-]/g, '')}`;
@@ -85,6 +128,8 @@ export function Tooltip({
   isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
 }) {
+  const focusRef = useRef<HTMLElement>(null);
+  const insideInert = useInsideInert(focusRef);
   return (
     <TooltipTrigger
       delay={0}
@@ -94,6 +139,8 @@ export function Tooltip({
       onOpenChange={onOpenChange}
     >
       <Focusable
+        ref={focusRef}
+        isDisabled={insideInert}
         onKeyDown={(event) => {
           if (event.key === 'Escape') event.continuePropagation();
         }}

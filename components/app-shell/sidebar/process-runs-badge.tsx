@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 
 import {
   runsTally,
@@ -9,6 +10,7 @@ import {
 import { useTRPC } from '@/components/trpc/provider';
 import { Glyph } from '@/components/ui/glyph';
 import { MorphingText } from '@/components/ui/morphing-text';
+import { playSound } from '@/components/ui/sound';
 import { WorkingMark } from '@/components/ui/working-mark';
 import { plural } from '@/lib/ui/plural';
 
@@ -30,8 +32,10 @@ export function ProcessRunsBadge({
       { retry: false, refetchInterval: REFRESH_MS },
     ),
   );
-  if (!runs.data) return null;
-  const { waiting, working } = runsTally(runs.data);
+  const tally = runs.data ? runsTally(runs.data) : null;
+  useTurnSound(tally?.waiting ?? null);
+  if (!tally) return null;
+  const { waiting, working } = tally;
   if (!waiting && !working) return null;
   const label = waiting
     ? `${name}: ${plural(waiting, 'run waits', 'runs wait')} for you`
@@ -53,4 +57,13 @@ export function ProcessRunsBadge({
       )}
     </span>
   );
+}
+
+function useTurnSound(waiting: number | null) {
+  const known = useRef<number | null>(null);
+  useEffect(() => {
+    if (waiting === null) return;
+    if (known.current !== null && waiting > known.current) playSound('turn');
+    known.current = waiting;
+  }, [waiting]);
 }

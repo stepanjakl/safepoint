@@ -12,6 +12,7 @@ import {
 
 import type { Origin, Origins } from '@/lib/dev/class-origins';
 import type { Site, Stylesheets, Utility } from '@/lib/dev/stylesheets';
+import { playSound } from '@/components/ui/sound';
 
 import { componentsOf, type Written } from './component-source';
 import { hex, paint } from './paint';
@@ -97,13 +98,14 @@ function CopyReference({
           .join('\n'),
       );
       setFeedback({ target, message: 'Copied' });
+      playSound('copied');
     } catch {
       setFeedback({ target, message: 'Copy failed' });
     }
   }
   return (
     <>
-      <button type="button" onClick={copy}>
+      <button type="button" data-sound="copied" onClick={copy}>
         Copy reference
       </button>
       <span role="status">
