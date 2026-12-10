@@ -7,15 +7,15 @@
 /* End of generated roles. */
 :root {
   --scrollbar-inset: 3px;
-  --scrollbar-thumb: 4px;
-  --scrollbar-thumb-hover: 7px;
+  --scrollbar-thumb: 3px;
+  --scrollbar-thumb-hover: 6px;
   --scrollbar-thumb-wide: 5px;
   --scrollbar-thumb-wide-hover: 8px;
 }
 @media (min-resolution: 2dppx) {
   :root[data-edges='retina'] {
-    --scrollbar-thumb: 3.5px;
-    --scrollbar-thumb-hover: 6.5px;
+    --scrollbar-thumb: 3px;
+    --scrollbar-thumb-hover: 5.5px;
     --scrollbar-thumb-wide: 4.5px;
     --scrollbar-thumb-wide-hover: 7.5px;
   }

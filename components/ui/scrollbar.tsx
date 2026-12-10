@@ -19,7 +19,6 @@ const OPTIONS: PartialOptions = {
 
 const WIDE_FROM_REM = 32;
 const USER_SCROLL_WINDOW_MS = 250;
-const SETTLE_MS = 250;
 const USER_INPUT = [
   'wheel',
   'keydown',
@@ -127,18 +126,6 @@ function placeScrollbars(element: HTMLElement, bars: HTMLElement[]) {
   }
 }
 
-function animating(element: HTMLElement) {
-  return element
-    .getAnimations({ subtree: true })
-    .some(
-      (animation) =>
-        !(animation instanceof CSSTransition) &&
-        animation.timeline === document.timeline &&
-        animation.playState === 'running' &&
-        animation.effect?.getTiming().iterations !== Infinity,
-    );
-}
-
 function attach(element: HTMLElement) {
   const slot = element.parentElement;
   if (!slot) return undefined;
@@ -158,32 +145,18 @@ function attach(element: HTMLElement) {
     for (const bar of bars) bar.toggleAttribute(name, on);
   };
   let inputAt = -Infinity;
-  let pressAt = -Infinity;
-  let contentHeight = element.scrollHeight;
-  let settleTimer = 0;
-  const release = () => {
-    settleTimer = window.setTimeout(
-      animating(element) ? release : () => mark('data-settling', false),
-      SETTLE_MS,
-    );
-  };
-  const followContent = () => {
-    const height = element.scrollHeight;
-    if (Math.abs(height - contentHeight) < 1) return;
-    contentHeight = height;
-    if (performance.now() - pressAt <= USER_SCROLL_WINDOW_MS) return;
-    mark('data-settling', true);
-    mark('data-quiet', true);
-    window.clearTimeout(settleTimer);
-    release();
+  let held = false;
+  const hold = () => {
+    const now = Boolean(element.querySelector('[data-scrollbar-hold]'));
+    if (now === held) return;
+    held = now;
+    mark('data-settling', held);
+    if (held) mark('data-quiet', true);
   };
   let frame = 0;
   const place = () => {
     cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
-      placeScrollbars(element, bars);
-      followContent();
-    });
+    frame = requestAnimationFrame(() => placeScrollbars(element, bars));
   };
   const resize = new ResizeObserver(place);
   const watch = () => {
@@ -197,12 +170,19 @@ function attach(element: HTMLElement) {
     place();
   });
   children.observe(element, { childList: true });
+  const holding = new MutationObserver(hold);
+  holding.observe(element, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ['data-scrollbar-hold'],
+  });
+  hold();
   watch();
   window.addEventListener('resize', place);
   placeScrollbars(element, bars);
-  const onInput = (event: Event) => {
+  const onInput = () => {
     inputAt = performance.now();
-    if (event.type !== 'pointermove') pressAt = inputAt;
     mark('data-quiet', false);
   };
   const onScroll = () => {
@@ -218,10 +198,10 @@ function attach(element: HTMLElement) {
     for (const target of listening)
       for (const type of USER_INPUT) target.removeEventListener(type, onInput);
     element.removeEventListener('scroll', onScroll);
-    window.clearTimeout(settleTimer);
     cancelAnimationFrame(frame);
     resize.disconnect();
     children.disconnect();
+    holding.disconnect();
     window.removeEventListener('resize', place);
     keepingFocus(() => instance.destroy());
   };

@@ -1,9 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import type { StepStatus } from '@/lib/shell/model';
 import { prefersReducedMotion } from '@/lib/ui/motion';
 import { useScreenSettled } from '@/components/ui/screen-settled';
+
+export const ThreadOffscreen = createContext(false);
 
 const FOLLOW_SLACK_PX = 24;
 const FOLLOW_STEP_PX = 8;
@@ -81,7 +91,10 @@ export function useFollowRun(
   const offerPending = useRef(false);
   const updateOffer = useRef<(() => void) | null>(null);
   const judgePlace = useRef<(() => void) | null>(null);
-  const settled = useScreenSettled();
+  const offscreen = useContext(ThreadOffscreen);
+  const settled = useScreenSettled() && !offscreen;
+  const settledNow = useRef(settled);
+  const followNow = useRef<(() => void) | null>(null);
   const previousId = useRef<string | undefined>(undefined);
   const previousStatus = useRef<StepStatus | undefined>(undefined);
   const previousCount = useRef<number | undefined>(undefined);
@@ -128,6 +141,7 @@ export function useFollowRun(
     };
 
     const initialCheck = requestAnimationFrame(() => {
+      if (!settledNow.current) return;
       offerPending.current = true;
       checkOffer();
     });
@@ -135,7 +149,14 @@ export function useFollowRun(
     let gliding = false;
     let followedTo: number | undefined;
     let glideLimit: ReturnType<typeof setTimeout> | undefined;
+    followNow.current = () => {
+      if (!pinned.current) return;
+      const target = followTarget(thread, scroller);
+      followedTo = target;
+      scrollToTarget(scroller, target, 'instant');
+    };
     const follow = () => {
+      if (!settledNow.current) return;
       const distance = distanceToTarget();
       if (distance < 1 && !gliding) return;
       gliding =
@@ -195,6 +216,7 @@ export function useFollowRun(
     );
     return () => {
       updateOffer.current = null;
+      followNow.current = null;
       judgePlace.current = null;
       clearTimeout(glideLimit);
       cancelAnimationFrame(initialCheck);
@@ -205,6 +227,18 @@ export function useFollowRun(
       inputs.forEach((type) => window.removeEventListener(type, onUserInput));
     };
   }, [list, resetKey]);
+
+  const wasSettled = useRef(settled);
+  useLayoutEffect(() => {
+    settledNow.current = settled;
+    const arrived = settled && !wasSettled.current;
+    wasSettled.current = settled;
+    if (!arrived) return;
+    followNow.current?.();
+    offerPending.current = true;
+    const frame = requestAnimationFrame(() => updateOffer.current?.());
+    return () => cancelAnimationFrame(frame);
+  }, [settled]);
 
   useEffect(() => {
     if (!settled) return;

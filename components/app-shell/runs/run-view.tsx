@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 import { ProcessSheetActions } from '@/components/app-shell/process/process-sheet';
+import { ThreadOffscreen } from '@/components/app-shell/thread/follow-run';
 import { ThreadPage } from '@/components/app-shell/thread/thread-page';
 import { AlertBox } from '@/components/ui/alert-box';
 import { Button } from '@/components/ui/button';
@@ -115,8 +116,19 @@ export function RunView({
     building === target;
   const loading = useLoader(preparing, RUN_LOADER_DELAY_MS);
   const waitShown = loading.phase === 'shown' || loading.phase === 'slow';
+  const pageOpacity = useRef(1);
+  const [pageShowing, setPageShowing] = useState(true);
+  const followPage = (latest: { opacity?: unknown }) => {
+    const opacity = Number(latest.opacity ?? 1);
+    setPageShowing(opacity >= 1 || opacity > pageOpacity.current);
+    pageOpacity.current = opacity;
+  };
+  const settling = target !== shown || preparing || waitShown || !pageShowing;
 
+  const scrolledFor = useRef(shown);
   useLayoutEffect(() => {
+    if (!waitShown && scrolledFor.current === shown) return;
+    scrolledFor.current = shown;
     const scroller = view.current?.parentElement;
     if (scroller) scroller.scrollTop = 0;
   }, [shown, waitShown]);
@@ -165,7 +177,11 @@ export function RunView({
   };
 
   return (
-    <div ref={view} className="run-view">
+    <div
+      ref={view}
+      className="run-view"
+      data-scrollbar-hold={settling || undefined}
+    >
       {(staged ? [shown, target] : [shown]).map((id) => {
         const active = id === shown;
         const context = active ? pageSelection : selection;
@@ -176,6 +192,7 @@ export function RunView({
               ? {
                   ...layer,
                   animate: waitShown ? { opacity: 0 } : layer.animate,
+                  onUpdate: followPage,
                 }
               : { initial: false, animate: { opacity: 0 } })}
             inert={!active || (shown !== target && preparing) || layer.inert}
@@ -185,15 +202,17 @@ export function RunView({
                 : 'invisible absolute inset-x-0 top-0 h-0 overflow-clip'
             }
           >
-            <RunPage
-              id={id}
-              selection={context}
-              onReady={reportReady}
-              onDrawn={reportDrawn}
-              shown={active}
-            >
-              {page(id, context, active)}
-            </RunPage>
+            <ThreadOffscreen value={!active || settling}>
+              <RunPage
+                id={id}
+                selection={context}
+                onReady={reportReady}
+                onDrawn={reportDrawn}
+                shown={active}
+              >
+                {page(id, context, active)}
+              </RunPage>
+            </ThreadOffscreen>
           </m.div>
         );
       })}

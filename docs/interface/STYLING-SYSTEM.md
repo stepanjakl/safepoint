@@ -512,6 +512,20 @@ for a browser without it), ignoring its own scroll events meanwhile; wheel,
 touch or a key hands control back. An instant catch-up moved the whole thread
 20–100px in a frame when the page grew around it.
 
+**A thread that is not on screen does not follow.** The run view stages the
+next run's page hidden, under its loader, while it reads; a thread there that
+followed its own growth scrolled the shared scroller, so the loader (laid out
+in that scroller) drifted, and "Jump to" was offered for a page nobody could
+see, then withdrawn once the glide arrived after the reveal. So the run view
+wraps each page in `ThreadOffscreen` (`follow-run.ts`) until it starts to
+fade in, and `useFollowRun` counts the screen as unsettled meanwhile: no
+follow, no offer. When it arrives, before paint and with the page still at
+nearly no opacity, a following reader is put straight at the resting place,
+and the offer is judged from there, so the page fades in whole and in place.
+The content itself still lays out while hidden; only following waits. The run
+view resets the scroller to the top when it shows another page or its loader,
+never when the loader goes, or it would undo that placement.
+
 Whether a reader is following is judged once, two frames after the screen
 settles (`useScreenSettled`): they are if they are at the follow point or the
 current step is in view. Read a frame after mount instead, the run screen was
@@ -997,16 +1011,20 @@ scrollbar.
   250ms (following a run, restoring a position) marks the bars `data-quiet`,
   which hides them until the next input; otherwise the follow would flash the
   bar, and its thumb would resize in view as the thread grows.
-- **It fades with the content.** When the content's height changes with no
-  press, key, wheel or touch on that scroller in the last 250ms (a run swapped
-  in, a view loading), the bars take `data-settling`, which hides them even
-  under a moving pointer, until the content has stopped changing and no
-  entrance or exit animation runs inside it. Only clock-driven, finite CSS
-  and Web Animations count: a hover's `CSSTransition` would hold it for as
-  long as the pointer moves over rows, a loader's infinite loop for ever, and
-  a scroll-driven animation (the runs list's `runs-scroll-mask`, on a scroll
-  timeline) always reads as running. A thumb that changes length while shown
-  eases it; the bar's own box only fades.
+- **It fades with the content.** Content that swaps or loads in place marks
+  itself `data-scrollbar-hold` for as long as it is leaving, loading or not
+  yet arriving; while any element inside the scroller carries it, the bars
+  take `data-settling`, which hides them even under a moving pointer, and they
+  stay quiet afterwards until the next input. The run view holds from the
+  moment another run is chosen until the new page starts fading in
+  (`run-view.tsx`, read from the page's opacity as it animates), so the bar
+  leaves with the old run and arrives with the new one. Guessing from the
+  content instead (its height changing, animations running inside it) was
+  tried and dropped: a fade changes no height, the scroller's first child is a
+  `display: contents` layer that never resizes, hover transitions and a
+  scroll-driven mask always read as running, and an empty frame between
+  pages read as settled. A thumb that changes length while shown eases it;
+  the bar's own box only fades.
 - **Its focus restore is limited.** On setup and teardown the library calls
   `focus()` on whatever element is already focused, to keep focus while it
   rearranges markup, which it does not do here. React Aria patches `focus()` to
