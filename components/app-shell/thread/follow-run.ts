@@ -94,7 +94,6 @@ export function useFollowRun(
   const offscreen = useContext(ThreadOffscreen);
   const settled = useScreenSettled() && !offscreen;
   const settledNow = useRef(settled);
-  const followNow = useRef<(() => void) | null>(null);
   const previousId = useRef<string | undefined>(undefined);
   const previousStatus = useRef<StepStatus | undefined>(undefined);
   const previousCount = useRef<number | undefined>(undefined);
@@ -149,12 +148,6 @@ export function useFollowRun(
     let gliding = false;
     let followedTo: number | undefined;
     let glideLimit: ReturnType<typeof setTimeout> | undefined;
-    followNow.current = () => {
-      if (!pinned.current) return;
-      const target = followTarget(thread, scroller);
-      followedTo = target;
-      scrollToTarget(scroller, target, 'instant');
-    };
     const follow = () => {
       if (!settledNow.current) return;
       const distance = distanceToTarget();
@@ -216,7 +209,6 @@ export function useFollowRun(
     );
     return () => {
       updateOffer.current = null;
-      followNow.current = null;
       judgePlace.current = null;
       clearTimeout(glideLimit);
       cancelAnimationFrame(initialCheck);
@@ -234,7 +226,7 @@ export function useFollowRun(
     const arrived = settled && !wasSettled.current;
     wasSettled.current = settled;
     if (!arrived) return;
-    followNow.current?.();
+    judgePlace.current?.();
     offerPending.current = true;
     const frame = requestAnimationFrame(() => updateOffer.current?.());
     return () => cancelAnimationFrame(frame);

@@ -481,6 +481,14 @@ A step the run opens (`ThreadStep`, not a person's click) likewise sets
 `data-open` two frames after its content renders; a person's click opens it at
 once.
 
+**Nothing eases out of sight.** `ThreadStep` and `SmoothHeight` take a change
+in one step when their container is not visible (`checkVisibility` with
+opacity and visibility), and a `Reveal` that mounts inside something invisible
+opens at once; only its entrance is instant, so a later exit still eases. A
+run page that loads hidden otherwise kept easing under opacity 0, so it either
+faded in mid-ease or the next measurement started a 6,000px ease from the
+height the hidden page had a frame before.
+
 **Read a CSS time with its unit.** The production build's minifier rewrites
 `350ms` as `.35s`, so `pacedDuration` reads every token through `cssTimeMs`.
 Reading `parseFloat` made every paced ease in production last 0.35ms -- step
@@ -520,15 +528,42 @@ see, then withdrawn once the glide arrived after the reveal. So the run view
 wraps each page in `ThreadOffscreen` (`follow-run.ts`) until it starts to
 fade in, and `useFollowRun` counts the screen as unsettled meanwhile: no
 follow, no offer. When it arrives, before paint and with the page still at
-nearly no opacity, a following reader is put straight at the resting place,
-and the offer is judged from there, so the page fades in whole and in place.
-The content itself still lays out while hidden; only following waits. The run
-view resets the scroller to the top when it shows another page or its loader,
-never when the loader goes, or it would undo that placement.
+nearly no opacity, whether the reader is following is judged where the run
+view placed them, and the offer from there, so the page fades in whole and in
+place. Arriving does not scroll to the current step: a kept run whose current
+step sat far down opened partway down the page, which read as a place
+remembered from before. The content itself still lays out while hidden; only
+following waits.
 
-Whether a reader is following is judged once, two frames after the screen
-settles (`useScreenSettled`): they are if they are at the follow point or the
-current step is in view. Read a frame after mount instead, the run screen was
+**A run opens at its top, or where it was left.** The run view keeps how far
+each run was scrolled, by run id, in memory only, so moving between runs
+returns to each one's place and a reload starts every run at its top. It
+places the page when it shows another run, after the loader rather than under
+it (under it the run's top is brought into view, so the loader is), and moves
+whichever ancestor scrolls (the document, below the `shell` width). A place
+is read from scrolling while the page is settled, never from the swap's own
+movement. Below the `shell` width the run strip sits above the run in the
+same scroll, so scrolling up to it to pick another run is not read as a
+place, or every run would be left at its top.
+
+**The run page arrives whole.** While the loader shows, the hidden page is
+collapsed (as a staged page is), so the run view keeps the scroller's height
+and the loader, centred in it, stays put; a page laid out under the loader
+grew and shrank the view, and the loader moved by hundreds of pixels at narrow
+widths. When a kept run being restored reports itself ready, `RunPage`
+passes that on only once the page's content has kept one size for two frames
+(`whenStill`, at most 400ms): content that arrives with the data, a rules step's applied rules or a
+`Reveal`, finishes laying out while hidden, so the page fades in at its final
+height and place instead of growing behind the fade. A new run is not held:
+its steps arriving one by one is its entrance, and holding it kept the page
+inert for 240ms after it was drawn, long enough for a click to be lost
+(`e2e/engine/brunch-orders-propose.spec.ts`). A step that loads
+something the page shows counts it in its readiness: `RulesStep` waits for the
+applied rules as well as the rules.
+
+Whether a reader is following is judged once, as the screen settles
+(`useScreenSettled`) and again two frames later if that did not run: they are
+if they are at the follow point or the current step is in view. Read a frame after mount instead, the run screen was
 still entering, the step's box was not where it lands, and a fresh run never
 followed. After that only the reader's own scroll decides. The scroll event of
 an instant follow lands a frame later, after more growth, so judging it by its
@@ -1025,9 +1060,18 @@ scrollbar.
   scroll-driven mask always read as running, and an empty frame between
   pages read as settled. A thumb that changes length while shown eases it;
   the bar's own box only fades.
+- **It moves nothing that is already there.** On setup the library appends
+  the scroller's children to its viewport, and here the viewport is the
+  scroller, so every child was taken out and put back in the same place.
+  Moving a node restarts its CSS animations: a panel set up again on
+  returning to its tab replayed its content's entrance
+  (`e2e/engine/loader-timing.spec.ts`: content already known faded in again).
+  `keepingChildren` makes appending a child already in the scroller a no-op
+  while setup runs; the library appends them all in order, so the order it
+  would have produced is the order they already have.
 - **Its focus restore is limited.** On setup and teardown the library calls
   `focus()` on whatever element is already focused, to keep focus while it
-  rearranges markup, which it does not do here. React Aria patches `focus()` to
+  rearranges markup. React Aria patches `focus()` to
   note that the next focus event was caused by code; focusing the element that
   already has focus fires no event, so the note goes stale and the next real
   focus is read as pointer input. A tooltip then never opens on keyboard

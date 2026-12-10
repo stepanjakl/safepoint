@@ -192,7 +192,10 @@ export function RulesStep({
         ),
       );
   }, [body]);
-  useStepReady(settledOnce(asked), onReadyChange);
+  useStepReady(
+    settledOnce(asked) && (rulebook === null || mock || settledOnce(applied)),
+    onReadyChange,
+  );
   const [last, setLast] = useState<{
     set: DefinitionSet;
     names: Record<string, string>;

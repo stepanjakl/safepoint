@@ -63,9 +63,19 @@ function RevealPanel({
   const root = useRef<(HTMLDivElement & HTMLLIElement) | null>(null);
   const [travel, setTravel] = useState(0);
   const [painted, setPainted] = useState(shownAtStart || still);
+  const [unseen, setUnseen] = useState(false);
   const attach = useCallback((element: HTMLDivElement & HTMLLIElement) => {
     root.current = element;
     setTravel(pacedDuration(element, 'fold', element.scrollHeight) / 1000);
+    if (
+      element.parentElement?.checkVisibility({
+        opacityProperty: true,
+        visibilityProperty: true,
+      }) === false
+    ) {
+      setUnseen(true);
+      setPainted(true);
+    }
     let second = 0;
     const first = requestAnimationFrame(() => {
       second = requestAnimationFrame(() => setPainted(true));
@@ -77,6 +87,7 @@ function RevealPanel({
     };
   }, []);
   const pace = still ? { duration: 0 } : null;
+  const arrival = still || unseen ? { duration: 0 } : null;
   return (
     <Root
       ref={attach}
@@ -90,7 +101,7 @@ function RevealPanel({
           : {
               height: 'auto',
               opacity: 1,
-              transition: pace ?? {
+              transition: arrival ?? {
                 height: { duration: travel, ease: FOLD_EASE },
                 opacity: { duration: DURATION_STATE, delay: travel },
               },

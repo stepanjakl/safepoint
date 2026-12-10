@@ -45,6 +45,21 @@ function keepingFocus<R>(run: () => R): R {
   }
 }
 
+function keepingChildren<R>(element: HTMLElement, run: () => R): R {
+  Object.defineProperty(element, 'appendChild', {
+    configurable: true,
+    value: (node: Node) =>
+      node.parentNode === element
+        ? node
+        : HTMLElement.prototype.appendChild.call(element, node),
+  });
+  try {
+    return run();
+  } finally {
+    delete (element as { appendChild?: unknown }).appendChild;
+  }
+}
+
 function assign<T>(ref: Ref<T> | undefined, element: T | null) {
   if (typeof ref === 'function') {
     const cleanup = ref(element);
@@ -130,13 +145,15 @@ function attach(element: HTMLElement) {
   const slot = element.parentElement;
   if (!slot) return undefined;
   const instance = keepingFocus(() =>
-    OverlayScrollbars(
-      {
-        target: element,
-        elements: { viewport: element },
-        scrollbars: { slot },
-      },
-      OPTIONS,
+    keepingChildren(element, () =>
+      OverlayScrollbars(
+        {
+          target: element,
+          elements: { viewport: element },
+          scrollbars: { slot },
+        },
+        OPTIONS,
+      ),
     ),
   );
   const { scrollbarVertical, scrollbarHorizontal } = instance.elements();

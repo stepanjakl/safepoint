@@ -19,8 +19,6 @@ import { Button } from '@/components/ui/button';
 import { useSwap } from '@/components/ui/swap';
 import { Loader } from '@/components/ui/loader';
 import { useLoader } from '@/components/ui/working-mark';
-
-const RUN_LOADER_DELAY_MS = 600;
 import { KeyHint } from '@/components/ui/key-hint';
 import {
   useScreenArriving,
@@ -37,7 +35,12 @@ import {
 } from './run-selection';
 import { RunReadiness } from './run-readiness';
 
+const RUN_LOADER_DELAY_MS = 600;
+const STILL_FRAMES = 2;
+const STILL_PATIENCE_MS = 400;
+
 const NONE = '';
+const places = new Map<string, number>();
 const PENDING = '\u0000pending';
 
 export function RunView({
@@ -69,11 +72,11 @@ export function RunView({
       ? PENDING
       : keyOf(selection?.selected ?? NONE);
   const [readiness, setReadiness] = useState<Record<string, boolean>>({});
+  const pages = useRef(new Map<string, HTMLElement>());
+  const pageOf = useCallback((id: string) => pages.current.get(id), []);
   const [drawn, setDrawn] = useState<Record<string, true>>({});
   const failure = instructions?.runId === target ? instructions : null;
-  const waitForThread = Boolean(
-    selection?.live?.kept.readId && !selection.live.mock,
-  );
+  const waitForThread = restoresThread(selection);
   const preparing =
     target === PENDING || (waitForThread && readiness[target] !== true);
   const { shown, layer } = useSwap(
@@ -118,20 +121,46 @@ export function RunView({
   const waitShown = loading.phase === 'shown' || loading.phase === 'slow';
   const pageOpacity = useRef(1);
   const [pageShowing, setPageShowing] = useState(true);
+  const [pageGone, setPageGone] = useState(false);
   const followPage = (latest: { opacity?: unknown }) => {
     const opacity = Number(latest.opacity ?? 1);
-    setPageShowing(opacity >= 1 || opacity > pageOpacity.current);
+    const previous = pageOpacity.current;
     pageOpacity.current = opacity;
+    setPageGone(opacity <= 0);
+    if (opacity === previous) return;
+    setPageShowing(opacity >= 1 || (opacity > 0 && opacity > previous));
   };
   const settling = target !== shown || preparing || waitShown || !pageShowing;
+  const pageCollapsed = waitShown && pageGone;
 
-  const scrolledFor = useRef(shown);
+  const run = pageSelection?.selected ?? shown;
+  const placedFor = useRef<string | null>(null);
   useLayoutEffect(() => {
-    if (!waitShown && scrolledFor.current === shown) return;
-    scrolledFor.current = shown;
-    const scroller = view.current?.parentElement;
-    if (scroller) scroller.scrollTop = 0;
-  }, [shown, waitShown]);
+    if (!view.current) return;
+    if (waitShown) {
+      placedFor.current = null;
+      placeRun(view.current, 0);
+      return;
+    }
+    if (placedFor.current === run) return;
+    placedFor.current = run;
+    placeRun(view.current, places.get(run) ?? 0);
+  }, [run, waitShown, pageCollapsed]);
+
+  const keeping = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    keeping.current = settling ? null : run;
+  });
+  useEffect(() => {
+    const keep = () => {
+      if (!keeping.current || !view.current) return;
+      const into = scrolledInto(view.current);
+      if (into !== undefined) places.set(keeping.current, into);
+    };
+    document.addEventListener('scroll', keep, { capture: true, passive: true });
+    return () =>
+      document.removeEventListener('scroll', keep, { capture: true });
+  }, []);
 
   const page = (
     id: string,
@@ -188,6 +217,10 @@ export function RunView({
         return (
           <m.div
             key={id}
+            ref={(element: HTMLDivElement | null) => {
+              if (element) pages.current.set(id, element);
+              else pages.current.delete(id);
+            }}
             {...(active
               ? {
                   ...layer,
@@ -197,7 +230,7 @@ export function RunView({
               : { initial: false, animate: { opacity: 0 } })}
             inert={!active || (shown !== target && preparing) || layer.inert}
             className={
-              active
+              active && !pageCollapsed
                 ? undefined
                 : 'invisible absolute inset-x-0 top-0 h-0 overflow-clip'
             }
@@ -208,6 +241,7 @@ export function RunView({
                 selection={context}
                 onReady={reportReady}
                 onDrawn={reportDrawn}
+                pageOf={pageOf}
                 shown={active}
               >
                 {page(id, context, active)}
@@ -237,6 +271,71 @@ export function RunView({
   );
 }
 
+function restoresThread(selection: RunSelection | null) {
+  return Boolean(selection?.live?.kept.readId && !selection.live.mock);
+}
+
+function whenStill(element: Element | null, done: () => void) {
+  if (!element) {
+    done();
+    return () => {};
+  }
+  const started = performance.now();
+  let still = 0;
+  let frame = 0;
+  const observer = new ResizeObserver(() => {
+    still = 0;
+  });
+  observer.observe(element);
+  const tick = () => {
+    still += 1;
+    if (
+      still > STILL_FRAMES ||
+      performance.now() - started > STILL_PATIENCE_MS
+    ) {
+      observer.disconnect();
+      done();
+      return;
+    }
+    frame = requestAnimationFrame(tick);
+  };
+  frame = requestAnimationFrame(tick);
+  return () => {
+    cancelAnimationFrame(frame);
+    observer.disconnect();
+  };
+}
+
+function scrollerOf(element: HTMLElement) {
+  for (let at = element.parentElement; at; at = at.parentElement) {
+    const { overflowY } = getComputedStyle(at);
+    const scrolls = overflowY === 'auto' || overflowY === 'scroll';
+    if (scrolls && at.scrollHeight > at.clientHeight) return at;
+  }
+  return document.scrollingElement as HTMLElement | null;
+}
+
+function scrolledInto(element: HTMLElement) {
+  const scroller = scrollerOf(element);
+  if (!scroller) return 0;
+  const into = edgeOf(scroller) - element.getBoundingClientRect().top;
+  if (into < 0 && scroller === document.scrollingElement) return undefined;
+  return Math.max(0, into);
+}
+
+function placeRun(element: HTMLElement, into: number) {
+  const scroller = scrollerOf(element);
+  if (!scroller) return;
+  const by = element.getBoundingClientRect().top - edgeOf(scroller) + into;
+  if (into > 0 || by < 0) scroller.scrollTop += by;
+}
+
+function edgeOf(scroller: HTMLElement) {
+  return scroller === document.scrollingElement
+    ? 0
+    : scroller.getBoundingClientRect().top;
+}
+
 function instructionFailure({
   version,
 }: NonNullable<RunSelection['instructionLoad']>) {
@@ -248,6 +347,7 @@ function RunPage({
   selection,
   onReady,
   onDrawn,
+  pageOf,
   shown,
   children,
 }: {
@@ -255,6 +355,7 @@ function RunPage({
   selection: RunSelection | null;
   onReady: (id: string, ready: boolean | undefined) => void;
   onDrawn: (id: string, drawn: boolean) => void;
+  pageOf: (id: string) => HTMLElement | undefined;
   shown: boolean;
   children: ReactNode;
 }) {
@@ -269,11 +370,34 @@ function RunPage({
       onDrawn(id, false);
     };
   }, [id, onDrawn]);
+  const restores = restoresThread(selection);
+  const stopWaiting = useRef<(() => void) | null>(null);
   const report = useCallback(
-    (ready: boolean) => onReady(id, ready),
+    (ready: boolean) => {
+      stopWaiting.current?.();
+      stopWaiting.current = null;
+      if (!ready || !restores) {
+        onReady(id, ready);
+        return;
+      }
+      stopWaiting.current = whenStill(
+        pageOf(id)?.firstElementChild ?? null,
+        () => {
+          stopWaiting.current = null;
+          onReady(id, true);
+        },
+      );
+    },
+    [id, onReady, pageOf, restores],
+  );
+  useLayoutEffect(
+    () => () => {
+      stopWaiting.current?.();
+      stopWaiting.current = null;
+      onReady(id, undefined);
+    },
     [id, onReady],
   );
-  useLayoutEffect(() => () => onReady(id, undefined), [id, onReady]);
   return (
     <RunSelectionProvider value={selection}>
       <RunReadiness value={{ report, shown }}>{children}</RunReadiness>

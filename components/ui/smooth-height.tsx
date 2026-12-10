@@ -55,7 +55,14 @@ export function SmoothHeight({
         shiftHeightEase(clip, height - from)
       )
         return;
-      const passing = from === undefined || prefersReducedMotion() || explained;
+      const passing =
+        from === undefined ||
+        prefersReducedMotion() ||
+        explained ||
+        !clip.checkVisibility({
+          opacityProperty: true,
+          visibilityProperty: true,
+        });
       const next = passing
         ? undefined
         : easeHeight(clip, height, { from, pacing: 'fold' });
