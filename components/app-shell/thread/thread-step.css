@@ -121,7 +121,7 @@
     min-width: 0;
     grid-template-columns: auto minmax(0, 0fr);
     align-items: center;
-    transition: grid-template-columns var(--duration-state) var(--ease-out-quad)
+    transition: grid-template-columns var(--duration-state) ease-out
       calc(var(--jump-label-fade) * 2 / 3);
   }
   .thread-jump-label {
@@ -511,7 +511,7 @@
     color: var(--sp-state-blocked);
   }
   .thread-dot[data-settling] {
-    animation: thread-settle var(--duration-pane) ease-out;
+    animation: thread-settle var(--duration-pane) var(--ease-out-cubic);
   }
   @keyframes thread-settle {
     from {

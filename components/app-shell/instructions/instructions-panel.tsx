@@ -5,7 +5,12 @@ import { AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { Dialog, DialogTrigger, Heading, Popover } from 'react-aria-components';
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
-import { DURATION_PANE, DURATION_STATE } from '@/lib/ui/motion';
+import {
+  DURATION_PANE,
+  DURATION_STATE,
+  EASE_OUT_EMPHASIZED,
+  EASE_OUT,
+} from '@/lib/ui/motion';
 import CircleHalfFill from 'blode-icons-react/icons/circle-half-fill';
 import Check from 'blode-icons-react/icons/checkmark-1-filled';
 import { RunStatusIcon } from '@/components/ui/run-status-icon';
@@ -784,7 +789,7 @@ function DraftCount({
         initial={reduceMotion ? false : { opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={reduceMotion ? undefined : { opacity: 0, scale: 0.8 }}
-        transition={{ duration: DURATION_STATE, ease: 'easeOut' }}
+        transition={{ duration: DURATION_STATE, ease: EASE_OUT }}
       >
         <span aria-hidden="true">{kind === 'added' ? '+' : '−'}</span>
         <RollingFigure value={value} />
@@ -816,7 +821,7 @@ function RollingFigure({ value }: { value: number }) {
               initial={reduceMotion ? false : { width: 0, opacity: 0 }}
               animate={{ width: 'auto', opacity: 1 }}
               exit={reduceMotion ? undefined : { width: 0, opacity: 0 }}
-              transition={{ duration: DURATION_STATE, ease: 'easeOut' }}
+              transition={{ duration: DURATION_STATE, ease: EASE_OUT }}
             >
               <AnimatePresence initial={false}>
                 <m.span
@@ -824,7 +829,10 @@ function RollingFigure({ value }: { value: number }) {
                   initial={reduceMotion ? false : { y: from, opacity: 0 }}
                   animate={{ y: '0%', opacity: 1 }}
                   exit={reduceMotion ? undefined : { y: to, opacity: 0 }}
-                  transition={{ duration: DURATION_PANE, ease: 'easeOut' }}
+                  transition={{
+                    duration: DURATION_PANE,
+                    ease: EASE_OUT_EMPHASIZED,
+                  }}
                 >
                   {digit}
                 </m.span>
@@ -863,7 +871,7 @@ function DraftMap({ diff }: { diff: ReturnType<typeof diffText> }) {
             initial={reduceMotion ? false : NO_MARK}
             animate={MARK}
             exit={reduceMotion ? undefined : NO_MARK}
-            transition={{ duration: DURATION_PANE, ease: 'easeOut' }}
+            transition={{ duration: DURATION_PANE, ease: EASE_OUT_EMPHASIZED }}
           />
         ))}
       </AnimatePresence>

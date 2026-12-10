@@ -37,6 +37,7 @@
 @import '../../components/app-shell/sidebar/navigation-drawer.css';
 @import '../../components/app-shell/sidebar/process-list.css';
 @import '../../components/app-shell/sidebar/workspace-menu.css';
+@import '../../components/app-shell/sidebar/sidebar-account.css';
 @import '../../components/app-shell/process/process-title.css';
 @import '../../components/app-shell/process/process-header.css';
 @import '../../components/app-shell/assistant/assistant.css';

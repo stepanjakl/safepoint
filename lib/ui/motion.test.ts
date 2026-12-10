@@ -1,13 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  DURATION_PANE,
-  DURATION_STATE,
-  EASE_OUT_EMPHASIZED,
-  EASE_OUT_QUAD,
-  cssTimeMs,
-  pacedDuration,
-} from './motion';
+import * as motion from './motion';
+import { cssTimeMs, pacedDuration } from './motion';
 
 const dir = new URL('../../app/styles/', import.meta.url);
 const tokens = readdirSync(dir)
@@ -33,20 +27,26 @@ function bezier(value: string) {
   return points.split(',').map(Number);
 }
 
+const mirrors = Object.entries(motion).filter(([name]) =>
+  /^(DURATION|STAGGER|EASE)_/.test(name),
+);
+const tokenName = (name: string) => name.toLowerCase().replaceAll('_', '-');
+
 describe('motion tokens', () => {
-  it('mirror the durations in app/styles/', () => {
-    expect(DURATION_STATE).toBe(seconds(token('duration-state')));
-    expect(DURATION_PANE).toBe(seconds(token('duration-pane')));
-  });
-
-  it('mirror the emphasized curve in app/styles/', () => {
-    expect([...EASE_OUT_EMPHASIZED]).toEqual(
-      bezier(token('ease-out-emphasized')),
-    );
-  });
-
-  it('mirrors the quadratic curve in app/styles/', () => {
-    expect([...EASE_OUT_QUAD]).toEqual(bezier(token('ease-out-quad')));
+  it('mirror a token in app/styles/ for every timing and curve', () => {
+    expect(mirrors.length).toBeGreaterThan(0);
+    for (const [name, value] of mirrors) {
+      const css = typeof value === 'string' ? '' : token(tokenName(name));
+      if (typeof value === 'string')
+        expect(value, name).toBe(
+          tokenName(name).replace(/-(\w)/g, (_, letter: string) =>
+            letter.toUpperCase(),
+          ),
+        );
+      else if (name.startsWith('EASE_'))
+        expect([...(value as readonly number[])], name).toEqual(bezier(css));
+      else expect(value, name).toBe(seconds(css));
+    }
   });
 });
 

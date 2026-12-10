@@ -74,7 +74,7 @@
     }
     .process-menu-fade[data-travel='processes']::before,
     .process-menu-fade[data-travel='workspace']::after {
-      animation: menu-fade-lead var(--duration-pane) --theme(--ease-out-emphasized);
+      animation: menu-fade-lead var(--duration-pane) var(--ease-out-emphasized);
     }
     @keyframes menu-fade-lead {
       50% {

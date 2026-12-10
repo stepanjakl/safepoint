@@ -33,7 +33,7 @@
     --drawer-slide-start: calc(100% + var(--spacing-shell-inset));
     will-change: transform;
     transform: translateX(0);
-    transition: transform var(--duration-pane) --theme(--ease-out-emphasized);
+    transition: transform var(--duration-pane) var(--ease-out-emphasized);
   }
   .drawer-modal[data-side='left'] {
     --drawer-slide-start: calc(-100% - var(--spacing-shell-inset));
@@ -47,7 +47,7 @@
     transition-timing-function: ease-in;
   }
   .drawer-aside {
-    animation: drawer-aside-in var(--duration-pane) --theme(--ease-out-emphasized) both;
+    animation: drawer-aside-in var(--duration-pane) var(--ease-out-emphasized) both;
   }
   .drawer-aside[data-flat] {
     --aside-bleed: 1px;

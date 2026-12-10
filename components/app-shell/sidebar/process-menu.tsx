@@ -20,6 +20,7 @@ import {
   DURATION_PANE,
   DURATION_STATE,
   EASE_OUT_EMPHASIZED,
+  EASE_OUT,
 } from '@/lib/ui/motion';
 import { KeyHint } from '@/components/ui/key-hint';
 import { Tooltip } from '@/components/ui/tooltip';
@@ -120,7 +121,7 @@ export function ProcessMenu({
   const showGrip = customising || previewHandles;
   const fade = {
     duration: reduceMotion ? 0 : DURATION_STATE,
-    ease: 'easeOut',
+    ease: EASE_OUT,
   } as const;
   const gripTransition = showGrip
     ? { default: collapse, opacity: { ...fade, delay: collapse.duration } }

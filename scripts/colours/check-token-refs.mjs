@@ -296,6 +296,185 @@ if (raw.length > 0) {
   process.exit(1);
 }
 
+const FENCED = [
+  'app/workbench/history/',
+  'components/prototype/',
+  'lib/prototype/',
+];
+const motionSources = sourceFiles.filter(
+  (path) =>
+    !FENCED.some((fence) => path.startsWith(fence)) &&
+    !/\.(test|fixture)\.tsx?$/.test(path),
+);
+const RAW_MOTION = [
+  [
+    /\b(?:duration|delay|repeatDelay|staggerChildren|delayChildren|endDelay)\s*:\s*([^,}\n]*)/g,
+    'duration',
+  ],
+  [/(['"`])\s*(\d*\.?\d+)m?s\s*\1/g, 'duration'],
+  [/\bease\s*:\s*\[/g, 'curve'],
+  [/cubic-bezier\((?!\$\{)/g, 'curve'],
+  [/(?<![\w-])(?:duration|delay)-\d/g, 'utility'],
+  [/(?<![\w-])ease-\[/g, 'utility'],
+];
+const literalNumbers = (match) =>
+  match
+    .slice(1)
+    .filter((group) => group !== undefined)
+    .flatMap((group) => [...group.matchAll(/(?<![\w.$])(\d*\.?\d+)(?![\w.])/g)])
+    .filter(
+      ({ 0: number, index, input }) =>
+        !(/^\d+$/.test(number) && /[*/]\s*$/.test(input.slice(0, index))),
+    )
+    .map(([number]) => Number(number));
+const rawMotion = [];
+for (const path of motionSources) {
+  stripComments(read(path))
+    .split('\n')
+    .forEach((text, index) => {
+      for (const [pattern, kind] of RAW_MOTION)
+        for (const match of text.matchAll(pattern)) {
+          const numbers = literalNumbers(match);
+          if (kind === 'duration' && numbers.every((number) => number === 0))
+            continue;
+          rawMotion.push(`${path}:${index + 1}  ${kind}: ${text.trim()}`);
+        }
+    });
+}
+if (rawMotion.length > 0) {
+  for (const entry of rawMotion) process.stderr.write(`${entry}\n`);
+  process.stderr.write(
+    `\n${rawMotion.length} raw duration, curve or motion utility in source. ` +
+      `Use DURATION_*, STAGGER_* and EASE_* from lib/ui/motion.ts (each ` +
+      `mirrors a token in app/styles/), duration-(--<token>) in markup, or ` +
+      `read the component's token from its computed style.\n`,
+  );
+  process.exit(1);
+}
+
+const STATE_PACES = new Set(['var(--duration-state)', 'var(--duration-leave)']);
+const STATE_CURVES = new Set([
+  'ease-out',
+  'ease-in',
+  'linear',
+  'var(--ease-out-emphasized)',
+  '--theme(--ease-out-emphasized)',
+]);
+const splitTop = (text, separator) => {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    if (char === '(') depth++;
+    else if (char === ')') depth--;
+    else if (depth === 0 && separator.test(char)) {
+      parts.push(text.slice(start, index));
+      start = index + 1;
+    }
+  }
+  parts.push(text.slice(start));
+  return parts.map((part) => part.trim()).filter(Boolean);
+};
+const isTime = (word) =>
+  /^(?:var\(--(?:duration|fold|stagger)[\w-]*\)|calc\(.*\)|-?\d*\.?\d+m?s)$/.test(
+    word,
+  );
+const isCurve = (word) =>
+  /^(?:ease(?:-in|-out|-in-out)?|linear|step-start|step-end|steps\(.*\)|cubic-bezier\(.*\)|var\(--ease[\w-]*\)|--theme\(--ease[\w-]*\))$/.test(
+    word,
+  );
+function ownDeclarations(text) {
+  const blocks = [];
+  const stack = [];
+  for (let index = 0; index < text.length; index++) {
+    if (text[index] === '{') stack.push({ start: index + 1, own: '' });
+    else if (text[index] === '}') {
+      const block = stack.pop();
+      if (block) blocks.push({ ...block, own: block.own });
+    } else if (stack.length) stack[stack.length - 1].own += text[index];
+  }
+  return blocks;
+}
+const stateCurves = [];
+for (const path of cssFiles) {
+  if (path.startsWith('app/styles/generated/')) continue;
+  if (FENCED.some((fence) => path.startsWith(fence))) continue;
+  const text = stripComments(read(path));
+  const lineOf = (offset) => text.slice(0, offset).split('\n').length;
+  for (const { start, own } of ownDeclarations(text)) {
+    const declarations = new Map(
+      own
+        .split(';')
+        .map((declaration) => declaration.split(/:(.*)/s))
+        .filter(([, value]) => value !== undefined)
+        .map(([name, value]) => [
+          name.trim(),
+          value.replace(/\s+/g, ' ').trim(),
+        ]),
+    );
+    const report = (detail) =>
+      stateCurves.push(`${path}:${lineOf(start)}  ${detail}`);
+    for (const property of ['transition', 'animation']) {
+      const value = declarations.get(property);
+      if (!value) continue;
+      for (const part of splitTop(value, /,/)) {
+        const words = splitTop(part, /\s/);
+        if (!STATE_PACES.has(words.find(isTime))) continue;
+        const curve = words.find(isCurve);
+        if (curve === undefined && property === 'animation') continue;
+        if (!STATE_CURVES.has(curve ?? 'ease'))
+          report(`${property}: ${part} (${curve ?? 'ease, by default'})`);
+      }
+    }
+    const durations = splitTop(
+      declarations.get('transition-duration') ?? '',
+      /,/,
+    );
+    if (durations.some((duration) => STATE_PACES.has(duration))) {
+      const curves = splitTop(
+        declarations.get('transition-timing-function') ?? 'ease',
+        /,/,
+      );
+      durations.forEach((duration, index) => {
+        const curve = curves[index % curves.length];
+        if (STATE_PACES.has(duration) && !STATE_CURVES.has(curve))
+          report(`transition-duration: ${duration} (${curve})`);
+      });
+    }
+  }
+}
+for (const path of motionSources) {
+  const text = stripComments(read(path));
+  for (const match of text.matchAll(/\{[^{}]*\}/g)) {
+    const [object] = match;
+    if (
+      !/\bDURATION_(?:STATE|LEAVE)\b/.test(object) ||
+      !/\bease\s*:/.test(object)
+    )
+      continue;
+    if (
+      /\bEASE_OUT_QUAD\b|\bease\s*:\s*['"](?!easeOut|easeIn|linear)/.test(
+        object,
+      )
+    )
+      stateCurves.push(
+        `${path}:${text.slice(0, match.index).split('\n').length}  ` +
+          `${object.replace(/\s+/g, ' ')}`,
+      );
+  }
+}
+if (stateCurves.length > 0) {
+  for (const entry of stateCurves) process.stderr.write(`${entry}\n`);
+  process.stderr.write(
+    `\n${stateCurves.length} motion at --duration-state or --duration-leave on another curve. ` +
+      `Whatever runs at state pace eases with ease-out ('easeOut' in motion), ` +
+      `or ease-in for a dismissal; travel keeps --ease-out-emphasized ` +
+      `(STYLING-SYSTEM.md → Motion).\n`,
+  );
+  process.exit(1);
+}
+
 const HUE_RELATIVE = /\b(?:oklch|lch|hsl|hwb)\(\s*from\b/g;
 const hueRelative = [];
 for (const path of [...cssFiles, ...sourceFiles]) {
@@ -321,6 +500,7 @@ process.stdout.write(
     (provided > 0 ? `, ${provided} provided by dependencies` : '') +
     `, all imported, no unresolved references, every role within ${MAX_DEPTH} reads of a step, ` +
     `every component class styled in one file, every role read, ` +
-    `no faded white or black, every duration, curve and weight named, ` +
+    `no faded white or black, every duration, curve and weight named in CSS and source, ` +
+    `state-paced motion on ease-out, ` +
     `no relative colour through a hue\n`,
 );

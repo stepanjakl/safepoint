@@ -5,7 +5,7 @@ import { Dialog, Popover } from 'react-aria-components';
 import * as m from 'motion/react-m';
 import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/tooltip';
-import { DURATION_STATE } from '@/lib/ui/motion';
+import { DURATION_STATE, EASE_OUT } from '@/lib/ui/motion';
 import type { SidebarController } from './use-resizable-sidebar';
 
 export function SidebarResizeHandle({
@@ -225,7 +225,7 @@ export function SidebarResizeHandle({
                 animate={{ d: gripPath }}
                 transition={{
                   duration: reduceMotion ? 0 : DURATION_STATE,
-                  ease: 'easeOut',
+                  ease: EASE_OUT,
                 }}
               />
             </svg>

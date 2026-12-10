@@ -148,7 +148,7 @@
   }
   .process-menu-row[data-editing] {
     transition:
-      transform var(--duration-row) --theme(--ease-out-emphasized),
+      transform var(--duration-row) var(--ease-out-emphasized),
       color var(--duration-state) ease-out,
       background-color var(--duration-state) ease-out,
       border-color var(--duration-state) ease-out,
@@ -161,7 +161,7 @@
       --control-highlight var(--duration-state) ease-out;
     @supports not (anchor-name: --a) {
       transition:
-        transform var(--duration-row) --theme(--ease-out-emphasized),
+        transform var(--duration-row) var(--ease-out-emphasized),
         color var(--duration-state) ease-out,
         background-color var(--duration-state) ease-out,
         border-color var(--duration-state) ease-out,

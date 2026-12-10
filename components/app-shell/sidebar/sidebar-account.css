@@ -1,0 +1,16 @@
+@layer components {
+  .account-orb {
+    --account-orb-spin: 6s;
+    --account-orb-curve: cubic-bezier(0.92, 0.02, 0.53, 1);
+  }
+  .account-name-scroll {
+    --account-name-scroll: 700ms;
+    --account-name-scroll-wait: 300ms;
+    display: inline-block;
+    white-space: nowrap;
+    transition: transform var(--account-name-scroll) ease-in-out;
+    &[data-scrolled] {
+      transition-delay: var(--account-name-scroll-wait);
+    }
+  }
+}

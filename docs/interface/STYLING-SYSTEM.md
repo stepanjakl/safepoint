@@ -549,7 +549,12 @@ what is already in memory: its layer fades out and in at the tab pace
 reads `useScreenArriving()` once at mount; `ScreenArrival` turns it off the
 frame after its screen settles (`components/ui/screen-settled.tsx`). Animate
 opacity and transform only: a moving `left`, `width` or `height` lays the
-page out every frame and stutters in Safari.
+page out every frame and stutters in Safari. A control's own size changing in
+place (a pill's padding, a mark's width) may ease; nothing that arrives does.
+Lists and cards rise in from below (`section-form-in`, `draft-arrive`, an empty
+state's `EMPTY_STATE_ARRIVE`); what lands on the run thread drops in from above
+(`thread-row-in`, `thread-fact-in`, `read-card-item-in`), down the line its
+marks travel.
 
 **A tab once shown is kept, hidden.** The process sheet keeps every visited
 tab mounted in a hidden `Activity`, so coming back shows it rather than
@@ -561,24 +566,30 @@ comes off once it has played (`data-entered` and the cleared swap class in
 
 **Timings are tokens, named for what moves, on the component that owns the motion.** A sequence is written as tokens derived from one another -- a phase starts where the one before it ends -- so retiming one phase carries the rest. A number restated in a second place drifts; JavaScript that needs a timing reads it from the computed style or, better, does not need it (below). A stagger is computed in CSS too: the component hands over an element's place and the count (`--calc-index`, `--calc-count` in `calculate-step.css`), never a delay in milliseconds.
 
+The shared scale is in `geometry.css`: `--duration-leave` (100ms, something dismissed or making way), `--duration-state` (150ms), `--duration-row` (180ms), `--duration-pane` (220ms) and `--duration-arrive` (550ms, an empty state arriving, with `--stagger-arrive` between its parts). Motion's props take seconds at render, before any style can be read, so `lib/ui/motion.ts` mirrors the scale: each `DURATION_*`, `STAGGER_*` and `EASE_*` export equals the token of the same name, which `motion.test.ts` checks for every export matching those prefixes. A timing used only by JavaScript-driven choreography (the workspace intro) is a named constant at the top of its module; one an imperative animation needs (the profile orb's spin) is a token on the component, read with `getComputedStyle` and `cssTimeMs` when it starts.
+
 **Curves and weights are tokens as well.** Component CSS names a curve and never writes `cubic-bezier()`:
 
-| Token                   | For                                                        |
-| ----------------------- | ---------------------------------------------------------- |
-| `--ease-out-quad`       | the general ease: rows and items arriving, colour settling |
-| `--ease-out-emphasized` | a pane or a width travelling                               |
-| `--ease-out-cubic`      | a thread row or fact landing                               |
-| `--ease-in-out-quad`    | a mark travelling, a line filling, a name's finishing pass |
-| `--ease-in-out-sine`    | the running mark's breathing turn                          |
-| `--ease-fold`           | a fold opening or shutting                                 |
+| Curve                   | For                                                                                                         |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `ease-out`              | anything at state pace or shorter: colour, faces, a mark or note fading or popping in place, a swap's leave |
+| `ease-in`               | a floating surface dismissed: popover, tooltip, walkthrough, drawer                                         |
+| `--ease-out-quad`       | content arriving over longer: screens, rows, items, a swap's fade-in                                        |
+| `--ease-out-emphasized` | a pane, a width or a figure travelling, at any pace                                                         |
+| `--ease-out-cubic`      | a thread row, fact or dot landing                                                                           |
+| `--ease-in-out-quad`    | a mark travelling, a line filling, a name's finishing pass                                                  |
+| `--ease-in-out-sine`    | the running mark's breathing turn                                                                           |
+| `--ease-fold`           | a fold opening or shutting                                                                                  |
 
-CSS's own keywords (`ease`, `ease-out`, `linear` …) are names already and stay. Weights are Tailwind's (`--font-weight-medium`, `--font-weight-semibold` …) plus two of the project's own: `--font-weight-book` (450, a quieter row) and `--font-weight-label` (550, a step or row label).
+At 150ms two curves differ only as two neighbours that disagree, so state pace has one: `ease-out` (`'easeOut'` in motion, the same curve). Motion that picks its duration at run time takes its fade curve from `fadeEase(duration)` (`lib/ui/motion.ts`). Read a curve token with `var()`. CSS's own keywords (`ease`, `ease-out`, `linear` …) are names already and stay; never leave a transition to the default `ease`.
 
-`pnpm check:tokens` holds all three: it fails on a duration other than zero, a `cubic-bezier()` or a numeric `font-weight` anywhere in a rule. The number lives once, in a custom property's declaration.
+Floating surfaces enter at state pace on `ease-out` (a pane-sized drawer at `--duration-pane` on `--ease-out-emphasized`) and leave faster on `ease-in`: `--duration-leave` for a popover or the walkthrough, `--tooltip-out` for a tooltip, which is quicker both ways, and `--drawer-out` for the navigation drawer and the assistant's modal. Weights are Tailwind's (`--font-weight-medium`, `--font-weight-semibold` …) plus two of the project's own: `--font-weight-book` (450, a quieter row) and `--font-weight-label` (550, a step or row label).
+
+`pnpm check:tokens` holds all three: it fails on a duration other than zero, a `cubic-bezier()` or a numeric `font-weight` anywhere in a rule. The number lives once, in a custom property's declaration. It reads TypeScript too (outside the fenced prototypes and tests): a number in a motion `duration`, `delay` or stagger, a CSS time in a string, an `ease` array, a `cubic-bezier()` written out, or a `duration-<n>`, `delay-<n>` or `ease-[…]` utility fails it, and so does anything at `--duration-state` or `--duration-leave` (or `DURATION_STATE`, `DURATION_LEAVE`) eased on another curve than `ease-out`, `ease-in`, `linear` or travel's `--ease-out-emphasized`.
 
 **A swap in the side panel holds its head still.** When the drawer aside trades one detail for another (`components/ui/swap.css`), what heads it -- its header, or a band its body opens with (`.swap-band`) -- stays where it is and only its words fade; the content under it travels. The layer keeps the swap's timing without moving, so its own `animationend` still ends the swap. A new detail that heads itself with a band marks it `swap-band` rather than animating it.
 
-**One set of fold timings.** A thread step's body, the shared `Fold` (`components/ui/fold.tsx`), `Reveal` and every eased height open at `--fold-pace` per pixel of content, between `--fold-min` and `--fold-max`, on `--ease-fold` (all in `geometry.css`); a fold's body then fades in over `--fold-fade`, a `Reveal`'s over `--duration-state`. Anything that opens in place uses `Fold` rather than a fold of its own.
+**One set of fold timings.** A thread step's body, the shared `Fold` (`components/ui/fold.tsx`), `Reveal` and every eased height open at `--fold-pace` per pixel of content, between `--fold-min` and `--fold-max`, on `--ease-fold` (all in `geometry.css`); the content then fades in over `--fold-fade`, which is `--duration-state`. Anything that opens in place uses `Fold` rather than a fold of its own. One deliberate exception: a draft card growing as the model writes a rule (`[data-draft-easing]`, `rules-step.css`) eases at its own slower `--draft-ease-*` pace, part of the drafting beat with `--draft-fresh-time`, so a card being written reads as arriving rather than as a fold.
 
 **Linked animations read one clock.** Elements that express one activity share their cycle and their start delay through custom properties, never through matching numbers. One element's keyframes own the moments that matter -- where a beat swells, where it peaks -- and the others key off those offsets, named after the keyframes they follow.
 
@@ -985,9 +996,17 @@ scrollbar.
   wheel, key, pointer or touch input on the scroller or its bars in the last
   250ms (following a run, restoring a position) marks the bars `data-quiet`,
   which hides them until the next input; otherwise the follow would flash the
-  bar, and its thumb would resize in view as the thread grows. A thumb that
-  does change length while shown eases it (`--ease-fold`); the bar's own box
-  only fades.
+  bar, and its thumb would resize in view as the thread grows.
+- **It fades with the content.** When the content's height changes with no
+  press, key, wheel or touch on that scroller in the last 250ms (a run swapped
+  in, a view loading), the bars take `data-settling`, which hides them even
+  under a moving pointer, until the content has stopped changing and no
+  entrance or exit animation runs inside it. Only clock-driven, finite CSS
+  and Web Animations count: a hover's `CSSTransition` would hold it for as
+  long as the pointer moves over rows, a loader's infinite loop for ever, and
+  a scroll-driven animation (the runs list's `runs-scroll-mask`, on a scroll
+  timeline) always reads as running. A thumb that changes length while shown
+  eases it; the bar's own box only fades.
 - **Its focus restore is limited.** On setup and teardown the library calls
   `focus()` on whatever element is already focused, to keep focus while it
   rearranges markup, which it does not do here. React Aria patches `focus()` to

@@ -85,13 +85,12 @@
   }
 }
 [data-popover-halo-motion='scale'] {
-  --popover-halo-out: 100ms;
   transform-origin: var(--trigger-anchor-point);
   &[data-entering] {
-    animation: popover-halo-in var(--duration-state) var(--ease-out-quad) both;
+    animation: popover-halo-in var(--duration-state) ease-out both;
   }
   &[data-exiting] {
-    animation: popover-halo-in var(--popover-halo-out) ease-in reverse both;
+    animation: popover-halo-in var(--duration-leave) ease-in reverse both;
   }
 }
 @keyframes popover-halo-in {

@@ -5,7 +5,12 @@ import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { SettledLayer } from '@/components/ui/screen-settled';
-import { DURATION_PANE, DURATION_STATE, EASE_OUT_QUAD } from '@/lib/ui/motion';
+import {
+  DURATION_PANE,
+  DURATION_STATE,
+  EASE_OUT_QUAD,
+  EASE_OUT,
+} from '@/lib/ui/motion';
 
 type PendingRoute = { from: string; to: string };
 type WorkspaceReveal = 'waiting' | 'opening' | 'fading' | 'complete' | null;
@@ -151,14 +156,13 @@ export function ShellPageTransition({ children }: { children: ReactNode }) {
       className="p-pane-inset shell:h-full max-shell:grid min-w-0"
       initial={fades && enteringShell && !reduceMotion ? { opacity: 0 } : false}
       animate={{ opacity: leaving && fades ? 0 : 1 }}
-      transition={{
-        duration: reduceMotion
-          ? 0
+      transition={
+        reduceMotion
+          ? { duration: 0 }
           : leaving && fades
-            ? DURATION_STATE
-            : DURATION_PANE,
-        ease: EASE_OUT_QUAD,
-      }}
+            ? { duration: DURATION_STATE, ease: EASE_OUT }
+            : { duration: DURATION_PANE, ease: EASE_OUT_QUAD }
+      }
       onAnimationComplete={(definition) => {
         if (typeof definition !== 'object' || Array.isArray(definition)) return;
         if (definition.opacity === 1) setSettledAt(path);

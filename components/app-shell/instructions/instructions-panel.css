@@ -131,7 +131,7 @@
     border-radius: 999px;
     background: var(--sp-draft-pill-face);
     font-weight: var(--font-weight-medium);
-    transition: padding var(--duration-pane) ease-out;
+    transition: padding var(--duration-pane) var(--ease-out-emphasized);
   }
   .draft-pill :is([torph-id='Draft'], [torph-id='Live']) {
     color: var(--sp-draft-pill-state-ink);

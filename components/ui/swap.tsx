@@ -12,9 +12,9 @@ import {
 import {
   DURATION_PANE,
   DURATION_STATE,
-  DURATION_TAB_LEAVE,
+  DURATION_LEAVE,
   EASE_OUT_EMPHASIZED,
-  EASE_OUT_QUAD,
+  fadeEase,
 } from '@/lib/ui/motion';
 import { motionTime } from '@/lib/ui/motion-time';
 
@@ -38,7 +38,7 @@ const OPPOSITE: Record<SwapMotion, SwapMotion> = {
 export type SwapPace = { leave: number; enter: number };
 const PANE_PACE: SwapPace = { leave: DURATION_STATE, enter: DURATION_PANE };
 export const TAB_PACE: SwapPace = {
-  leave: DURATION_TAB_LEAVE,
+  leave: DURATION_LEAVE,
   enter: DURATION_STATE,
 };
 
@@ -108,7 +108,7 @@ export function useSwap<K extends string>(
         ease:
           !fading && entering && entering !== 'fade'
             ? EASE_OUT_EMPHASIZED
-            : EASE_OUT_QUAD,
+            : fadeEase(fading ? pace.leave : pace.enter),
       },
       inert: out,
       style: { pointerEvents: out ? ('none' as const) : undefined },

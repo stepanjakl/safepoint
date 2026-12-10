@@ -10,6 +10,7 @@ import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { Glyph } from '@/components/ui/glyph';
 import { MorphingText } from '@/components/ui/morphing-text';
 import { RunStatusIcon } from '@/components/ui/run-status-icon';
+import { DURATION_STATE, EASE_OUT } from '@/lib/ui/motion';
 import {
   outcomeMarker,
   runTone,
@@ -91,7 +92,7 @@ export function RunRow({
               initial={reduceMotion ? false : { opacity: 0, scale: 0.75 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.75 }}
-              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: DURATION_STATE, ease: EASE_OUT }}
             >
               <RunStatusIcon status={mark} size={16} />
             </m.span>

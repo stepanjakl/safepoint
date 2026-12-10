@@ -39,7 +39,9 @@
     z-index: 4;
     transition-property: opacity, visibility;
     transition-duration: var(--duration-state);
-    &[data-quiet] {
+    transition-timing-function: ease-out;
+    &[data-quiet],
+    &[data-settling] {
       opacity: 0;
       visibility: hidden;
     }
@@ -50,13 +52,7 @@
     & .os-scrollbar-handle {
       transition-property: background-color, width, height;
       transition-duration: var(--duration-state);
-      transition-timing-function: var(--ease-fold);
-    }
-    @media (prefers-reduced-motion: reduce) {
-      &,
-      & .os-scrollbar-handle {
-        transition: none;
-      }
+      transition-timing-function: ease-out;
     }
   }
   .scrollbar.os-scrollbar-vertical {

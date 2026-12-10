@@ -1,22 +1,32 @@
+export const DURATION_LEAVE = 0.1;
+
 export const DURATION_STATE = 0.15;
+
+export const DURATION_ROW = 0.18;
 
 export const DURATION_PANE = 0.22;
 
-export const DURATION_TAB_LEAVE = 0.1;
+export const DURATION_ARRIVE = 0.55;
+
+export const STAGGER_ARRIVE = 0.12;
+
+export const EASE_OUT = 'easeOut' as const;
 
 export const EASE_OUT_EMPHASIZED = [0.22, 1, 0.36, 1] as const;
 
 export const EASE_OUT_QUAD = [0.25, 0.46, 0.45, 0.94] as const;
+
+export const fadeEase = (duration: number) =>
+  duration > DURATION_STATE ? EASE_OUT_QUAD : EASE_OUT;
 
 export const EMPTY_STATE_ARRIVE = {
   hidden: { opacity: 0, y: 8 },
   shown: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.55, ease: EASE_OUT_EMPHASIZED },
+    transition: { duration: DURATION_ARRIVE, ease: EASE_OUT_EMPHASIZED },
   },
 };
-export const EMPTY_STATE_STAGGER = 0.12;
 
 export function cssTimeMs(value: string) {
   const time = value.trim().match(/^(-?(?:\d+\.?\d*|\.\d+))(ms|s)?$/i);

@@ -21,7 +21,7 @@ import { useScreenSettled } from '@/components/ui/screen-settled';
 import { SmoothHeight } from '@/components/ui/smooth-height';
 import { WalkthroughHint } from '@/components/ui/walkthrough-hint';
 import { cx } from '@/lib/ui/cx';
-import { DURATION_PANE, DURATION_STATE, EASE_OUT_QUAD } from '@/lib/ui/motion';
+import { DURATION_PANE, DURATION_STATE, EASE_OUT } from '@/lib/ui/motion';
 import type { Proposal } from '@/lib/engine/types';
 import { sourceTermsOf, type SourceKind } from '@/lib/sources/model';
 
@@ -243,13 +243,13 @@ export function ProposalTable({
                                 transition: {
                                   delay: reduceMotion ? 0 : DURATION_PANE,
                                   duration: reduceMotion ? 0 : DURATION_STATE,
-                                  ease: EASE_OUT_QUAD,
+                                  ease: EASE_OUT,
                                 },
                               }}
                               exit={reduceMotion ? undefined : { opacity: 0 }}
                               transition={{
                                 duration: DURATION_STATE,
-                                ease: EASE_OUT_QUAD,
+                                ease: EASE_OUT,
                               }}
                             >
                               <td
@@ -324,7 +324,7 @@ export function ProposalTable({
                               opacity: 1,
                               transition: {
                                 duration: reduceMotion ? 0 : DURATION_STATE,
-                                ease: EASE_OUT_QUAD,
+                                ease: EASE_OUT,
                               },
                             }}
                             exit={
@@ -334,7 +334,7 @@ export function ProposalTable({
                                     opacity: 0,
                                     transition: {
                                       duration: DURATION_STATE,
-                                      ease: EASE_OUT_QUAD,
+                                      ease: EASE_OUT,
                                     },
                                   }
                             }
@@ -358,7 +358,7 @@ export function ProposalTable({
                           exit={reduceMotion ? undefined : { opacity: 0 }}
                           transition={{
                             duration: DURATION_STATE,
-                            ease: 'easeOut',
+                            ease: EASE_OUT,
                           }}
                         >
                           <Button
@@ -404,7 +404,7 @@ export function ProposalTable({
                           exit={reduceMotion ? undefined : { opacity: 0 }}
                           transition={{
                             duration: DURATION_STATE,
-                            ease: 'easeOut',
+                            ease: EASE_OUT,
                           }}
                         >
                           <MorphingText

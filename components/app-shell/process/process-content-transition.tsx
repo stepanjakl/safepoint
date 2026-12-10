@@ -5,7 +5,12 @@ import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { useState, type ReactNode } from 'react';
 import { useShellPageNavigation } from '@/components/app-shell/shell-page-transition';
 import { SettledLayer } from '@/components/ui/screen-settled';
-import { DURATION_PANE, DURATION_STATE, EASE_OUT_QUAD } from '@/lib/ui/motion';
+import {
+  DURATION_PANE,
+  DURATION_STATE,
+  EASE_OUT_QUAD,
+  EASE_OUT,
+} from '@/lib/ui/motion';
 
 export function ProcessContentTransition({
   children,
@@ -26,14 +31,13 @@ export function ProcessContentTransition({
       className={className}
       initial={enteringProcess && !reduceMotion ? { opacity: 0 } : false}
       animate={{ opacity: leavingProcess ? 0 : 1 }}
-      transition={{
-        duration: reduceMotion
-          ? 0
+      transition={
+        reduceMotion
+          ? { duration: 0 }
           : leavingProcess
-            ? DURATION_STATE
-            : DURATION_PANE,
-        ease: EASE_OUT_QUAD,
-      }}
+            ? { duration: DURATION_STATE, ease: EASE_OUT }
+            : { duration: DURATION_PANE, ease: EASE_OUT_QUAD }
+      }
       onAnimationComplete={(definition) => {
         if (typeof definition !== 'object' || Array.isArray(definition)) return;
         if (definition.opacity === 1) setSettled(true);

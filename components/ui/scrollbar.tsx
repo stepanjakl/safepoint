@@ -19,6 +19,7 @@ const OPTIONS: PartialOptions = {
 
 const WIDE_FROM_REM = 32;
 const USER_SCROLL_WINDOW_MS = 250;
+const SETTLE_MS = 250;
 const USER_INPUT = [
   'wheel',
   'keydown',
@@ -126,6 +127,18 @@ function placeScrollbars(element: HTMLElement, bars: HTMLElement[]) {
   }
 }
 
+function animating(element: HTMLElement) {
+  return element
+    .getAnimations({ subtree: true })
+    .some(
+      (animation) =>
+        !(animation instanceof CSSTransition) &&
+        animation.timeline === document.timeline &&
+        animation.playState === 'running' &&
+        animation.effect?.getTiming().iterations !== Infinity,
+    );
+}
+
 function attach(element: HTMLElement) {
   const slot = element.parentElement;
   if (!slot) return undefined;
@@ -141,10 +154,36 @@ function attach(element: HTMLElement) {
   );
   const { scrollbarVertical, scrollbarHorizontal } = instance.elements();
   const bars = [scrollbarVertical.scrollbar, scrollbarHorizontal.scrollbar];
+  const mark = (name: string, on: boolean) => {
+    for (const bar of bars) bar.toggleAttribute(name, on);
+  };
+  let inputAt = -Infinity;
+  let pressAt = -Infinity;
+  let contentHeight = element.scrollHeight;
+  let settleTimer = 0;
+  const release = () => {
+    settleTimer = window.setTimeout(
+      animating(element) ? release : () => mark('data-settling', false),
+      SETTLE_MS,
+    );
+  };
+  const followContent = () => {
+    const height = element.scrollHeight;
+    if (Math.abs(height - contentHeight) < 1) return;
+    contentHeight = height;
+    if (performance.now() - pressAt <= USER_SCROLL_WINDOW_MS) return;
+    mark('data-settling', true);
+    mark('data-quiet', true);
+    window.clearTimeout(settleTimer);
+    release();
+  };
   let frame = 0;
   const place = () => {
     cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => placeScrollbars(element, bars));
+    frame = requestAnimationFrame(() => {
+      placeScrollbars(element, bars);
+      followContent();
+    });
   };
   const resize = new ResizeObserver(place);
   const watch = () => {
@@ -161,14 +200,14 @@ function attach(element: HTMLElement) {
   watch();
   window.addEventListener('resize', place);
   placeScrollbars(element, bars);
-  let inputAt = -Infinity;
-  const onInput = () => {
+  const onInput = (event: Event) => {
     inputAt = performance.now();
-    for (const bar of bars) bar.removeAttribute('data-quiet');
+    if (event.type !== 'pointermove') pressAt = inputAt;
+    mark('data-quiet', false);
   };
   const onScroll = () => {
     if (performance.now() - inputAt <= USER_SCROLL_WINDOW_MS) return;
-    for (const bar of bars) bar.setAttribute('data-quiet', '');
+    mark('data-quiet', true);
   };
   const listening = [element, ...bars];
   for (const target of listening)
@@ -179,6 +218,7 @@ function attach(element: HTMLElement) {
     for (const target of listening)
       for (const type of USER_INPUT) target.removeEventListener(type, onInput);
     element.removeEventListener('scroll', onScroll);
+    window.clearTimeout(settleTimer);
     cancelAnimationFrame(frame);
     resize.disconnect();
     children.disconnect();

@@ -41,8 +41,8 @@
 
   .decision-morph-control svg {
     transition:
-      width var(--decision-morph) ease,
-      opacity var(--decision-morph) ease;
+      width var(--decision-morph) ease-out,
+      opacity var(--decision-morph) ease-out;
   }
 
   .decision-morph-control[data-phase='done'] svg {

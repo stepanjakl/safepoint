@@ -12,11 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import {
-  DURATION_STATE,
-  DURATION_TAB_LEAVE,
-  EASE_OUT_QUAD,
-} from '@/lib/ui/motion';
+import { DURATION_STATE, DURATION_LEAVE, EASE_OUT } from '@/lib/ui/motion';
 import { SmoothHeight } from './smooth-height';
 
 export function useHeightSwap(key: string | number, reduced: boolean) {
@@ -133,11 +129,11 @@ function SwapContent({
         hidden: { opacity: 0, transition: { duration: 0 } },
         departing: {
           opacity: 0,
-          transition: { duration: DURATION_TAB_LEAVE, ease: EASE_OUT_QUAD },
+          transition: { duration: DURATION_LEAVE, ease: EASE_OUT },
         },
         shown: {
           opacity: 1,
-          transition: { duration: DURATION_STATE, ease: EASE_OUT_QUAD },
+          transition: { duration: DURATION_STATE, ease: EASE_OUT },
         },
       }}
       initial={reduced ? false : 'hidden'}

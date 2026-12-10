@@ -14,7 +14,8 @@ import {
   DURATION_PANE,
   DURATION_STATE,
   EMPTY_STATE_ARRIVE,
-  EMPTY_STATE_STAGGER,
+  STAGGER_ARRIVE,
+  EASE_OUT,
 } from '@/lib/ui/motion';
 import {
   ContextPicker,
@@ -131,7 +132,7 @@ export function AssistantPanel({
         animate={{ opacity: suggesting ? 1 : 0 }}
         transition={{
           duration: reduceMotion ? 0 : DURATION_STATE,
-          ease: 'easeOut',
+          ease: EASE_OUT,
         }}
       >
         {PROMPTS.map((prompt) => (
@@ -228,7 +229,7 @@ function EmptyState({ open }: { open: boolean }) {
         className="grid justify-items-center gap-3"
         initial={reduceMotion ? false : 'hidden'}
         animate={arrived || reduceMotion ? 'shown' : 'hidden'}
-        transition={{ staggerChildren: EMPTY_STATE_STAGGER }}
+        transition={{ staggerChildren: STAGGER_ARRIVE }}
       >
         <m.span variants={EMPTY_STATE_ARRIVE} className="grid">
           <AssistantMark />

@@ -57,6 +57,10 @@ const BEAT_PAUSE = 0.18;
 const PHRASE_OPACITY = [0, 0.25, 1];
 const PHRASE_TIMES = [0, 0.25, 1];
 const MENU_REVEAL_PAUSE = 450;
+const PIECE_DROP_DURATION = 0.66;
+const PIECE_DROP_DELAY = 0.22;
+const PIECE_DROP_STAGGER = 0.1;
+const BRAND_TURN_PAUSE = 4.8;
 
 let nextPhraseDelay = FIRST_PHRASE_DELAY;
 const TIMED_BEATS = BEATS.map(({ phrases }) => ({
@@ -114,7 +118,7 @@ export function WorkspaceIntro() {
               : {
                   duration: BRAND_TURN_DURATION,
                   repeat: Infinity,
-                  repeatDelay: 4.8,
+                  repeatDelay: BRAND_TURN_PAUSE,
                   times: [...BRAND_TURN_TIMES],
                   ease: EASE_OUT_QUAD,
                 }
@@ -133,8 +137,12 @@ export function WorkspaceIntro() {
                 }
                 animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
                 transition={{
-                  duration: reduceMotion || !playIntro ? 0 : 0.66,
-                  delay: reduceMotion || !playIntro ? 0 : 0.22 + index * 0.1,
+                  duration:
+                    reduceMotion || !playIntro ? 0 : PIECE_DROP_DURATION,
+                  delay:
+                    reduceMotion || !playIntro
+                      ? 0
+                      : PIECE_DROP_DELAY + index * PIECE_DROP_STAGGER,
                   ease: EASE_OUT_QUAD,
                 }}
                 style={{ transformBox: 'fill-box', transformOrigin: 'center' }}

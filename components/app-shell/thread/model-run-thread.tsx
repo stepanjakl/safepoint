@@ -26,10 +26,10 @@ import { HeightSwap, useHeightSwap } from '@/components/ui/height-swap';
 import { SmoothHeight } from '@/components/ui/smooth-height';
 import {
   DURATION_STATE,
-  DURATION_TAB_LEAVE,
+  DURATION_LEAVE,
   EASE_OUT_EMPHASIZED,
-  EASE_OUT_QUAD,
   prefersReducedMotion,
+  EASE_OUT,
 } from '@/lib/ui/motion';
 import { motionTime } from '@/lib/ui/motion-time';
 import type {
@@ -470,7 +470,7 @@ export function ModelAt({
     initial: reduceMotion ? false : { opacity: 0, y: 4 },
     animate: { opacity: 1, y: 0 },
     exit: reduceMotion ? undefined : { opacity: 0 },
-    transition: { duration: DURATION_STATE, ease: 'easeOut' as const },
+    transition: { duration: DURATION_STATE, ease: EASE_OUT },
   };
   const stream = activity?.stream ?? [];
   return (
@@ -535,7 +535,7 @@ export function ModelAt({
                       exit={reduceMotion ? undefined : { opacity: 0 }}
                       transition={{
                         duration: reduceMotion ? 0 : DURATION_STATE,
-                        ease: 'easeOut',
+                        ease: EASE_OUT,
                       }}
                     >
                       {statusText}
@@ -820,8 +820,8 @@ function thoughtSlideVariants(reduceMotion: boolean) {
       opacity: 0,
       x: reduceMotion ? 0 : dir * -18,
       transition: {
-        duration: reduceMotion ? 0 : DURATION_TAB_LEAVE,
-        ease: EASE_OUT_QUAD,
+        duration: reduceMotion ? 0 : DURATION_LEAVE,
+        ease: EASE_OUT,
       },
     }),
   };

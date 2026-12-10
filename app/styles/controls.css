@@ -227,13 +227,12 @@
   }
 }
 @utility popover-motion {
-  --popover-out: 100ms;
   transform-origin: var(--trigger-anchor-point);
   &[data-entering] {
-    animation: popover-in var(--duration-state) var(--ease-out-quad) both;
+    animation: popover-in var(--duration-state) ease-out both;
   }
   &[data-exiting] {
-    animation: popover-in var(--popover-out) ease-in reverse both;
+    animation: popover-in var(--duration-leave) ease-in reverse both;
   }
 }
 @keyframes popover-in {

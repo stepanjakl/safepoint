@@ -9,7 +9,7 @@ import { ProfileSettings } from './profile-settings';
 import { visitorPalette } from '@/lib/shell/visitor-orb';
 import { Tooltip } from '@/components/ui/tooltip';
 import { ICON_BUTTON, MENU_RAIL, MenuIcon, RAIL_CELL } from './menu-parts';
-import { prefersReducedMotion } from '@/lib/ui/motion';
+import { cssTimeMs, prefersReducedMotion } from '@/lib/ui/motion';
 
 const AVATAR_COLORS = ['#0d9488', '#22d3ee', '#0284c7', '#3f3f46', '#5eead4'];
 
@@ -22,7 +22,12 @@ function spinProfileOrb(
     return;
   }
 
-  const spin = { duration: 6000, easing: 'cubic-bezier(0.92, 0.02, 0.53, 1)' };
+  const style = getComputedStyle(orb);
+  const spin = {
+    duration: cssTimeMs(style.getPropertyValue('--account-orb-spin')),
+    easing: style.getPropertyValue('--account-orb-curve').trim(),
+  };
+  if (!(spin.duration > 0)) return;
 
   gradient.animate({ rotate: ['0turn', '24turn'] }, spin);
   orb.animate(
@@ -99,7 +104,7 @@ export function SidebarAccount({
           }
         }}
       >
-        <span ref={orbRef} aria-hidden="true" className="grid">
+        <span ref={orbRef} aria-hidden="true" className="account-orb grid">
           <span
             ref={gradientRef}
             className="relative grid overflow-hidden rounded-full"
@@ -109,7 +114,7 @@ export function SidebarAccount({
               size={RAIL_CELL}
               colors={avatarColors}
               className={cx(
-                'transition-opacity duration-(--duration-pane) ease-out',
+                'ease-out-quad transition-opacity duration-(--duration-pane)',
                 ready ? 'opacity-100' : 'opacity-0',
               )}
             />
@@ -181,9 +186,9 @@ function ScrollingName({
     >
       <span
         ref={innerRef}
-        className="inline-block whitespace-nowrap transition-transform duration-700 ease-in-out motion-reduce:transition-none"
+        className="account-name-scroll"
+        data-scrolled={scrolled || undefined}
         style={{
-          transitionDelay: scrolled ? '300ms' : '0ms',
           transform: scrolled ? `translateX(-${overflow}px)` : 'none',
         }}
       >

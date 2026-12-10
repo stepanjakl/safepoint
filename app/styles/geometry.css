@@ -159,14 +159,17 @@
   --control-highlight-cover: var(--highlight-pane-cover);
 }
 :root {
+  --duration-leave: 100ms;
   --duration-state: 150ms;
   --duration-row: 180ms;
   --duration-pane: 220ms;
+  --duration-arrive: 550ms;
+  --stagger-arrive: 120ms;
   --form-step: 20ms;
   --fold-pace: 1.1ms;
   --fold-min: 200ms;
   --fold-max: 350ms;
-  --fold-fade: 160ms;
+  --fold-fade: var(--duration-state);
 }
 :root {
   --tile-chroma-face-light: 0.025;

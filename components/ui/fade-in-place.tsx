@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import { cx } from '@/lib/ui/cx';
-import { DURATION_STATE, EASE_OUT_QUAD } from '@/lib/ui/motion';
+import { DURATION_STATE, EASE_OUT } from '@/lib/ui/motion';
 
 export function FadeInPlace({
   show,
@@ -39,7 +39,7 @@ function Faded({
   const present = useIsPresent();
   const pace = {
     duration: reduceMotion ? 0 : DURATION_STATE,
-    ease: EASE_OUT_QUAD,
+    ease: EASE_OUT,
   };
   return (
     <m.span

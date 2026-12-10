@@ -248,7 +248,7 @@
     cursor: col-resize !important;
   }
   .assistant-overlay .assistant-content {
-    transition-timing-function: var(--ease-out-quad), ease-out;
+    transition-timing-function: var(--ease-out-emphasized), ease-out;
   }
   .assistant-modal {
     width: var(--assistant-track, var(--spacing-assistant-default));
@@ -256,8 +256,8 @@
     translate: 0;
     opacity: 1;
     transition:
-      width var(--assistant-width-duration) var(--ease-out-quad),
-      translate var(--duration-pane) var(--ease-out-quad),
+      width var(--assistant-width-duration) var(--ease-out-emphasized),
+      translate var(--duration-pane) var(--ease-out-emphasized),
       opacity var(--duration-pane) var(--ease-out-quad);
   }
   .assistant-overlay[data-resizing] .assistant-modal {
@@ -267,6 +267,10 @@
   .assistant-modal[data-exiting] {
     translate: calc(100% + var(--spacing-shell-inset));
     opacity: 0;
+  }
+  .assistant-modal[data-exiting] {
+    transition-duration: var(--assistant-width-duration), var(--drawer-out), var(--drawer-out);
+    transition-timing-function: var(--ease-out-emphasized), ease-in, ease-in;
   }
   @media (width >= 80rem) {
     .assistant-mode-probe {

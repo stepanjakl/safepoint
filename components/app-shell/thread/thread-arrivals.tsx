@@ -11,6 +11,7 @@ import ArrowDown from 'blode-icons-react/icons/arrow-down';
 import * as m from 'motion/react-m';
 import { AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
+import { DURATION_STATE, EASE_OUT } from '@/lib/ui/motion';
 import type { ProcessStep } from '@/lib/shell/model';
 import { Button } from '@/components/ui/button';
 import { MorphingText } from '@/components/ui/morphing-text';
@@ -177,8 +178,8 @@ export function Thread<S extends string>({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{
-                duration: reduceMotion ? 0 : 0.18,
-                ease: 'easeOut',
+                duration: reduceMotion ? 0 : DURATION_STATE,
+                ease: EASE_OUT,
               }}
             >
               <span className="thread-jump-hover-buffer" aria-hidden />

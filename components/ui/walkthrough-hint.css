@@ -19,11 +19,6 @@
 }
 
 @layer components {
-  .walkthrough-backdrop,
-  .walkthrough-hint {
-    --walkthrough-in: var(--duration-state);
-    --walkthrough-out: 140ms;
-  }
   .walkthrough-backdrop {
     position: fixed;
     inset: 0;
@@ -129,11 +124,11 @@
     color: var(--sp-walkthrough-dismiss-ink);
     cursor: pointer;
     transition:
-      opacity var(--duration-state) var(--ease-out-quad),
-      color var(--duration-state) var(--ease-out-quad),
-      background-color var(--duration-state) var(--ease-out-quad),
-      border-color var(--duration-state) var(--ease-out-quad),
-      box-shadow var(--duration-state) var(--ease-out-quad);
+      opacity var(--duration-state) ease-out,
+      color var(--duration-state) ease-out,
+      background-color var(--duration-state) ease-out,
+      border-color var(--duration-state) ease-out,
+      box-shadow var(--duration-state) ease-out;
   }
   .walkthrough-dismiss::after {
     content: '';
@@ -176,17 +171,17 @@
   }
 
   .walkthrough-backdrop[data-state='open'] {
-    animation: walkthrough-fade-in var(--walkthrough-in) var(--ease-out-quad) both;
+    animation: walkthrough-fade-in var(--duration-state) ease-out both;
   }
   .walkthrough-backdrop[data-state='closing'] {
-    animation: walkthrough-fade-out var(--walkthrough-out) var(--ease-out-quad) both;
+    animation: walkthrough-fade-out var(--duration-leave) ease-in both;
   }
   .walkthrough-hint[data-entering] {
-    animation: walkthrough-callout-in var(--walkthrough-in) var(--ease-out-quad) both;
+    animation: walkthrough-callout-in var(--duration-state) ease-out both;
   }
   .walkthrough-hint[data-exiting] {
     pointer-events: none;
-    animation: walkthrough-callout-out var(--walkthrough-out) var(--ease-out-quad) both;
+    animation: walkthrough-callout-out var(--duration-leave) ease-in both;
   }
   @keyframes walkthrough-callout-in {
     from {

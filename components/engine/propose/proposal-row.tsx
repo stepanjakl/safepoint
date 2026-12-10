@@ -35,7 +35,12 @@ import { Pill } from '@/components/ui/pill';
 import { useHeightSwap } from '@/components/ui/height-swap';
 import { SmoothHeight } from '@/components/ui/smooth-height';
 import { cx } from '@/lib/ui/cx';
-import { DURATION_PANE, DURATION_STATE, EASE_OUT_QUAD } from '@/lib/ui/motion';
+import {
+  DURATION_PANE,
+  DURATION_STATE,
+  EASE_OUT_QUAD,
+  EASE_OUT,
+} from '@/lib/ui/motion';
 import type { CheckVerdict, ProposalRecord, Verdict } from '@/lib/engine/types';
 import { sourceTermsOf, type SourceKind } from '@/lib/sources/model';
 
@@ -175,14 +180,14 @@ export function ProposalRow({
       transition: {
         duration: reduceMotion ? 0 : DURATION_STATE,
         delay: reduceMotion ? 0 : DURATION_PANE,
-        ease: EASE_OUT_QUAD,
+        ease: EASE_OUT,
       },
     },
     exit: reduceMotion
       ? undefined
       : {
           opacity: 0,
-          transition: { duration: DURATION_STATE, ease: EASE_OUT_QUAD },
+          transition: { duration: DURATION_STATE, ease: EASE_OUT },
         },
     transition: { layout: { duration: DURATION_PANE, ease: EASE_OUT_QUAD } },
   };
@@ -590,7 +595,7 @@ function DecisionControls({
       exit="departing"
       transition={{
         duration: reduceMotion ? 0 : DURATION_STATE,
-        ease: 'easeOut',
+        ease: EASE_OUT,
       }}
     >
       {children}

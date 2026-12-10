@@ -50,7 +50,7 @@
     margin-inline-start: -1.25rem;
     color: var(--sp-text-muted);
     rotate: 90deg;
-    transition: rotate var(--duration-state) var(--ease-out-quad);
+    transition: rotate var(--duration-state) ease-out;
   }
   .calc-row-toggle[aria-expanded='true'] .calc-row-chevron {
     rotate: 180deg;

@@ -26,7 +26,7 @@ import {
   useScreenSettled,
 } from '@/components/ui/screen-settled';
 import { StateIllustration } from '@/components/ui/state-illustration';
-import { EMPTY_STATE_ARRIVE, EMPTY_STATE_STAGGER } from '@/lib/ui/motion';
+import { EMPTY_STATE_ARRIVE, STAGGER_ARRIVE } from '@/lib/ui/motion';
 import type { ProcessSummary } from '@/lib/shell/model';
 import { runDay, runTime } from '@/lib/shell/run-time';
 import {
@@ -301,7 +301,7 @@ function RunEmptyState({ note }: { note: string | null }) {
         onAnimationStart={(variant) => {
           if (variant === 'shown') setEntrancePending(false);
         }}
-        transition={{ staggerChildren: EMPTY_STATE_STAGGER }}
+        transition={{ staggerChildren: STAGGER_ARRIVE }}
       >
         <h1 className="sr-only">{note ?? 'No run selected'}</h1>
         <m.div variants={ARRIVE} className="mb-1">
