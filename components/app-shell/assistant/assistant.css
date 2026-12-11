@@ -133,11 +133,6 @@
   .assistant-button:is([data-hovered], [data-focus-visible], [data-pressed]) {
     --assistant-icon: var(--sp-text-primary);
   }
-  @media (width < 40rem) {
-    .assistant-button {
-      --assistant-icon: var(--sp-text-primary);
-    }
-  }
   @media (width < 56.25rem) {
     .assistant-button[data-compact][aria-expanded='false'] {
       --slant-face-image: initial;

@@ -16,6 +16,9 @@
   --sp-keycap-face: light-dark(var(--sp-neutral-25), var(--sp-neutral-775));
   --sp-keycap-ring: light-dark(var(--sp-neutral-200), var(--sp-neutral-650));
   --sp-keycap-highlight: light-dark(var(--sp-neutral-0), var(--sp-neutral-825));
+  --sp-drawer-keycap-face: light-dark(var(--sp-neutral-25), var(--sp-neutral-675));
+  --sp-drawer-keycap-ring: light-dark(var(--sp-neutral-175), var(--sp-neutral-550));
+  --sp-drawer-keycap-highlight: light-dark(var(--sp-neutral-0), var(--sp-neutral-725));
   --sp-drawer-menu-current-ring-bottom: light-dark(var(--sp-neutral-175), var(--sp-neutral-850));
   --sp-menu-current-ring-bottom: light-dark(var(--sp-neutral-200), var(--sp-neutral-925));
 }
@@ -113,6 +116,29 @@
     --process-mock-fill: var(--sp-process-mock-face-hover);
     --process-mock-ring: var(--sp-process-mock-ring-hover);
     --process-mock-middle: var(--sp-process-mock-middle-hover);
+  }
+
+  .navigation-drawer-panel .process-menu-row {
+    --menu-badge-face: var(--sp-drawer-keycap-face);
+    --menu-badge-ring: var(--sp-drawer-keycap-ring);
+    --menu-badge-highlight: var(--sp-drawer-keycap-highlight);
+  }
+
+  .navigation-drawer-panel .process-menu-row:hover,
+  .navigation-drawer-panel .process-menu-row:focus-within,
+  .navigation-drawer-panel .process-menu-row[data-current] {
+    --menu-badge-face: transparent;
+    --menu-badge-ring: transparent;
+    --menu-badge-highlight: transparent;
+  }
+
+  .navigation-drawer-panel .process-mock-button {
+    --sp-process-mock-face: light-dark(var(--radix-cyan-2), var(--radix-cyan-dark-4));
+    --sp-process-mock-face-hover: light-dark(var(--radix-cyan-3), var(--radix-cyan-dark-5));
+    --sp-process-mock-middle: light-dark(var(--radix-cyan-4), var(--radix-cyan-dark-6));
+    --sp-process-mock-middle-hover: light-dark(var(--radix-cyan-5), var(--radix-cyan-dark-7));
+    --sp-process-mock-ring: light-dark(var(--radix-cyan-11), var(--radix-cyan-dark-9));
+    --sp-process-mock-ring-hover: light-dark(var(--radix-cyan-12), var(--radix-cyan-dark-10));
   }
 
   .process-list-fade {

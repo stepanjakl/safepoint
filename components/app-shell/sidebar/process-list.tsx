@@ -128,7 +128,7 @@ export function ProcessList({
       <div className="process-list-fade shell:min-h-0 shell:flex-1 relative flex flex-col">
         <div
           ref={scroller}
-          className="shell:min-h-0 shell:flex-1 shell:overflow-y-auto shell:overscroll-contain shell:py-menu-fade shell:-mx-menu-drag-edge shell:px-menu-drag-edge"
+          className="shell:min-h-0 shell:flex-1 shell:overflow-y-auto shell:overscroll-contain shell:py-menu-fade -mx-menu-drag-edge px-menu-drag-edge"
         >
           <ol
             className="relative"

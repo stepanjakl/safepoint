@@ -569,6 +569,9 @@ const ANCHORED_BY_FILE = {
     '--sp-keycap-face': { on: 'canvas', light: -50, dark: -125 },
     '--sp-keycap-ring': { on: 'canvas', light: 125, dark: -250 },
     '--sp-keycap-highlight': { highlightOf: '--sp-keycap-face' },
+    '--sp-drawer-keycap-face': { on: 'floating', light: 0, dark: -125 },
+    '--sp-drawer-keycap-ring': { on: 'floating', light: 150, dark: -250 },
+    '--sp-drawer-keycap-highlight': { on: 'floating', light: -25, dark: -75 },
     '--sp-drawer-menu-current-ring-bottom': {
       on: 'floating',
       light: 150,

@@ -18,10 +18,17 @@ export const NavigationDrawerContext = createContext<{
   close: () => void;
 } | null>(null);
 
-export function NavigationMenuIcon({ closing = false }: { closing?: boolean }) {
+export function NavigationMenuIcon({
+  closing = false,
+  className,
+}: {
+  closing?: boolean;
+  className?: string;
+}) {
   return (
     <svg
       aria-hidden="true"
+      className={className}
       width="16"
       height="16"
       viewBox="0 0 16 16"
@@ -47,6 +54,7 @@ export function NavigationNotch() {
     <Notch side="left" className="shell-menu-notch shell:hidden">
       <Button
         slant="left"
+        className="shell-menu-button"
         ref={registerOpener}
         aria-label="Menu"
         aria-haspopup="dialog"
@@ -54,7 +62,7 @@ export function NavigationNotch() {
         aria-controls={open ? id : undefined}
         onPress={show}
       >
-        <NavigationMenuIcon />
+        <NavigationMenuIcon className="shell-menu-icon" />
       </Button>
     </Notch>
   );

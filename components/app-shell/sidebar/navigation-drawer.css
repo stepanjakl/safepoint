@@ -11,7 +11,37 @@
 }
 /* End of generated roles. */
 
+@property --shell-menu-icon {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
 @layer components {
+  .shell-menu-button {
+    --shell-menu-icon: var(--sp-text-muted);
+    transition-property: --shell-menu-icon;
+    transition-duration: var(--duration-state);
+    transition-timing-function: ease-out;
+  }
+  .shell-menu-button:is([data-hovered], [data-focus-visible], [data-pressed]) {
+    --shell-menu-icon: var(--sp-text-primary);
+  }
+  .shell-menu-button[aria-expanded='true'] {
+    --shell-menu-icon: var(--sp-text-primary);
+  }
+  @media (width < 56.25rem) {
+    .shell-menu-button[aria-expanded='false'] {
+      --slant-face-image: initial;
+      --slant-face-top: none;
+      --slant-ring-image: initial;
+      --slant-ring-top: none;
+    }
+  }
+  .shell-menu-icon {
+    color: var(--shell-menu-icon);
+  }
+
   .navigation-drawer-panel {
     --process-menu-hover: var(--sp-menu-row-hover);
     --process-menu-focus: var(--sp-menu-row-selected);
