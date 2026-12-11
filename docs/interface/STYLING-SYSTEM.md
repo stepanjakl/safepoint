@@ -323,7 +323,7 @@ What it found decides how a hairline finer than a device pixel is drawn: as whol
 Three more rules came out of it, each from a defect it measured ([LINE-TESTING.md → Causes found](LINE-TESTING.md#causes-found-and-the-rule-each-gives)):
 
 - **Never clip a ring on its own curve.** A clip and a ring on the same radius antialias the ring's outermost pixel twice, so the corner reads thin. Where the face is a layer of its own, round the clip tighter (the shell pane, `resizable-shell.css`); otherwise clip in an inner element.
-- **Put a box whose outline matters on the device grid.** An edge between device pixels is rounded differently by each engine and carries its shapes with it. Use tokens that land on whole pixels; a box sized by its content snaps itself (`NotchSnap`).
+- **Put a box whose outline matters on the device grid.** An edge between device pixels is rounded differently by each engine and carries its shapes with it. Use tokens that land on whole pixels; a box sized by its content draws its shapes from an origin counted from an edge that is on the grid (the notch's `--n-x`), never from a script that moves it after the first paint.
 - **Safari has no `overflow-clip-margin`.** Where a clip must reach past an element's box, add a `@supports not (overflow-clip-margin: 1px)` branch that clips the paint with `clip-path: inset(-1px round …)` and the element's radii grown by that pixel (`clip-past-pane-highlight`).
 
 ### Header-control hierarchy

@@ -23,14 +23,6 @@ async function dividerPaint(
   );
 }
 
-function headerRule(mode: string) {
-  const [soft, depth] =
-    mode === 'retina' ? ['-0.5px', '-1px'] : ['0px', '-1px'];
-  return expect.stringMatching(
-    new RegExp(`0px ${soft} 0px 0px inset.*0px ${depth} 0px 0px inset`),
-  );
-}
-
 for (const mode of ['default', 'retina'] as const) {
   test(`main process dividers keep their rule in ${mode} and forced colors`, async ({
     page,
@@ -313,8 +305,11 @@ for (const mode of ['default', 'retina']) {
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
     await expect(menu).toBeVisible();
     await expect
+      .poll(() => page.locator('html').getAttribute('data-edges'))
+      .toBe(mode === 'retina' ? 'retina' : null);
+    await expect
       .poll(() => dividerPaint(header, 'bottom'))
-      .toMatchObject({ border: '0px', shadow: headerRule(mode) });
+      .toMatchObject({ border: '0px' });
     await page.evaluate(() => document.fonts.ready);
 
     const pane = (await page.locator('.shell-pane').boundingBox())!;

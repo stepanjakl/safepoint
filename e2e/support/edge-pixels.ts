@@ -76,6 +76,39 @@ export function edgeFaults(
   return faults;
 }
 
+export function ruleFaults(edge: Edge, from: number, to: number, depth = 6) {
+  const face = usual(edge, depth, from, to);
+  const near = (value: number, shade: number) =>
+    Math.abs(value - shade) <= SAME;
+  const profile = [0, 1, 2]
+    .map((d) => usual(edge, d, from, to))
+    .filter((shade, index) => index === 0 || !near(shade, face));
+  const faults: string[] = [];
+  for (let along = from; along < to; along++) {
+    if (near(edge(depth, along), face)) continue;
+    const run: number[] = [];
+    while (along < to && !near(edge(depth, along), face))
+      run.push(edge(depth, along++));
+    if (run.length > profile.length + 2) continue;
+    if (run.every((value) => Math.abs(value - face) <= 2 * SAME)) continue;
+    const start = along - run.length;
+    const straight = run.every((value, index) =>
+      near(edge(depth + 4, start + index), value),
+    );
+    if (!straight) continue;
+    const rowRule = run.length === 1 && near(run[0]!, profile[0]!);
+    const same =
+      rowRule ||
+      (run.length === profile.length &&
+        run.every((value, index) => near(value, profile[index]!)));
+    if (!same)
+      faults.push(
+        `the rule at ${start}: ${run.join('/')}, not ${profile.join('/')}`,
+      );
+  }
+  return faults;
+}
+
 export async function regionPixels(
   page: Page,
   clip: { x: number; y: number; width: number; height: number },
@@ -225,6 +258,93 @@ export async function surfaceFaults(
         : sides.length.across;
     const found = edgeFaults(sides[side], clear, length - clear);
     if (found.length) faults[side] = found.slice(0, 12);
+  }
+  return faults;
+}
+
+export type Corner = {
+  x: number;
+  y: number;
+  radius: number;
+  toward: [-1 | 1, -1 | 1];
+};
+
+function sampled(image: Pixels, x: number, y: number) {
+  if (x < 1 || y < 1 || x > image.width - 1 || y > image.height - 1)
+    return Number.NaN;
+  const fx = x - 0.5;
+  const fy = y - 0.5;
+  const x0 = Math.floor(fx);
+  const y0 = Math.floor(fy);
+  const u = fx - x0;
+  const v = fy - y0;
+  return (
+    at(image, x0, y0) * (1 - u) * (1 - v) +
+    at(image, x0 + 1, y0) * u * (1 - v) +
+    at(image, x0, y0 + 1) * (1 - u) * v +
+    at(image, x0 + 1, y0 + 1) * u * v
+  );
+}
+
+function cornerInk(image: Pixels, corner: Corner) {
+  const step = 0.05;
+  let lit = 0;
+  let dark = 0;
+  let rays = 0;
+  for (let angle = 20; angle <= 70; angle += 5) {
+    const radians = (angle * Math.PI) / 180;
+    const ux = Math.cos(radians) * corner.toward[0];
+    const uy = Math.sin(radians) * corner.toward[1];
+    const point = (r: number) =>
+      sampled(image, corner.x + ux * r, corner.y + uy * r);
+    const face = point(corner.radius - 6);
+    for (let r = corner.radius - 5; r <= corner.radius + 1; r += step) {
+      const difference = point(r) - face;
+      if (difference > 0) lit += difference * step;
+      else dark -= difference * step;
+    }
+    rays++;
+  }
+  return { lit: lit / rays, dark: dark / rays };
+}
+
+export function cornerFaults(image: Pixels, corner: Corner, reference: Corner) {
+  const found = cornerInk(image, corner);
+  const expected = cornerInk(image, reference);
+  const faults: string[] = [];
+  for (const [name, ink] of [
+    ['it', found],
+    ['the reference corner', expected],
+  ] as const)
+    if (!Number.isFinite(ink.lit) || !Number.isFinite(ink.dark))
+      faults.push(`${name} lies partly outside the image`);
+  if (faults.length) return faults;
+  for (const row of ['lit', 'dark'] as const) {
+    const tolerance = Math.max(SAME, expected[row] * 0.2);
+    if (Math.abs(found[row] - expected[row]) > tolerance)
+      faults.push(
+        `its ${row} rows carry ${found[row].toFixed(1)}, the reference corner ${expected[row].toFixed(1)}`,
+      );
+  }
+  return faults;
+}
+
+export function profileFaults(
+  edge: Edge,
+  along: number[],
+  reference: Edge,
+  referenceFrom: number,
+  referenceTo: number,
+  depths = 3,
+) {
+  const expected = Array.from({ length: depths }, (_, depth) =>
+    usual(reference, depth, referenceFrom, referenceTo),
+  );
+  const faults: string[] = [];
+  for (const a of along) {
+    const found = expected.map((_, depth) => edge(depth, a));
+    if (found.some((value, depth) => Math.abs(value - expected[depth]!) > SAME))
+      faults.push(`at ${a}: ${found.join('/')}, not ${expected.join('/')}`);
   }
   return faults;
 }

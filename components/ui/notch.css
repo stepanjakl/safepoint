@@ -51,14 +51,12 @@
     gap: calc(var(--slant-gap) / cos(var(--notch-angle)));
     --notch-inset: round(up, calc(var(--notch-gap) + var(--notch-edge-width)), var(--dp));
     padding-block: var(--notch-inset);
-    padding-inline: calc(var(--notch-gap) / cos(var(--notch-angle)) + var(--notch-snap, 0px))
-      var(--notch-inset);
+    padding-inline: calc(var(--notch-gap) / cos(var(--notch-angle))) var(--notch-inset);
   }
 
   .notch[data-side='left'] {
     justify-content: flex-start;
-    padding-inline: var(--notch-inset)
-      calc(var(--notch-gap) / cos(var(--notch-angle)) + var(--notch-snap, 0px));
+    padding-inline: var(--notch-inset) calc(var(--notch-gap) / cos(var(--notch-angle)));
   }
   .notch::before {
     content: var(--notch-side-cover, none);
@@ -101,7 +99,9 @@
           var(--notch-gap)
       )
     );
-    --n-x: calc(var(--n-h) / 2 * var(--n-t) + var(--n-rt));
+    --n-x: calc(
+      round(up, var(--n-h) / 2 * var(--n-t) + var(--n-rt) + var(--n-w), var(--dp)) - var(--n-w)
+    );
     --n-right: calc(var(--n-x) + var(--n-w));
     --n-end: calc(var(--n-right) - var(--notch-corner));
     --n-turn: calc(var(--n-h) - var(--n-f) + var(--notch-corner));
@@ -249,12 +249,12 @@
     );
   }
   .notch-sheen {
-    bottom: 0;
-    background: linear-gradient(
-      to bottom,
-      var(--notch-highlight-color) var(--notch-sheen-fade),
-      transparent
-    );
+    --n-below: calc(var(--n-e) + var(--spacing-control-highlight));
+    background:
+      linear-gradient(to bottom, var(--notch-highlight-color) var(--notch-sheen-fade), transparent)
+        top / 100% calc(100% - var(--n-below)) no-repeat,
+      linear-gradient(var(--notch-highlight-color), var(--notch-highlight-color)) bottom / 100%
+        var(--n-below) no-repeat;
   }
   .notch-under {
     bottom: auto;

@@ -129,10 +129,16 @@ The last grid holds **notch specimens**: the app's own `Notch` and slanted
 `process-header.tsx` draw them (the header is `.process-header`, so its rule
 is the live one), with the sheet's frame under the right notch for the lit
 line under the rule and the arc round the turn (`process-sheet.css`). Their offset widens the button rather than moving the box,
-so the notch's sloped edge lands on every fraction of a pixel, which is what
-`NotchSnap` corrects. Rows: `right` and `left` (the menu's mirrored notch), as
-the app draws them. (Held at `--notch-snap: 0`, the specimens off the grid
-differed from Chrome in about twice as many pixels: the snap earns its place.) A notch has slopes and bends that no side profile can
+so the notch's sloped edge lands on every fraction of a pixel. The notch's
+layers are drawn from an origin (`--n-x` in `notch.css`) rounded so their
+paint box's far edge, counted from the notch's outer edge, lies on a device
+pixel; nothing about the notch's size changes. Rows: `right` and `left` (the
+menu's mirrored notch), as the app draws them. (Before December 2026 a script,
+`NotchSnap`, widened the notch onto the grid after hydration instead, so the
+slope moved half a device pixel on every reload. Held at no snap, the
+specimens off the grid differed from Chrome in about twice as many pixels;
+the CSS origin measures the same as the script did: 22 levels at most,
+256-290 pixels past 8.) A notch has slopes and bends that no side profile can
 read, so each one is judged two ways: its straight lines for thickness steps,
 gaps and overshoots, as a junction is, and its whole box against the reference
 browser by pixels, unaligned, failing past 16 levels (the cross-engine corner
@@ -239,7 +245,7 @@ still hold with the opaque soft row the app draws now (below):
 
 - **The header's rule runs solid on top, then soft**, so the row under the
   header reads like the pane's sides: 174, 210, 246 in light, 58, 39, 19 in
-  dark. At desktop width it is two background bands, not an inset shadow, and
+  dark. At every width it is two background bands, not an inset shadow, and
   its soft row is translucent over the highlight the sheet frame paints one
   device pixel above itself (`.process-sheet-frame` box-shadow), so the
   column divider (`--divider-from-rule`) runs up through it to the solid row.
@@ -423,13 +429,46 @@ The specs read Chromium at 1440px. `pnpm check:junctions`
 (`scripts/checks/check-edge-junctions.ts`) runs the same rules -- the pane's
 sides and foot, each divider's crossings, the lit first row -- on the live
 app in Chromium, WebKit and Safari, in both themes, at
-the widths given (`--width 1000,1312`; Safari's window is bounded by the
-screen, 1312px here). Undoing the header rule's or the run strip's fix fails
-it at exactly that place.
+the widths given (`--width 1312,1000,880,800,600,500,400`; Safari's window is
+bounded by the screen, 1312px here). It reads every tab of the process page,
+and `/workspace` and `/` once each, which have the menu's notch and no
+header. Each side is read from its own notch's
+turn down, and only as far as the window shows: in the narrow layout the
+pane is taller than the window, and its foot is read only when it is in
+view. Down both sides it also reads a column a few device pixels in, where
+every rule that crosses must read as the side does -- ring, soft row, sheen,
+in that order -- or be a list's lone row rule (`ruleFaults` in
+`e2e/support/edge-pixels.ts`); a run within twice `SAME` of the face, such as
+a pill faded by a scroller's mask, is not a rule. Undoing the header rule's or the run strip's
+fix fails it at exactly that place.
+
+Each turn under a notch is held to the pane's own corner (`cornerFaults`):
+along radial rays from 20° to 70° it adds up how far every pixel lies above
+and below the face -- the lit and the dark rows, in grey levels times device
+pixels -- and the turn must carry what the pane's foot corner carries, within
+a fifth or `SAME`. With the foot out of view the two turns are held to each
+other; a tab whose lit first row runs into the turn is left to the lit-row
+check. The floor beside each turn must read, row by row, as the side's most
+common profile does (`profileFaults`). A mirror comparison cannot do this
+alone: both turns were drawn by the same rule, and matched each other while
+both were wrong.
+
+`--css '<rules>'` adds rules before reading: put a fixed fault back and see
+that a check still finds it. `e2e/shell/surface-edges.spec.ts` holds the turn
+and floor checks at 500px on `/workspace` and the process page.
 
 What it found that the specs could not: below 52rem the run list becomes a
 strip across the top, and its bottom rule's soft row doubled at both sides
--- in every engine. What a whole-screen diff of Safari against the others
+-- in every engine. With the rule check it then found, in December 2026, the
+strip's floor drawn soft row above solid with a two-row sheen beneath, the
+strip head losing its sheen whenever its first item was lit, and, in the
+narrow layout, the header rule's lit line over the right side's soft column
+and the column divider stopped at the header rule between 52rem and the
+narrow breakpoint (an 880px window). With the turn and floor checks it then
+found the narrow turns' dark row half a device pixel heavier than every other
+corner, the floor on a page without the process header missing its dark row,
+and, at 500px and below, the Instructions strip and the Rules filters running
+under the pane's side. What a whole-screen diff of Safari against the others
 found that is not an edge: Safari paints the blue fills a greyer blue,
 dithers gradients, and Chromium places the header's tab pills a device pixel
 off WebKit and Safari (text widths differ).
@@ -456,11 +495,15 @@ app's.
 
 Below 52rem the Runs and Instructions lists are a strip across the top
 (`.sheet-strip`), with the run or version under it. The strip's floor is a
-rule drawn as bands, its padding the rule's whole depth so it ends on a
-device pixel. A lit item's fill meets the solid rows above and below it --
-the list reaches over the head rule's soft row and the strip's own, and
-each item pads out by as much -- and the dividers between items reach both
-solid rows. Every item is one width, 13.5rem, so the dividers land on whole
+rule drawn as the header's is: bands, solid on top and the opaque soft row
+under it, its padding the rule's whole depth so it ends on a device pixel,
+and below it the sheen as one line (`--lit-line`, drawn at the top of the
+run's or version's row). A lit item's fill meets the solid rows above and
+below it -- the list reaches over the head rule's soft row, and each item
+pads its top out by as much; the floor's solid row is the first thing under
+the list -- and the dividers between items reach both solid rows. The head's
+sheen stays beside a lit first item: in a strip that item is one cell, not
+the head's width, and its fill covers the sheen where it lies. Every item is one width, 13.5rem, so the dividers land on whole
 pixels: sized to their text, runs came out at fractions (192.22px) and their
 dividers drew soft. `surface-edges.spec.ts` holds the lit item at 1000px.
 
@@ -576,7 +619,7 @@ What worked, in this order:
 | Cause                                                                         | What it looked like                                                                                                                         | Rule                                                                                                                                                      |
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A fractional width in a shadow, gradient stop, clip or element height         | Safari's rings one pixel on two sides, two on the others; rules a pixel thin or thick                                                       | Draw it as whole-device-pixel layers: `-solid` and `-soft` from `geometry.css`                                                                            |
-| A box edge between device pixels                                              | A curve or line a third or half of a device pixel off in WebKit                                                                             | Put the box on the grid: whole-pixel tokens, or, for a box sized by its content, snap it as `NotchSnap` does                                              |
+| A box edge between device pixels                                              | A curve or line a third or half of a device pixel off in WebKit                                                                             | Put the box on the grid: whole-pixel tokens, or, for a box sized by its content, draw from an origin counted from an edge on the grid (`--n-x`)           |
 | A clip whose curve is the ring's own curve                                    | The ring's outermost pixel thinner round the corners, in every browser                                                                      | Never clip a ring on its own curve: round the clip tighter when the face is a separate layer (the pane), or clip in an inner element (`.data-table-clip`) |
 | `overflow-clip-margin`, which Safari does not support                         | Rules stopping two device pixels short of the ring                                                                                          | In `@supports not (overflow-clip-margin: 1px)`, clip the paint with `clip-path: inset(-1px round …)` and the element's radii grown by that pixel          |
 | A border or outline round a curve in Chrome                                   | The same ring 20-30 levels off the shadow-drawn one on the arc                                                                              | Draw rounded rings as shadows; borders only where there is no curve to match                                                                              |
@@ -602,13 +645,22 @@ What worked, in this order:
 | A length written for 2× -- a half pixel, or a sum of quarters                 | On a 3× phone, the pane's contents and the narrow header's rows half a device pixel off, every ring on them rounded per side                | Round a length to `--dp` (`round(up, …, var(--dp))`), as `--notch-inset` is; a half pixel is whole only at 2×. Measure at `--scale 3`                     |
 | A border of two-thirds of a pixel in WebKit                                   | Button rings one device pixel at 3× where the pane's are two and a soft one: WebKit holds 2/3px in 1/64ths, just short of two device pixels | Give a whole-device-pixel border half a device pixel more, which every engine floors away (`calc(var(--ring-solid) + var(--dp) / 2)`)                     |
 | Half pixels that cancel out                                                   | Fixing one edge onto the grid moves another off (the narrow notch)                                                                          | Change the geometry as a whole, never one length of it                                                                                                    |
+| A layout drawn by its own, older rules                                        | Below 56.25rem: the notch's edge one 0.75px band, its floor on a half pixel, the turn's soft column painted canvas                          | Draw every width with the same split and the same pieces (`--notch-floor`, `--narrow-notch-floor-inset` rounded to `--dp`); read narrow widths too        |
+| A highlight arc inset by an edge's width rather than its depth                | The narrow notch's turn faint beside the pane's side in WebKit                                                                              | Start the arc at the edge's whole depth (`--notch-edge-width: var(--edge-ring-depth)` on the arc)                                                         |
+| A geometry fixed by script after the first paint                              | The notch's slope moving half a device pixel on every reload                                                                                | Do it in CSS, from what CSS knows (`--n-x`, container units); a script can only correct what has already been painted                                     |
+| An arc drawn wider than the straight rows it joins                            | The narrow turns' dark row a crescent heavier than the pane's other corners, the same on both sides                                         | Size the arc from the rows it continues: `--notch-arc-width` from `--ring-pane-solid` less `--edge-ring-depth`, starting at `--edge-ring-depth`           |
+| A row the notch's host draws, not the notch                                   | On `/workspace`, no process header: the turn's dark row stopping dead where the floor begins                                                | A notch draws its own floor's rows (`.notch-sheen`'s bottom band); a host's band over it is the same opaque colour                                        |
+| Content scrolled sideways under the pane's side                               | Below 500px, an instruction's date and the Rules filters painted over the side's soft column                                                | Scroll a strip in an `edge-scroll`, which fades it before the edge; a grid that can be narrower than its content gets `grid-cols-1`                       |
+| A lit line hidden for a lit first row wider than that row                     | No sheen under the strip head beside the lit first item                                                                                     | Hide it only where the first row spans the head (`@container sheet (width >= 52rem)`)                                                                     |
 
 ## Pitfalls in measuring
 
 - **A layout has more than one width.** The specs read the pane at 1440px;
   below 52rem the lists become strips and a rule that met nothing at full
-  width meets the pane's sides. Run `pnpm check:junctions -- --width
-1000,1312` after touching a sheet's layout.
+  width meets the pane's sides, and below 56.25rem the header narrows, over
+  the two-column sheet until the window is under 52rem plus the insets.
+  Run `pnpm check:junctions -- --width 1312,1000,880,800,600,500,400` after touching
+  a sheet's or the header's layout.
 - **Safari's window is bounded by the screen** (1312 by about 850 here), and
   `safaridriver` captures only the viewport: a specimen further down a page
   is not in the capture. Scroll it into view first, or keep specimens near
@@ -690,14 +742,8 @@ What worked, in this order:
   at offsets 0 and 0.5 (worst 49 to 20-22). Where the button's width is
   itself a fraction (offsets 0.25, 0.33, 0.75; in the app, its label's
   width), its slanted side is still off the grid and WebKit differs by 32-47.
-  `NotchSnap` could round the button's width up the same way it rounds the
-  notch's.
-- **The narrow notch.** Its floor (`--narrow-title-height`, 41.75px) and its
-  side turn (`--notch-corner` minus the edge, 9.25px below) are half device
-  pixels that add up to a whole one. WebKit draws the narrow header's band a
-  device pixel thicker than Chrome. Redraw the notch's floor, side turn, cover
-  and arc on the grid together, then re-measure the notch-join test's rows
-  (`e2e/shell/process-dividers.spec.ts`, "mobile notch borders").
+  The slant's layers could be drawn from an origin rounded the way the
+  notch's is (`--n-x`).
 - **The top of the runs column in Safari** -- the divider meeting the header
   rule, the sheen below the header at the pane's left edge -- after the sheet
   rework then in progress settles.
@@ -755,7 +801,6 @@ What worked, in this order:
 | `scripts/checks/check-edge-junctions.ts`                            | `pnpm check:junctions`: the pane's junction rules in Chromium, WebKit and Safari, any width |
 | `app/styles/geometry.css`                                           | `--dp` and every width split into `-solid`, `-soft`, `-cover`                               |
 | `components/ui/device-pixel-script.tsx`                             | sets `--dp` before first paint and when the ratio changes                                   |
-| `components/ui/notch-snap.tsx`                                      | puts a notch's loose edge on a device pixel                                                 |
 | `components/app-shell/resizable-shell.css`                          | the pane's clip, rounded tighter than its ring                                              |
 | `components/app-shell/runs/runs-list.css`                           | `clip-past-pane-highlight`, with Safari's `clip-path` fallback                              |
 | `e2e/design/line-geometry.spec.ts`                                  | holds the lab in the suite                                                                  |

@@ -21,11 +21,9 @@
 
   .process-sheet-frame {
     position: relative;
-    @media (width >= 56.25rem) {
-      background: var(--lit-line);
-      box-shadow: 0 calc(var(--edge-hairline-solid) - var(--edge-hairline-depth)) 0 0
-        var(--sp-raised-edge);
-    }
+    background: var(--lit-line);
+    box-shadow: 0 calc(var(--edge-hairline-solid) - var(--edge-hairline-depth)) 0 0
+      var(--sp-raised-edge);
   }
   @supports (clip-path: shape(from 0 0, line to 1px 1px)) {
     @media (forced-colors: none) and (width >= 56.25rem) {
@@ -88,17 +86,8 @@
       grid-column: 1 / -1;
       inset-inline: 0;
       top: 0;
-      height: var(--highlight-pane-soft);
-      --lit-soft: color-mix(
-        in srgb,
-        var(--sp-raised-edge) var(--highlight-pane-cover),
-        transparent
-      );
-      background:
-        linear-gradient(var(--sp-raised-edge), var(--sp-raised-edge)) top / 100%
-          var(--highlight-pane-solid) no-repeat,
-        linear-gradient(var(--lit-soft), var(--lit-soft)) top / 100% var(--highlight-pane-soft)
-          no-repeat;
+      height: var(--lit-soft);
+      background: var(--lit-line);
       pointer-events: none;
     }
   }
@@ -191,16 +180,18 @@
     .sheet-strip {
       padding-block-end: max(0px, var(--edge-hairline-depth) - var(--structural-divider-border));
       border-bottom: var(--structural-divider-border) solid CanvasText;
+      --strip-rule-soft: calc(var(--edge-hairline-depth) - var(--edge-hairline-solid));
+      --strip-rule-soft-color: color-mix(
+        in srgb,
+        var(--sp-raised-ring) var(--edge-hairline-cover),
+        var(--sp-raised-edge)
+      );
       background:
-        linear-gradient(var(--sp-raised-ring), var(--sp-raised-ring)) 0 100% / 100%
-          var(--edge-hairline-solid) no-repeat,
-        linear-gradient(
-            color-mix(in srgb, var(--sp-raised-ring) var(--edge-hairline-cover), transparent),
-            color-mix(in srgb, var(--sp-raised-ring) var(--edge-hairline-cover), transparent)
-          )
-          var(--band-start, 0px) calc(100% - var(--edge-hairline-solid)) /
-          calc(100% - var(--band-start, 0px) - var(--band-end, 0px))
-          calc(var(--edge-hairline-soft) - var(--edge-hairline-solid)) no-repeat;
+        linear-gradient(var(--sp-raised-ring), var(--sp-raised-ring)) 0
+          calc(100% - var(--strip-rule-soft)) / 100% var(--edge-hairline-solid) no-repeat,
+        linear-gradient(var(--strip-rule-soft-color), var(--strip-rule-soft-color))
+          var(--band-start, 0px) 100% / calc(100% - var(--band-start, 0px) - var(--band-end, 0px))
+          var(--strip-rule-soft) no-repeat;
     }
     @media (forced-colors: active) {
       .sheet-strip {

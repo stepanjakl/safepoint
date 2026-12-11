@@ -154,7 +154,7 @@
 }
 
 @layer components {
-  @media (width >= 56.25rem) and (forced-colors: none) {
+  @media (forced-colors: none) {
     .process-header {
       --header-rule-soft: calc(var(--edge-hairline-depth) - var(--edge-hairline-solid));
       --header-rule-from: max(
@@ -171,7 +171,9 @@
         linear-gradient(var(--notch-edge), var(--notch-edge)) 0
           calc(100% - var(--header-rule-soft)) / 100% var(--edge-hairline-solid) no-repeat,
         linear-gradient(var(--header-rule-soft-color), var(--header-rule-soft-color))
-          var(--header-rule-from) bottom / 100% var(--header-rule-soft) no-repeat;
+          var(--header-rule-from) bottom /
+          calc(100% - var(--header-rule-from) - var(--header-rule-to, 0px)) var(--header-rule-soft)
+          no-repeat;
     }
   }
 
@@ -181,45 +183,35 @@
       --narrow-slant-width: 2.75rem;
       --slant-layout-border-width: 0px;
       --slant-paint-bleed: var(--spacing-control-edge);
-      --notch-side-cover: '';
       --notch-bend-top: var(--notch-corner-narrow);
       --notch-corner: var(--notch-corner-narrow);
       --slant-radius: var(--notch-corner-narrow);
       --narrow-notch-edge: var(--edge-ring);
-      --narrow-notch-floor-inset: calc(var(--notch-gap) + var(--narrow-notch-edge));
-      --narrow-notch-slope-inset: calc(
+      --narrow-notch-floor-inset: round(
+        up,
+        calc(var(--notch-gap) + var(--narrow-notch-edge)),
+        var(--dp)
+      );
+      --narrow-notch-slope-inset: round(
+        up,
         var(--notch-gap) / cos(var(--notch-angle)) - var(--narrow-notch-floor-inset) / 2 *
-          tan(var(--notch-angle))
+          tan(var(--notch-angle)),
+        var(--dp)
       );
       --narrow-title-height: calc(var(--slant-height) + var(--narrow-notch-floor-inset));
     }
 
     .process-header {
       --notch-corner-highlight: var(--sp-raised-edge);
+      --header-rule-to: var(--header-rule-from);
       --narrow-notch-width: calc(var(--narrow-slant-width) + var(--narrow-notch-slope-inset));
       grid-template-columns: minmax(0, 1fr);
       padding-block-end: max(0px, var(--edge-hairline-depth) - var(--structural-divider-border));
     }
 
-    .process-header::after {
-      content: '';
-      position: absolute;
-      inset-block-start: 100%;
-      inset-inline: calc(var(--edge-ring) - var(--spacing-pane-inset) + 1px);
-      block-size: var(--spacing-pane-inset);
-      box-shadow:
-        inset 0 calc(var(--ring-pane-solid) - var(--edge-hairline-depth)) 0 var(--sp-raised-edge),
-        inset 0 calc(var(--ring-pane-soft) - var(--edge-hairline-depth)) 0
-          color-mix(in srgb, var(--sp-raised-edge) var(--ring-pane-cover), transparent);
-      pointer-events: none;
-    }
-
     .process-header-title {
       position: relative;
       block-size: var(--narrow-title-height);
-      margin-block-end: calc(
-        round(up, var(--narrow-title-height), var(--dp)) - var(--narrow-title-height)
-      );
       align-items: center;
       justify-content: center;
       padding-inline: calc(var(--narrow-notch-width) + 1rem);
@@ -236,14 +228,27 @@
 
     .process-header-title::before {
       inset-block-start: 100%;
-      background: var(--sp-raised-edge);
-      clip-path: inset(0 0 calc(100% - var(--highlight-pane)));
+      background:
+        linear-gradient(var(--sp-raised-edge), var(--sp-raised-edge)) top / 100%
+          calc(var(--ring-pane-solid) - var(--edge-ring-depth)) no-repeat,
+        linear-gradient(
+            color-mix(in srgb, var(--sp-raised-edge) var(--ring-pane-cover), transparent),
+            color-mix(in srgb, var(--sp-raised-edge) var(--ring-pane-cover), transparent)
+          )
+          top / 100% calc(var(--ring-pane-soft) - var(--edge-ring-depth)) no-repeat;
     }
 
     .process-header-title::after {
       inset-block-end: 0;
-      background: var(--notch-edge);
-      clip-path: inset(calc(100% - var(--narrow-notch-edge)) 0 0);
+      background:
+        linear-gradient(var(--notch-edge), var(--notch-edge)) top / 100% var(--edge-ring-solid)
+          no-repeat,
+        linear-gradient(
+            color-mix(in srgb, var(--notch-edge) var(--edge-ring-cover), var(--sp-raised-edge)),
+            color-mix(in srgb, var(--notch-edge) var(--edge-ring-cover), var(--sp-raised-edge))
+          )
+          bottom / 100% calc(var(--edge-ring-depth) - var(--edge-ring-solid)) no-repeat;
+      block-size: var(--edge-ring-depth);
     }
 
     @supports (clip-path: shape(from 0 0, line to 1px 1px)) {
@@ -254,7 +259,6 @@
     }
 
     @media (forced-colors: active) {
-      .process-header::after,
       .process-header-title::before {
         display: none;
       }
@@ -275,10 +279,6 @@
 
     :is(.shell-menu-notch, .process-header .process-assistant-notch) {
       --notch-edge-width: var(--narrow-notch-edge);
-      --notch-edge-solid: var(--notch-edge-width);
-      --notch-edge-cover: 0%;
-      --notch-floor: var(--notch-edge-width);
-      --notch-highlight-start: var(--notch-edge-width);
       --notch-side-tail: 0px;
       --notch-slant-width: var(--narrow-slant-width);
       position: absolute;
@@ -286,8 +286,9 @@
       padding-block: 0 var(--narrow-notch-floor-inset);
     }
 
-    .shell-menu-notch {
-      --notch-overhang: var(--notch-edge-width);
+    :is(.shell-menu-notch, .process-header .process-assistant-notch)::after {
+      --notch-edge-width: var(--edge-ring-depth);
+      --notch-arc-width: calc(var(--ring-pane-solid) - var(--edge-ring-depth));
     }
 
     .shell-pane > .shell-menu-notch {

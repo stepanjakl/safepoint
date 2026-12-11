@@ -20,6 +20,7 @@ import {
 } from '@/components/engine/rules/definition-card';
 import { Formula, linkKey, linked } from '@/components/engine/rules/formula';
 import { Button } from '@/components/ui/button';
+import { useEdgeScroll } from '@/components/ui/edge-scroll';
 import { FilterTabs } from '@/components/ui/filter-tabs';
 import { Pill, SEVERITY } from '@/components/ui/pill';
 import { Arrival, EmptyState, useLoader } from '@/components/ui/working-mark';
@@ -51,6 +52,7 @@ export function RulebookPanel() {
   const { phase, fadeIn } = useLoader(!body);
   const [filter, setFilter] = useState<Filter>('all');
   const [hot, setHot] = useState<string | null>(null);
+  const tabStrip = useEdgeScroll<HTMLDivElement>();
   const count = (key: Filter) =>
     accepted.filter((item) => matches(item, key)).length;
   const tabs = (
@@ -139,17 +141,19 @@ export function RulebookPanel() {
     );
 
   return (
-    <Arrival fadeIn={fadeIn} className="rulebook-grid grid gap-4">
+    <Arrival fadeIn={fadeIn} className="rulebook-grid grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <FilterTabs
-          tabs={tabs}
-          selected={filter}
-          onChange={setFilter}
-          collapseToMenu={false}
-          ariaLabel="Filter rules"
-          menuLabel="Other rule filters"
-          className="w-fit"
-        />
+        <div ref={tabStrip} className="edge-scroll max-w-full overflow-x-auto">
+          <FilterTabs
+            tabs={tabs}
+            selected={filter}
+            onChange={setFilter}
+            collapseToMenu={false}
+            ariaLabel="Filter rules"
+            menuLabel="Other rule filters"
+            className="w-fit"
+          />
+        </div>
         {historyControl}
       </div>
       <ol

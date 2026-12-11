@@ -2,8 +2,6 @@ import type { ReactNode } from 'react';
 
 import { cx } from '@/lib/ui/cx';
 
-import { NotchSnap } from './notch-snap';
-
 export function Notch({
   children,
   className,
@@ -33,7 +31,6 @@ export function Notch({
           <span className="notch-paint notch-edge" />
         </span>
       </span>
-      <NotchSnap />
       {children}
     </div>
   );

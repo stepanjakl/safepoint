@@ -2,9 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 
 import {
   at,
+  cornerFaults,
   crossingFaults,
   edgeFaults,
   edgeStrips,
+  pixels,
+  profileFaults,
   regionPixels,
   SAME,
   surfaceFaults,
@@ -79,6 +82,99 @@ for (const theme of ['light', 'dark'] as const) {
           .map(([side, found]) => [side, found.slice(0, 8)]),
       );
       expect(faults, `the pane in ${tab}`).toEqual({});
+    }
+  });
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`a turn under a narrow notch draws the pane's own corner, ${theme}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 500, height: 739 });
+    for (const path of ['/workspace', '/processes/brunch-orders']) {
+      await open(page, path, theme);
+      const pane = page.locator('.shell-pane');
+      await expect(pane.locator('.shell-menu-notch')).toBeVisible();
+      const g = await pane.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const length = (host: Element, value: string) => {
+          const probe = document.createElement('div');
+          probe.style.cssText = `position: absolute; inline-size: ${value}`;
+          host.append(probe);
+          const width = probe.getBoundingClientRect().width;
+          probe.remove();
+          return width;
+        };
+        const turn = (selector: string) => {
+          const notch = element.querySelector(selector);
+          if (!notch || !notch.checkVisibility()) return null;
+          const corner = length(notch, 'var(--notch-corner)');
+          const floor = length(notch, 'var(--notch-floor)');
+          return {
+            y: notch.getBoundingClientRect().bottom - floor + corner,
+            corner,
+          };
+        };
+        return {
+          x: box.x,
+          y: box.y,
+          width: box.width,
+          height: box.height,
+          radius: parseFloat(
+            getComputedStyle(element, '::after').borderTopLeftRadius,
+          ),
+          left: turn(':scope > .shell-menu-notch'),
+          right: turn('.process-header .notch'),
+        };
+      });
+      const image = await pixels(page, page.locator('body'));
+      const left = Math.round(g.x * 2);
+      const right = Math.round((g.x + g.width) * 2);
+      const bottom = Math.round((g.y + g.height) * 2);
+      const radius = g.radius * 2;
+      const faults: Record<string, string[]> = {};
+      for (const side of ['left', 'right'] as const) {
+        const found = g[side];
+        if (!found) continue;
+        const corner = found.corner * 2;
+        const mirror = side === 'left' ? -1 : 1;
+        const x = side === 'left' ? left + corner : right - corner;
+        const turn = {
+          x,
+          y: Math.round(found.y * 2),
+          radius: corner,
+          toward: [mirror, -1] as [-1 | 1, -1 | 1],
+        };
+        const foot = {
+          x: side === 'left' ? left + radius : right - radius,
+          y: bottom - radius,
+          radius,
+          toward: [mirror, 1] as [-1 | 1, 1],
+        };
+        const against = cornerFaults(image, turn, foot);
+        const across = (d: number, a: number) =>
+          at(image, side === 'left' ? left + d : right - 1 - d, a);
+        const along = (d: number, a: number) =>
+          at(
+            image,
+            side === 'left' ? left + a : right - 1 - a,
+            turn.y - corner + d,
+          );
+        const floor = profileFaults(
+          along,
+          Array.from({ length: 12 }, (_, i) => Math.ceil(corner) + 1 + i),
+          across,
+          turn.y + 40,
+          bottom - radius - 12,
+        );
+        if (against.length) faults[`${path}: the ${side} turn`] = against;
+        if (floor.length)
+          faults[`${path}: the floor beside the ${side} turn`] = floor.slice(
+            0,
+            4,
+          );
+      }
+      expect(faults).toEqual({});
     }
   });
 }
@@ -249,13 +345,14 @@ for (const theme of ['light', 'dark'] as const) {
     const [solidTop, softTop, fillTop] = [2, 3, 5].map((y) => at(above, 0, y));
     if (Math.abs(softTop! - fillTop!) > SAME)
       faults.push(`under the head's rule: ${solidTop}/${softTop}/${fillTop}`);
-    const [fillFoot, softFoot, solidFoot] = [1, 2, 3].map((y) =>
+    const [fillFoot, solidFoot, softFoot] = [1, 2, 3].map((y) =>
       at(below, 0, y),
     );
-    if (Math.abs(softFoot! - fillFoot!) > SAME)
-      faults.push(
-        `over the strip's rule: ${fillFoot}/${softFoot}/${solidFoot}`,
-      );
+    if (
+      Math.abs(fillFoot! - fillTop!) > SAME ||
+      Math.abs(solidFoot! - solidTop!) > SAME
+    )
+      faults.push(`on the strip's rule: ${fillFoot}/${solidFoot}/${softFoot}`);
     expect(faults).toEqual([]);
   });
 }

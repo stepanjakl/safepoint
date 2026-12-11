@@ -15,6 +15,7 @@ import CircleHalfFill from 'blode-icons-react/icons/circle-half-fill';
 import Check from 'blode-icons-react/icons/checkmark-1-filled';
 import { RunStatusIcon } from '@/components/ui/run-status-icon';
 import { AlertBox } from '@/components/ui/alert-box';
+import { useEdgeScroll } from '@/components/ui/edge-scroll';
 import { Button } from '@/components/ui/button';
 import { FilterTabs } from '@/components/ui/filter-tabs';
 import { KeyHint } from '@/components/ui/key-hint';
@@ -63,6 +64,7 @@ export function InstructionsPanel({
   onEdit: () => void;
 }) {
   const store = useInstructions(process.id, process.instructions);
+  const strip = useEdgeScroll<HTMLOListElement>();
   const { current, versions, next, draft } = store;
   const editing = aside?.kind === 'edit';
   const showing = aside?.kind === 'version' ? aside.version : null;
@@ -102,7 +104,11 @@ export function InstructionsPanel({
           </div>
         </div>
       ) : null}
-      <ol className="sheet-list" aria-labelledby={SECTION.instructions.id}>
+      <ol
+        ref={strip}
+        className="sheet-list edge-scroll"
+        aria-labelledby={SECTION.instructions.id}
+      >
         {draft !== null ? (
           <li>
             <VersionRow

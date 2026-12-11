@@ -62,7 +62,12 @@ export function useEdgeScroll<T extends HTMLElement>() {
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse' || event.buttons !== 0) return stop();
+      if (
+        event.pointerType !== 'mouse' ||
+        event.buttons !== 0 ||
+        !element.hasAttribute('data-edge-scrollable')
+      )
+        return stop();
       const zone = parseFloat(
         getComputedStyle(element).getPropertyValue('--edge-fade'),
       );
