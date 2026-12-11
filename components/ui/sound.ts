@@ -1,4 +1,4 @@
-export const SOUND_STORAGE_KEY = 'safepoint.sounds.v1';
+const SOUND_STORAGE_KEY = 'safepoint.sounds.v1';
 export const SOUND_LEVELS = ['off', 'moments', 'all'] as const;
 export type SoundLevel = (typeof SOUND_LEVELS)[number];
 export const DEFAULT_SOUND_LEVEL: SoundLevel = 'off';
@@ -212,7 +212,7 @@ function envelope(
   gain.gain.exponentialRampToValueAtTime(0.0001, start + attack + decay);
 }
 
-export function soundAllowed(name: SoundName) {
+function soundAllowed(name: SoundName) {
   const chosen = readSoundLevel();
   if (chosen === 'off') return false;
   return chosen === 'all' || SOUNDS[name].level === 'moments';
