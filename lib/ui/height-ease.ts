@@ -1,6 +1,21 @@
 import { pacedDuration } from './motion';
 
 const HEIGHT_EASE_ID = 'smooth-height';
+const HIDDEN_OPACITY = 0.001;
+
+export function isShown(element: Element) {
+  if (
+    !element.checkVisibility({
+      opacityProperty: true,
+      visibilityProperty: true,
+    })
+  )
+    return false;
+  for (let at: Element | null = element; at; at = at.parentElement) {
+    if (Number(getComputedStyle(at).opacity) <= HIDDEN_OPACITY) return false;
+  }
+  return true;
+}
 
 type Bezier = readonly [number, number, number, number];
 
@@ -64,10 +79,10 @@ function velocityOf(animation: Animation) {
 const HEIGHT_PROPERTIES = new Set(['height', 'grid-template-rows']);
 const UNEXPLAINED_PX = 3;
 
-function movingWithin(root: Element) {
-  const moving = new Set<Element>(
-    root.querySelectorAll('[data-height-motion]'),
-  );
+function movingWithin(root: Element, out: Set<Element>) {
+  out.clear();
+  for (const element of root.querySelectorAll('[data-height-motion]'))
+    out.add(element);
   for (const animation of root.getAnimations({ subtree: true })) {
     const target = (animation.effect as KeyframeEffect | null)?.target;
     if (!target || target === root) continue;
@@ -76,60 +91,67 @@ function movingWithin(root: Element) {
         ? HEIGHT_PROPERTIES.has(animation.transitionProperty)
         : runs.has(animation)
     )
-      moving.add(target);
+      out.add(target);
   }
-  return moving;
 }
 
-const outermost = (elements: Set<Element>) =>
-  [...elements].filter(
-    (element) =>
-      ![...elements].some(
-        (other) => other !== element && other.contains(element),
-      ),
-  );
+function isNested(element: Element, candidates: Set<Element>) {
+  for (const other of candidates) {
+    if (other !== element && other.contains(element)) return true;
+  }
+  return false;
+}
 
 export function trackNestedHeight(root: Element) {
   let heights = new Map<Element, number>();
+  let nextHeights = new Map<Element, number>();
   let moved = new Set<Element>();
+  let currentMoving = new Set<Element>();
+  const combined = new Set<Element>();
   const started = (event: Event) => {
     const { target, propertyName } = event as TransitionEvent;
     if (target instanceof Element && HEIGHT_PROPERTIES.has(propertyName))
       heights.set(target, target.getBoundingClientRect().height);
   };
   root.addEventListener('transitionrun', started);
-  const before = (element: Element) =>
-    heights.get(element) ??
-    [...element.getAnimations()]
-      .map((animation) => runs.get(animation)?.from)
-      .find((from) => from !== undefined) ??
-    (element.hasAttribute('data-reveal') ? 0 : undefined);
+  const before = (element: Element) => {
+    const recorded = heights.get(element);
+    if (recorded !== undefined) return recorded;
+    for (const animation of element.getAnimations()) {
+      const from = runs.get(animation)?.from;
+      if (from !== undefined) return from;
+    }
+    return element.hasAttribute('data-reveal') ? 0 : undefined;
+  };
   return {
     explains(change: number) {
-      const moving = movingWithin(root);
-      const counted = outermost(
-        new Set([
-          ...moving,
-          ...[...moved].filter((element) => element.isConnected),
-        ]),
-      );
+      movingWithin(root, currentMoving);
+      combined.clear();
+      for (const element of currentMoving) combined.add(element);
+      for (const element of moved) {
+        if (element.isConnected) combined.add(element);
+      }
+      let counted = 0;
       let explained = 0;
-      for (const element of counted) {
+      for (const element of combined) {
+        if (isNested(element, combined)) continue;
+        counted += 1;
         const from = before(element);
         if (from !== undefined)
           explained += element.getBoundingClientRect().height - from;
       }
-      const next = new Map<Element, number>();
-      for (const element of [
-        ...moving,
-        ...root.querySelectorAll('[data-reveal]'),
-      ])
-        next.set(element, element.getBoundingClientRect().height);
-      heights = next;
-      moved = moving;
-      return (
-        counted.length > 0 && Math.abs(change - explained) <= UNEXPLAINED_PX
-      );
+      nextHeights.clear();
+      for (const element of currentMoving)
+        nextHeights.set(element, element.getBoundingClientRect().height);
+      for (const element of root.querySelectorAll('[data-reveal]'))
+        nextHeights.set(element, element.getBoundingClientRect().height);
+      const previousHeights = heights;
+      heights = nextHeights;
+      nextHeights = previousHeights;
+      const previousMoved = moved;
+      moved = currentMoving;
+      currentMoving = previousMoved;
+      return counted > 0 && Math.abs(change - explained) <= UNEXPLAINED_PX;
     },
     stop: () => root.removeEventListener('transitionrun', started),
   };

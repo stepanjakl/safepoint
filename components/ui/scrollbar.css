@@ -20,6 +20,36 @@
     --scrollbar-thumb-wide-hover: 7.5px;
   }
 }
+@property --scrollbar-box-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scrollbar-box-right {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scrollbar-box-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scrollbar-box-left {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scrollbar-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scrollbar-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
 @layer components {
   .scrollbar.os-scrollbar {
     --scrollbar-face: var(--scrollbar-thumb);

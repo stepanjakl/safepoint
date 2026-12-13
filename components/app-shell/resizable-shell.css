@@ -18,6 +18,24 @@
   syntax: '*';
   inherits: false;
 }
+@property --sidebar-drag-opacity {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+@property --assistant-opacity {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+@property --assistant-viewport-height {
+  syntax: '*';
+  inherits: false;
+}
+@property --assistant-viewport-top {
+  syntax: '*';
+  inherits: false;
+}
 
 @layer components {
   .resizable-shell {

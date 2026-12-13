@@ -91,8 +91,11 @@ export function RunRow({
               className="inline-flex items-center justify-center"
               initial={reduceMotion ? false : { opacity: 0, scale: 0.75 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.75 }}
-              transition={{ duration: DURATION_STATE, ease: EASE_OUT }}
+              exit={reduceMotion ? undefined : { opacity: 0, scale: 0.75 }}
+              transition={{
+                duration: reduceMotion ? 0 : DURATION_STATE,
+                ease: EASE_OUT,
+              }}
             >
               <RunStatusIcon status={mark} size={16} />
             </m.span>

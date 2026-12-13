@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useEffectEvent,
   useCallback,
   useId,
   useLayoutEffect,
@@ -38,14 +39,18 @@ export function useResizableSidebar({
   label,
   preferences,
   onChange,
+  onPreview,
 }: {
   side: 'left' | 'right';
   label: string;
   preferences: SidebarPreferences;
   onChange: (value: SidebarPreferences) => void;
+  onPreview?: (width: number | null, opacity: number) => void;
 }) {
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [preview, setPreview] = useState<number | null>(null);
+  const [willClose, setWillClose] = useState(false);
+  const [willSnapOpen, setWillSnapOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [gripPressed, setGripPressed] = useState(false);
   const [directionArmed, setDirectionArmed] = useState(false);
@@ -53,9 +58,7 @@ export function useResizableSidebar({
   const [hovered, setHovered] = useState(false);
   const [gripHovered, setGripHovered] = useState(false);
   const [keyboardFocused, setKeyboardFocused] = useState(false);
-  const pointerSample = useRef<{ x: number; y: number; time: number } | null>(
-    null,
-  );
+  const pointerSample = useRef({ x: 0, y: 0, time: 0, valid: false });
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reduceMotion = useReducedMotion();
   const probes = useRef<HTMLDivElement>(null);
@@ -71,11 +74,11 @@ export function useResizableSidebar({
   useEffect(() => {
     const sample = (event: globalThis.PointerEvent) => {
       if (event.pointerType === 'touch') return;
-      pointerSample.current = {
-        x: event.clientX,
-        y: event.clientY,
-        time: event.timeStamp,
-      };
+      const point = pointerSample.current;
+      point.x = event.clientX;
+      point.y = event.clientY;
+      point.time = event.timeStamp;
+      point.valid = true;
     };
     document.addEventListener('pointermove', sample, { passive: true });
     return () => {
@@ -93,6 +96,10 @@ export function useResizableSidebar({
     clearHoverTimer();
     setHovered(false);
   }, [clearHoverTimer]);
+
+  const notifyPreview = useEffectEvent((next: number | null, opacity: number) =>
+    onPreview?.(next, opacity),
+  );
 
   useLayoutEffect(() => {
     const element = probes.current;
@@ -115,12 +122,17 @@ export function useResizableSidebar({
           : next,
       );
       if (!minimum) {
-        drag.current = null;
+        if (drag.current) {
+          drag.current = null;
+          notifyPreview(null, 1);
+        }
         if (hold.current !== null) clearTimeout(hold.current);
         hold.current = null;
         setIsDragging(false);
         setGripPressed(false);
         setPreview(null);
+        setWillClose(false);
+        setWillSnapOpen(false);
         setOptionsOpen(false);
       }
     };
@@ -130,8 +142,22 @@ export function useResizableSidebar({
     return () => {
       observer.disconnect();
       if (hold.current !== null) clearTimeout(hold.current);
+      if (drag.current) {
+        drag.current = null;
+        notifyPreview(null, 1);
+      }
     };
   }, []);
+
+  useLayoutEffect(() => {
+    const session = drag.current;
+    const separator = handle.current;
+    if (!session || !separator) return;
+    const rounded = Math.round(session.next);
+    separator.setAttribute('aria-valuenow', String(rounded));
+    if (!willClose && !willSnapOpen)
+      separator.setAttribute('aria-valuetext', `${rounded} pixels wide`);
+  });
 
   const collapsed =
     (side === 'right' || bounds !== null) && preferences.collapsed;
@@ -146,19 +172,14 @@ export function useResizableSidebar({
       )
     : 0;
   const snapThreshold = bounds ? (bounds.min + bounds.closed) / 2 : 0;
-  const willClose = preview !== null && preview <= snapThreshold;
-  const willSnapOpen =
-    bounds !== null &&
-    preview !== null &&
-    preview > snapThreshold &&
-    preview < bounds.min;
-  const dragOpacity =
-    bounds && preview !== null
+  const opacityFor = (next: number) =>
+    bounds
       ? Math.min(
           1,
-          Math.max(0, (preview - bounds.closed) / (bounds.min - bounds.closed)),
+          Math.max(0, (next - bounds.closed) / (bounds.min - bounds.closed)),
         )
       : 1;
+  const dragOpacity = preview !== null ? opacityFor(preview) : 1;
   const gripHint =
     preview !== null
       ? directionArmed
@@ -186,12 +207,25 @@ export function useResizableSidebar({
   const cancelDrag = useCallback(() => {
     if (hold.current !== null) clearTimeout(hold.current);
     hold.current = null;
-    if (!drag.current) return;
+    const session = drag.current;
+    if (!session) return;
     drag.current = null;
+    onPreview?.(null, 1);
+    const separator = handle.current;
+    if (separator) {
+      const resting = session.startedClosed ? 0 : Math.round(session.width);
+      separator.setAttribute('aria-valuenow', String(resting));
+      separator.setAttribute(
+        'aria-valuetext',
+        session.startedClosed ? 'Hidden' : `${resting} pixels wide`,
+      );
+    }
     setIsDragging(false);
     setGripPressed(false);
     setPreview(null);
-  }, []);
+    setWillClose(false);
+    setWillSnapOpen(false);
+  }, [onPreview]);
 
   function toggle() {
     cancelDrag();
@@ -215,17 +249,21 @@ export function useResizableSidebar({
     );
     event.currentTarget.focus();
     event.currentTarget.setPointerCapture(event.pointerId);
+    const initial = collapsed ? bounds.closed : width;
     drag.current = {
       pointer: event.pointerId,
       x: event.clientX,
       y: event.clientY,
-      width: collapsed ? bounds.closed : width,
-      next: collapsed ? bounds.closed : width,
+      width: initial,
+      next: initial,
       moved: false,
       startedClosed: collapsed,
     };
     setDirectionArmed(false);
-    setPreview(collapsed ? bounds.closed : width);
+    setWillClose(initial <= snapThreshold);
+    setWillSnapOpen(initial > snapThreshold && initial < bounds.min);
+    setPreview(initial);
+    onPreview?.(initial, opacityFor(initial));
     if (event.pointerType !== 'mouse') {
       hold.current = setTimeout(() => {
         cancelDrag();
@@ -247,9 +285,9 @@ export function useResizableSidebar({
     if (hovered) return;
     clearHoverTimer();
     const previous = pointerSample.current;
-    const elapsed = previous ? event.timeStamp - previous.time : 0;
+    const elapsed = previous.valid ? event.timeStamp - previous.time : 0;
     if (
-      previous &&
+      previous.valid &&
       elapsed > 0 &&
       elapsed <= HOVER_SETTLE_MS &&
       Math.hypot(event.clientX - previous.x, event.clientY - previous.y) /
@@ -278,8 +316,10 @@ export function useResizableSidebar({
     )
       return;
     stopHold();
-    session.moved = true;
-    setIsDragging(true);
+    if (!session.moved) {
+      session.moved = true;
+      setIsDragging(true);
+    }
     session.next = Math.min(
       bounds.max,
       Math.max(
@@ -288,6 +328,9 @@ export function useResizableSidebar({
           (event.clientX - session.x) * (side === 'left' ? 1 : -1),
       ),
     );
+    const nextWillClose = session.next <= snapThreshold;
+    const nextWillSnapOpen =
+      session.next > snapThreshold && session.next < bounds.min;
     if (
       session.startedClosed
         ? session.next > snapThreshold
@@ -295,7 +338,16 @@ export function useResizableSidebar({
     ) {
       setDirectionArmed(true);
     }
-    setPreview(session.next);
+    setWillClose(nextWillClose);
+    setWillSnapOpen(nextWillSnapOpen);
+    onPreview?.(session.next, opacityFor(session.next));
+    const separator = handle.current;
+    if (separator) {
+      const rounded = Math.round(session.next);
+      separator.setAttribute('aria-valuenow', String(rounded));
+      if (!nextWillClose && !nextWillSnapOpen)
+        separator.setAttribute('aria-valuetext', `${rounded} pixels wide`);
+    }
   }
 
   function endDrag(event: PointerEvent<HTMLDivElement>) {
@@ -316,9 +368,12 @@ export function useResizableSidebar({
         resize(session.next);
       }
     }
+    onPreview?.(null, 1);
     setIsDragging(false);
     setGripPressed(false);
     setPreview(null);
+    setWillClose(false);
+    setWillSnapOpen(false);
     event.currentTarget.releasePointerCapture(event.pointerId);
     if (!session.moved) {
       if (event.altKey) resize(null);

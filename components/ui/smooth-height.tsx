@@ -6,6 +6,7 @@ import { cx } from '@/lib/ui/cx';
 import {
   easeHeight,
   holdHeightEase,
+  isShown,
   resumeHeightEase,
   shiftHeightEase,
   trackNestedHeight,
@@ -59,10 +60,7 @@ export function SmoothHeight({
         from === undefined ||
         prefersReducedMotion() ||
         explained ||
-        !clip.checkVisibility({
-          opacityProperty: true,
-          visibilityProperty: true,
-        });
+        !isShown(clip);
       const next = passing
         ? undefined
         : easeHeight(clip, height, { from, pacing: 'fold' });

@@ -91,6 +91,9 @@ export function FilterTabs<Key extends string>({
     null,
   );
   const [collapsed, setCollapsed] = useState(false);
+  const tabsKey = tabs
+    .map((tab) => `${tab.key}:${tab.short}:${tab.count ?? ''}`)
+    .join('|');
 
   useLayoutEffect(() => {
     const element = track.current;
@@ -111,7 +114,7 @@ export function FilterTabs<Key extends string>({
     observer.observe(element);
     observer.observe(ruler);
     return () => observer.disconnect();
-  }, [collapseToMenu, tabs]);
+  }, [collapseToMenu, tabsKey]);
 
   const showMenu = collapseToMenu && collapsed;
 

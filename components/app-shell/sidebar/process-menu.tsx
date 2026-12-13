@@ -123,9 +123,6 @@ export function ProcessMenu({
     duration: reduceMotion ? 0 : DURATION_STATE,
     ease: EASE_OUT,
   } as const;
-  const gripTransition = showGrip
-    ? { default: collapse, opacity: { ...fade, delay: collapse.duration } }
-    : { default: { ...collapse, delay: fade.duration }, opacity: fade };
   const searchTransition = searchOpen
     ? { default: collapse, opacity: { ...fade, delay: collapse.duration / 2 } }
     : { default: { ...collapse, delay: fade.duration }, opacity: fade };
@@ -485,7 +482,6 @@ export function ProcessMenu({
                 current={current}
                 customising={customising}
                 showGrip={showGrip}
-                gripTransition={gripTransition}
                 reorder={reorder}
                 pickHintReady={
                   current === '/workspace' &&

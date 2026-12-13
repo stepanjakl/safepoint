@@ -2,6 +2,7 @@
 
 import {
   easeHeight,
+  isShown,
   shiftHeightEase,
   trackNestedHeight,
 } from '@/lib/ui/height-ease';
@@ -393,10 +394,7 @@ export function ThreadStep({
         !clip ||
         step?.dataset.open === undefined ||
         step.dataset.entering !== undefined ||
-        !fold.checkVisibility({
-          opacityProperty: true,
-          visibilityProperty: true,
-        }) ||
+        !isShown(fold) ||
         fold.getAnimations().length > 0 ||
         prefersReducedMotion()
       )

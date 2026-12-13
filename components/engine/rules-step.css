@@ -361,6 +361,11 @@
     }
   }
 }
+@property --draft-ease-height {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 230;
+}
 html:has([data-draft-holds-scroll]) {
   overflow-anchor: none;
 }

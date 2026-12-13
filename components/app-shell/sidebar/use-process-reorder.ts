@@ -20,6 +20,7 @@ export type Drag = {
   startY: number;
   startScrollTop: number;
   index: number;
+  targetIndex: number;
   original: string[];
   offset: number;
 };
@@ -38,12 +39,20 @@ export function useProcessReorder({
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragRef = useRef<Drag | null>(null);
   const handles = useRef(new Map<string, HTMLButtonElement>());
+  const rows = useRef(new Map<string, HTMLLIElement>());
   const focusHandle = useRef<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollBounds = useRef<{ top: number; bottom: number } | null>(null);
   const pointerY = useRef(0);
   const autoScroll = useRef<number | null>(null);
 
   useLayoutEffect(() => {
+    const active = dragRef.current;
+    if (active) {
+      const row = rows.current.get(active.id);
+      if (row)
+        row.style.transform = `translateY(${active.index * ROW_HEIGHT + active.offset}px)`;
+    }
     const id = focusHandle.current;
     if (id !== null) {
       handles.current.get(id)?.focus({ preventScroll: true });
@@ -67,6 +76,14 @@ export function useProcessReorder({
     move(id, index);
   }
 
+  function autoScrollStep(y: number) {
+    const bounds = scrollBounds.current;
+    if (!bounds) return 0;
+    if (y < bounds.top + AUTOSCROLL_EDGE) return -AUTOSCROLL_STEP;
+    if (y > bounds.bottom - AUTOSCROLL_EDGE) return AUTOSCROLL_STEP;
+    return 0;
+  }
+
   function applyDrag() {
     const active = dragRef.current;
     if (!active) return;
@@ -80,16 +97,23 @@ export function useProcessReorder({
         travel,
       ),
     );
-    const nextDrag = { ...active, offset };
-    dragRef.current = nextDrag;
-    setDrag(nextDrag);
-    setDraft(
-      moveProcess(
-        active.original,
-        active.id,
-        Math.round((active.index * ROW_HEIGHT + offset) / ROW_HEIGHT),
-      ),
+    active.offset = offset;
+    const row = rows.current.get(active.id);
+    if (row)
+      row.style.transform = `translateY(${active.index * ROW_HEIGHT + offset}px)`;
+    const nextIndex = Math.round(
+      (active.index * ROW_HEIGHT + offset) / ROW_HEIGHT,
     );
+    if (nextIndex !== active.targetIndex) {
+      active.targetIndex = nextIndex;
+      setDrag({ ...active });
+      setDraft(moveProcess(active.original, active.id, nextIndex));
+    }
+  }
+
+  function stopAutoScroll() {
+    if (autoScroll.current !== null) cancelAnimationFrame(autoScroll.current);
+    autoScroll.current = null;
   }
 
   function autoScrollFrame() {
@@ -99,24 +123,20 @@ export function useProcessReorder({
       autoScroll.current = null;
       return;
     }
-    const bounds = box.getBoundingClientRect();
-    const step =
-      pointerY.current < bounds.top + AUTOSCROLL_EDGE
-        ? -AUTOSCROLL_STEP
-        : pointerY.current > bounds.bottom - AUTOSCROLL_EDGE
-          ? AUTOSCROLL_STEP
-          : 0;
-    if (step !== 0) {
-      const before = box.scrollTop;
-      box.scrollTop = before + step;
-      if (box.scrollTop !== before) applyDrag();
+    const step = autoScrollStep(pointerY.current);
+    if (step === 0) {
+      autoScroll.current = null;
+      return;
     }
+    const before = box.scrollTop;
+    box.scrollTop = before + step;
+    if (box.scrollTop !== before) applyDrag();
     autoScroll.current = requestAnimationFrame(autoScrollFrame);
   }
 
-  function stopAutoScroll() {
-    if (autoScroll.current !== null) cancelAnimationFrame(autoScroll.current);
-    autoScroll.current = null;
+  function ensureAutoScroll() {
+    if (autoScroll.current === null && autoScrollStep(pointerY.current) !== 0)
+      autoScroll.current = requestAnimationFrame(autoScrollFrame);
   }
 
   useEffect(() => stopAutoScroll, []);
@@ -124,14 +144,25 @@ export function useProcessReorder({
   function finishDrag(cancel: boolean) {
     const active = dragRef.current;
     stopAutoScroll();
+    scrollBounds.current = null;
     if (!active) return;
+    const finalIndex = cancel
+      ? active.index
+      : Math.max(
+          0,
+          Math.min(
+            active.original.length - 1,
+            Math.round(
+              (active.index * ROW_HEIGHT + active.offset) / ROW_HEIGHT,
+            ),
+          ),
+        );
+    const row = rows.current.get(active.id);
+    if (row) row.style.transform = `translateY(${finalIndex * ROW_HEIGHT}px)`;
     if (cancel) {
       setDraft(active.original);
     } else {
-      const index = Math.round(
-        (active.index * ROW_HEIGHT + active.offset) / ROW_HEIGHT,
-      );
-      setDraft(moveProcess(active.original, active.id, index));
+      setDraft(moveProcess(active.original, active.id, finalIndex));
     }
     dragRef.current = null;
     focusHandle.current = active.id;
@@ -145,25 +176,32 @@ export function useProcessReorder({
   function startDrag(event: PointerEvent<HTMLButtonElement>, id: string) {
     if (event.button !== 0 || !event.isPrimary || !customising) return;
     pointerY.current = event.clientY;
-    const active = {
+    const index = order.indexOf(id);
+    const active: Drag = {
       id,
       startY: event.clientY,
       startScrollTop: scrollRef.current?.scrollTop ?? 0,
-      index: order.indexOf(id),
+      index,
+      targetIndex: index,
       original: [...order],
       offset: 0,
     };
+    const bounds = scrollRef.current?.getBoundingClientRect();
+    scrollBounds.current = bounds
+      ? { top: bounds.top, bottom: bounds.bottom }
+      : null;
     dragRef.current = active;
     setDrag(active);
     event.currentTarget.setPointerCapture(event.pointerId);
     stopAutoScroll();
-    autoScroll.current = requestAnimationFrame(autoScrollFrame);
+    ensureAutoScroll();
   }
 
   function dragMove(event: PointerEvent<HTMLButtonElement>) {
     if (!dragRef.current) return;
     pointerY.current = event.clientY;
     applyDrag();
+    ensureAutoScroll();
   }
 
   function escapeDrag() {
@@ -177,6 +215,11 @@ export function useProcessReorder({
     else handles.current.delete(id);
   }
 
+  function registerRow(id: string, element: HTMLLIElement | null) {
+    if (element) rows.current.set(id, element);
+    else rows.current.delete(id);
+  }
+
   return {
     drag,
     scrollRef,
@@ -187,6 +230,7 @@ export function useProcessReorder({
     cancelDrag,
     escapeDrag,
     registerHandle,
+    registerRow,
   };
 }
 

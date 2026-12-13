@@ -93,21 +93,24 @@ export function ProposalTable({
   const cardRef = useRef<HTMLElement>(null);
   const headRef = useRef<HTMLTableSectionElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const lastKey = shown.at(-1)?.[0];
+  const lastOpen = lastKey !== undefined && open.has(lastKey);
   const toggle = (key: string) => {
-    if (key === shown.at(-1)?.[0]) {
-      const fold = document.getElementById(`${tableId}-${key}`);
-      if (fold)
-        cardRef.current?.style.setProperty(
-          '--proposal-last-fold-duration',
-          getComputedStyle(fold).getPropertyValue('--fold-duration'),
-        );
-    }
     setOpen((was) => {
       const next = new Set(was);
       if (!next.delete(key)) next.add(key);
       return next;
     });
   };
+  useLayoutEffect(() => {
+    if (!lastKey) return;
+    const fold = document.getElementById(`${tableId}-${lastKey}`);
+    if (fold)
+      cardRef.current?.style.setProperty(
+        '--proposal-last-fold-duration',
+        getComputedStyle(fold).getPropertyValue('--fold-duration'),
+      );
+  }, [tableId, lastKey, lastOpen]);
   useLayoutEffect(() => {
     const card = cardRef.current;
     const head = headRef.current;

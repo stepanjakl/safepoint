@@ -145,7 +145,6 @@ export function WorkspaceIntro() {
                       : PIECE_DROP_DELAY + index * PIECE_DROP_STAGGER,
                   ease: EASE_OUT_QUAD,
                 }}
-                style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
               >
                 {piece}
               </m.g>

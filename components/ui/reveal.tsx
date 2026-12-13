@@ -5,6 +5,7 @@ import * as m from 'motion/react-m';
 import { AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 
+import { isShown } from '@/lib/ui/height-ease';
 import { DURATION_STATE, pacedDuration } from '@/lib/ui/motion';
 import { cx } from '@/lib/ui/cx';
 import { useScreenSettled } from './screen-settled';
@@ -63,18 +64,15 @@ function RevealPanel({
   const root = useRef<(HTMLDivElement & HTMLLIElement) | null>(null);
   const [travel, setTravel] = useState(0);
   const [painted, setPainted] = useState(shownAtStart || still);
+  const [entered, setEntered] = useState(shownAtStart || still);
   const [unseen, setUnseen] = useState(false);
   const attach = useCallback((element: HTMLDivElement & HTMLLIElement) => {
     root.current = element;
     setTravel(pacedDuration(element, 'fold', element.scrollHeight) / 1000);
-    if (
-      element.parentElement?.checkVisibility({
-        opacityProperty: true,
-        visibilityProperty: true,
-      }) === false
-    ) {
+    if (element.parentElement && !isShown(element.parentElement)) {
       setUnseen(true);
       setPainted(true);
+      setEntered(true);
     }
     let second = 0;
     const first = requestAnimationFrame(() => {
@@ -93,7 +91,7 @@ function RevealPanel({
       ref={attach}
       data-reveal=""
       className={cx((as === 'div' || entering) && 'overflow-y-clip', className)}
-      inert={entering || undefined}
+      inert={(!entered && (entering || held || !painted)) || undefined}
       initial={{ height: 0, opacity: 0 }}
       animate={
         held || !painted
@@ -116,8 +114,10 @@ function RevealPanel({
           typeof target === 'object' &&
           'opacity' in target &&
           target.opacity === 1
-        )
+        ) {
+          setEntered(true);
           onEntered?.();
+        }
       }}
       exit={{
         height: 0,

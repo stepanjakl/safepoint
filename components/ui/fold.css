@@ -1,3 +1,9 @@
+@property --fold-height {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 230;
+}
+
 @layer components {
   .fold {
     --fold-duration: clamp(

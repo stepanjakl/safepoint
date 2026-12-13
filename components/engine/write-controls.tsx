@@ -1,6 +1,5 @@
 'use client';
 
-import { useIsPresent } from 'motion/react';
 import { useRef, useState, type ReactNode } from 'react';
 
 import { AlertBox } from '@/components/ui/alert-box';
@@ -263,30 +262,18 @@ function WritePrompt({
         {confirming ? 'Confirm write' : `Write ${plural(rows, 'row')}`}
       </Button>
       <Reveal show={confirming}>
-        <WriteConfirmationDetails
-          note={note}
-          onCancel={() => {
-            writeButton.current?.focus({ preventScroll: true });
-            setConfirming(false);
-          }}
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            onPress={() => {
+              writeButton.current?.focus({ preventScroll: true });
+              setConfirming(false);
+            }}
+          >
+            Cancel
+          </Button>
+          {note ? <span className="text-meta text-muted">{note}</span> : null}
+        </div>
       </Reveal>
-    </div>
-  );
-}
-
-function WriteConfirmationDetails({
-  note,
-  onCancel,
-}: {
-  note?: string;
-  onCancel: () => void;
-}) {
-  const present = useIsPresent();
-  return (
-    <div className="flex flex-wrap items-center gap-3" inert={!present}>
-      <Button onPress={onCancel}>Cancel</Button>
-      {note ? <span className="text-meta text-muted">{note}</span> : null}
     </div>
   );
 }

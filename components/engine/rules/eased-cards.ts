@@ -69,13 +69,20 @@ export function useEasedCards(
     if (!ol) return;
     const cards = [...ol.children] as HTMLElement[];
     const still = prefersReducedMotion();
+    const previousHeights = new Map<HTMLElement, number | undefined>();
+    for (const card of cards) {
+      previousHeights.set(
+        card,
+        easing.has(card)
+          ? card.getBoundingClientRect().height
+          : heights.current.get(card),
+      );
+    }
+    for (const card of cards) settle(card);
     const moves: { card: HTMLElement; from: number; to: number }[] = [];
     for (const card of cards) {
       const body = card.children[1] as HTMLElement | undefined;
-      const was = easing.has(card)
-        ? card.getBoundingClientRect().height
-        : heights.current.get(card);
-      settle(card);
+      const was = previousHeights.get(card);
       const height = card.getBoundingClientRect().height;
       heights.current.set(card, height);
       if (
@@ -101,20 +108,24 @@ export function useEasedCards(
       };
       const topLimit = () =>
         scroller ? scroller.getBoundingClientRect().top : 0;
-      const pick = () => {
+      const findAnchor = () => {
         const limit = topLimit();
-        const anchor =
-          cards.find((card) => card.getBoundingClientRect().top >= limit) ??
-          cards.findLast((card) => card.getBoundingClientRect().bottom > limit);
-        return () =>
-          (anchor
-            ? anchor.getBoundingClientRect().top
-            : ol.getBoundingClientRect().bottom) -
-          topLimit() +
-          scrollY();
+        let fallback: HTMLElement | null = null;
+        for (let i = 0; i < cards.length; i++) {
+          const rect = cards[i]!.getBoundingClientRect();
+          if (rect.top >= limit) return cards[i]!;
+          if (rect.bottom > limit) fallback = cards[i]!;
+        }
+        return fallback;
       };
-      let place = pick();
-      let was = place();
+      const measurePlace = (anchor: HTMLElement | null) =>
+        (anchor
+          ? anchor.getBoundingClientRect().top
+          : ol.getBoundingClientRect().bottom) -
+        topLimit() +
+        scrollY();
+      let anchor = findAnchor();
+      let was = measurePlace(anchor);
       for (const { card, from, to } of moves) {
         card.style.setProperty(
           '--draft-ease-height',
@@ -144,17 +155,23 @@ export function useEasedCards(
       if (hold && holdsThePage(ol)) {
         let owed = 0;
         const follow = () => {
-          const off = place() - was + owed;
+          const off = measurePlace(anchor) - was + owed;
           if (Math.abs(off) >= 0.5) {
             const from = scrollY();
             scrollBy(off);
             const short = off - (scrollY() - from);
             owed = Math.abs(short) < 1 ? short : 0;
           } else owed = off;
-          place = pick();
-          was = place();
-          if (moves.some(({ card }) => easing.has(card)))
-            frame.current = requestAnimationFrame(follow);
+          anchor = findAnchor();
+          was = measurePlace(anchor);
+          let active = false;
+          for (let i = 0; i < moves.length; i++) {
+            if (easing.has(moves[i]!.card)) {
+              active = true;
+              break;
+            }
+          }
+          if (active) frame.current = requestAnimationFrame(follow);
         };
         frame.current = requestAnimationFrame(follow);
       }

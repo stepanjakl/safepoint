@@ -1,3 +1,8 @@
+@property --drawer-width {
+  syntax: '*';
+  inherits: false;
+}
+
 @layer components {
   .drawer-panel-header {
     --drawer-header-highlight-inset: 0px;

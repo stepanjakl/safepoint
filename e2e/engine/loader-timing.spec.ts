@@ -101,5 +101,7 @@ test('content that ends a wait fades in; content already known does not', async 
     .filter({ hasText: 'Nothing is accepted yet.' });
   await expect(state).toBeVisible();
   await expect(state).toHaveCSS('opacity', '1');
-  expect(await arrivals()).toEqual([0]);
+  const seen = await arrivals();
+  expect(seen).toHaveLength(1);
+  expect(seen[0]).toBeLessThanOrEqual(0.001);
 });

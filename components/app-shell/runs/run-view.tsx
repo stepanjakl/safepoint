@@ -20,6 +20,7 @@ import { useSwap } from '@/components/ui/swap';
 import { Loader } from '@/components/ui/loader';
 import { useLoader } from '@/components/ui/working-mark';
 import { KeyHint } from '@/components/ui/key-hint';
+import { useReducedMotion } from '@/components/ui/reduced-motion';
 import {
   useScreenArriving,
   useScreenSettled,
@@ -119,17 +120,16 @@ export function RunView({
     building === target;
   const loading = useLoader(preparing, RUN_LOADER_DELAY_MS);
   const waitShown = loading.phase === 'shown' || loading.phase === 'slow';
-  const pageOpacity = useRef(1);
-  const [pageShowing, setPageShowing] = useState(true);
+  const activeAnimate = waitShown ? { opacity: 0 } : layer.animate;
+  const pageShowing = activeAnimate.opacity === 1;
   const [pageGone, setPageGone] = useState(false);
-  const followPage = (latest: { opacity?: unknown }) => {
-    const opacity = Number(latest.opacity ?? 1);
-    const previous = pageOpacity.current;
-    pageOpacity.current = opacity;
-    setPageGone(opacity <= 0);
-    if (opacity === previous) return;
-    setPageShowing(opacity >= 1 || (opacity > 0 && opacity > previous));
-  };
+  if (pageShowing && pageGone) setPageGone(false);
+  useLayoutEffect(() => {
+    if (!waitShown || pageGone) return;
+    const activePage = pages.current.get(shown);
+    if (activePage && Number(getComputedStyle(activePage).opacity) <= 0.001)
+      setPageGone(true);
+  }, [waitShown, pageGone, shown]);
   const settling = target !== shown || preparing || waitShown || !pageShowing;
   const pageCollapsed = waitShown && pageGone;
 
@@ -148,13 +148,25 @@ export function RunView({
   }, [run, waitShown, pageCollapsed]);
 
   const keeping = useRef<string | null>(null);
+  const scrollerRef = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     keeping.current = settling ? null : run;
+    scrollerRef.current = view.current ? scrollerOf(view.current) : null;
   });
   useEffect(() => {
-    const keep = () => {
+    const keep = (event: Event) => {
       if (!keeping.current || !view.current) return;
-      const into = scrolledInto(view.current);
+      const scroller = scrollerRef.current ?? scrollerOf(view.current);
+      scrollerRef.current = scroller;
+      if (
+        !scroller ||
+        (event.target !== scroller &&
+          !(
+            scroller === document.scrollingElement && event.target === document
+          ))
+      )
+        return;
+      const into = scrolledInto(view.current, scroller);
       if (into !== undefined) places.set(keeping.current, into);
     };
     document.addEventListener('scroll', keep, { capture: true, passive: true });
@@ -224,8 +236,17 @@ export function RunView({
             {...(active
               ? {
                   ...layer,
-                  animate: waitShown ? { opacity: 0 } : layer.animate,
-                  onUpdate: followPage,
+                  animate: activeAnimate,
+                  onAnimationComplete: (definition: unknown) => {
+                    layer.onAnimationComplete(definition);
+                    if (
+                      typeof definition === 'object' &&
+                      definition !== null &&
+                      'opacity' in definition &&
+                      definition.opacity === 0
+                    )
+                      setPageGone(true);
+                  },
                 }
               : { initial: false, animate: { opacity: 0 } })}
             inert={!active || (shown !== target && preparing) || layer.inert}
@@ -315,8 +336,10 @@ function scrollerOf(element: HTMLElement) {
   return document.scrollingElement as HTMLElement | null;
 }
 
-function scrolledInto(element: HTMLElement) {
-  const scroller = scrollerOf(element);
+function scrolledInto(
+  element: HTMLElement,
+  scroller: HTMLElement | null = scrollerOf(element),
+) {
   if (!scroller) return 0;
   const into = edgeOf(scroller) - element.getBoundingClientRect().top;
   if (into < 0 && scroller === document.scrollingElement) return undefined;
@@ -411,6 +434,7 @@ function RunEmptyState({ note }: { note: string | null }) {
   const selection = useRunSelection();
   const start = selection?.start;
   const actions = useContext(ProcessSheetActions);
+  const reduceMotion = useReducedMotion();
   const settled = useScreenSettled();
   const arriving = useScreenArriving();
   const [entrancePending, setEntrancePending] = useState(arriving);
@@ -439,12 +463,14 @@ function RunEmptyState({ note }: { note: string | null }) {
     >
       <m.div
         className="grid max-w-88 justify-items-center gap-7 text-center"
-        initial={entrancePending ? 'hidden' : false}
-        animate={entrancePending && !settled ? 'hidden' : 'shown'}
+        initial={entrancePending && !reduceMotion ? 'hidden' : false}
+        animate={
+          entrancePending && !settled && !reduceMotion ? 'hidden' : 'shown'
+        }
         onAnimationStart={(variant) => {
           if (variant === 'shown') setEntrancePending(false);
         }}
-        transition={{ staggerChildren: STAGGER_ARRIVE }}
+        transition={{ staggerChildren: reduceMotion ? 0 : STAGGER_ARRIVE }}
       >
         <h1 className="sr-only">{note ?? 'No run selected'}</h1>
         <m.div variants={ARRIVE} className="mb-1">

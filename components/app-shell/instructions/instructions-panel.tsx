@@ -795,7 +795,10 @@ function DraftCount({
         initial={reduceMotion ? false : { opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={reduceMotion ? undefined : { opacity: 0, scale: 0.8 }}
-        transition={{ duration: DURATION_STATE, ease: EASE_OUT }}
+        transition={{
+          duration: reduceMotion ? 0 : DURATION_STATE,
+          ease: EASE_OUT,
+        }}
       >
         <span aria-hidden="true">{kind === 'added' ? '+' : '−'}</span>
         <RollingFigure value={value} />
@@ -827,7 +830,10 @@ function RollingFigure({ value }: { value: number }) {
               initial={reduceMotion ? false : { width: 0, opacity: 0 }}
               animate={{ width: 'auto', opacity: 1 }}
               exit={reduceMotion ? undefined : { width: 0, opacity: 0 }}
-              transition={{ duration: DURATION_STATE, ease: EASE_OUT }}
+              transition={{
+                duration: reduceMotion ? 0 : DURATION_STATE,
+                ease: EASE_OUT,
+              }}
             >
               <AnimatePresence initial={false}>
                 <m.span
@@ -836,7 +842,7 @@ function RollingFigure({ value }: { value: number }) {
                   animate={{ y: '0%', opacity: 1 }}
                   exit={reduceMotion ? undefined : { y: to, opacity: 0 }}
                   transition={{
-                    duration: DURATION_PANE,
+                    duration: reduceMotion ? 0 : DURATION_PANE,
                     ease: EASE_OUT_EMPHASIZED,
                   }}
                 >
@@ -877,7 +883,10 @@ function DraftMap({ diff }: { diff: ReturnType<typeof diffText> }) {
             initial={reduceMotion ? false : NO_MARK}
             animate={MARK}
             exit={reduceMotion ? undefined : NO_MARK}
-            transition={{ duration: DURATION_PANE, ease: EASE_OUT_EMPHASIZED }}
+            transition={{
+              duration: reduceMotion ? 0 : DURATION_PANE,
+              ease: EASE_OUT_EMPHASIZED,
+            }}
           />
         ))}
       </AnimatePresence>

@@ -286,7 +286,7 @@ export function ProcessSheet({
                     {...(visible
                       ? layer
                       : {
-                          initial: { opacity: 0 },
+                          initial: false,
                           animate: { opacity: 0 },
                           transition: { duration: 0 },
                         })}
@@ -425,26 +425,38 @@ function useVerticalScrollFade<T extends HTMLElement>() {
   return useCallback((element: T | null) => {
     if (!element) return;
     const supportsTimeline = CSS.supports('animation-timeline', 'scroll()');
+    let lastClientHeight = -1;
+    let lastHeadHeight = -1;
+    let lastViewHeight = '';
     const update = () => {
       const room = element.scrollHeight - element.clientHeight;
       const scrollable = room > 0.5;
       element.toggleAttribute('data-runs-scrollable', scrollable);
+      const list = element.querySelector<HTMLElement>(':scope > .sheet-list');
       if (scrollable) {
-        const head = element.querySelector('.sheet-head');
-        const headHeight = head instanceof HTMLElement ? head.offsetHeight : 0;
-        element.style.setProperty(
-          '--runs-view-height',
-          `${Math.max(0, element.clientHeight - headHeight)}px`,
-        );
-        if (!supportsTimeline) {
-          element.style.setProperty(
+        const clientHeight = element.clientHeight;
+        if (clientHeight !== lastClientHeight || lastHeadHeight < 0) {
+          const head = element.querySelector('.sheet-head');
+          lastHeadHeight = head instanceof HTMLElement ? head.offsetHeight : 0;
+          lastClientHeight = clientHeight;
+        }
+        const nextViewHeight = `${Math.max(0, clientHeight - lastHeadHeight)}px`;
+        if (list && nextViewHeight !== lastViewHeight) {
+          list.style.setProperty('--runs-view-height', nextViewHeight);
+          lastViewHeight = nextViewHeight;
+        }
+        if (!supportsTimeline && list) {
+          list.style.setProperty(
             '--runs-scroll-y',
             `${(element.scrollTop / room) * 100}%`,
           );
         }
-      } else {
-        element.style.removeProperty('--runs-view-height');
-        element.style.removeProperty('--runs-scroll-y');
+      } else if (list) {
+        if (lastViewHeight) {
+          list.style.removeProperty('--runs-view-height');
+          lastViewHeight = '';
+        }
+        list.style.removeProperty('--runs-scroll-y');
       }
       element.toggleAttribute(
         'data-fade-top',

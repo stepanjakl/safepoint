@@ -176,7 +176,7 @@ const expectArrivalAfterScreen = (frames: ArrivalFrame[]) => {
   expect(frames.length).toBeGreaterThan(2);
   expect(frames[0]!.screen, 'the screen was not coming in').toBeLessThan(1);
   expect(
-    frames.filter((frame) => frame.own > 0 && frame.screen < 1),
+    frames.filter((frame) => frame.own > 0.001 && frame.screen < 1),
     'the empty page moved before the screen had settled',
   ).toEqual([]);
   expect(frames.at(-1)).toEqual({ own: 1, screen: 1 });

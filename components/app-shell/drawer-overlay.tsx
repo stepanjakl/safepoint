@@ -92,10 +92,13 @@ export function DrawerPanels({
   children: ReactNode;
 }) {
   const mainPanel = useRef<HTMLDivElement>(null);
+  const handleRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{
     pointerId: number;
     startX: number;
     width: number;
+    min: number;
+    max: number;
   } | null>(null);
   const [isResizing, setIsResizing] = useState(false);
   const [limits, setLimits] = useState<{
@@ -110,13 +113,22 @@ export function DrawerPanels({
     const panel = mainPanel.current;
     if (!panel) return;
     const update = () => {
+      if (drag.current) return;
       const style = getComputedStyle(panel);
       const min = Number.parseFloat(style.minWidth) || 0;
       const max =
         Number.parseFloat(style.maxWidth) ||
         panel.parentElement?.clientWidth ||
         min;
-      setLimits({ min, max, current: panel.getBoundingClientRect().width });
+      const current = panel.getBoundingClientRect().width;
+      setLimits((previous) =>
+        previous &&
+        previous.min === min &&
+        previous.max === max &&
+        Math.abs(previous.current - current) < 0.5
+          ? previous
+          : { min, max, current },
+      );
     };
     update();
     const observer = new ResizeObserver(update);
@@ -137,20 +149,24 @@ export function DrawerPanels({
     if (!session || session.pointerId !== event.pointerId) return;
     const panel = mainPanel.current;
     if (!panel) return;
-    const style = getComputedStyle(panel);
-    const min = Number.parseFloat(style.minWidth) || 0;
-    const max =
-      Number.parseFloat(style.maxWidth) ||
-      panel.parentElement?.clientWidth ||
-      Infinity;
     const next = Math.max(
-      min,
-      Math.min(max, session.width + session.startX - event.clientX),
+      session.min,
+      Math.min(session.max, session.width + session.startX - event.clientX),
     );
-    onMainWidthChange?.(next, commit);
+    panel.style.setProperty('--drawer-width', `${next}px`);
+    const handle = handleRef.current;
+    if (handle) {
+      const rounded = Math.round(next);
+      handle.setAttribute('aria-valuenow', String(rounded));
+      handle.setAttribute('aria-valuetext', `${rounded} pixels wide`);
+    }
     if (commit) {
       drag.current = null;
       setIsResizing(false);
+      setLimits((previous) =>
+        previous ? { ...previous, current: next } : previous,
+      );
+      onMainWidthChange?.(next, true);
     }
   }
 
@@ -207,6 +223,7 @@ export function DrawerPanels({
         </div>
         {resizable ? (
           <div
+            ref={handleRef}
             role="separator"
             tabIndex={0}
             aria-label="Resize sheet data drawer"
@@ -222,10 +239,18 @@ export function DrawerPanels({
               if (event.button !== 0 || !mainPanel.current) return;
               event.preventDefault();
               const panel = mainPanel.current;
+              const style = getComputedStyle(panel);
+              const min = Number.parseFloat(style.minWidth) || 0;
+              const max =
+                Number.parseFloat(style.maxWidth) ||
+                panel.parentElement?.clientWidth ||
+                Infinity;
               drag.current = {
                 pointerId: event.pointerId,
                 startX: event.clientX,
                 width: panel.getBoundingClientRect().width,
+                min,
+                max,
               };
               event.currentTarget.setPointerCapture(event.pointerId);
               setIsResizing(true);
@@ -235,13 +260,44 @@ export function DrawerPanels({
             onPointerCancel={(event) => {
               const session = drag.current;
               if (!session || session.pointerId !== event.pointerId) return;
+              mainPanel.current?.style.setProperty(
+                '--drawer-width',
+                `${session.width}px`,
+              );
+              const handle = handleRef.current;
+              if (handle) {
+                const rounded = Math.round(session.width);
+                handle.setAttribute('aria-valuenow', String(rounded));
+                handle.setAttribute('aria-valuetext', `${rounded} pixels wide`);
+              }
               onMainWidthChange?.(session.width, true);
+              setLimits((previous) =>
+                previous ? { ...previous, current: session.width } : previous,
+              );
               drag.current = null;
               setIsResizing(false);
             }}
             onLostPointerCapture={() => {
               const session = drag.current;
-              if (session) onMainWidthChange?.(session.width, true);
+              if (session) {
+                mainPanel.current?.style.setProperty(
+                  '--drawer-width',
+                  `${session.width}px`,
+                );
+                const handle = handleRef.current;
+                if (handle) {
+                  const rounded = Math.round(session.width);
+                  handle.setAttribute('aria-valuenow', String(rounded));
+                  handle.setAttribute(
+                    'aria-valuetext',
+                    `${rounded} pixels wide`,
+                  );
+                }
+                setLimits((previous) =>
+                  previous ? { ...previous, current: session.width } : previous,
+                );
+                onMainWidthChange?.(session.width, true);
+              }
               drag.current = null;
               setIsResizing(false);
             }}

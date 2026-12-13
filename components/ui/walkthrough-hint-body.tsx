@@ -231,40 +231,57 @@ export function WalkthroughHintBody({
     };
   }, [anchorName, backdropPresent, isOpen, present, cssAnchored, targetRef]);
 
-  const [looked, setLooked] = useState(0);
+  const [foundTarget, setFoundTarget] = useState(0);
   useLayoutEffect(() => {
     if (!isOpen) return;
     const target = targetRef.current;
     if (!target) {
-      if (looked >= 300) return;
-      const frame = requestAnimationFrame(() => setLooked((n) => n + 1));
+      let attempts = 0;
+      let frame = 0;
+      const poll = () => {
+        if (targetRef.current) {
+          setFoundTarget((n) => n + 1);
+          return;
+        }
+        if (++attempts < 300) frame = requestAnimationFrame(poll);
+      };
+      frame = requestAnimationFrame(poll);
       return () => cancelAnimationFrame(frame);
     }
     if (!cssAnchored) refs.setReference(target);
+    let syncFrame = 0;
+    const scheduleSync = () => {
+      if (syncFrame) return;
+      syncFrame = requestAnimationFrame(() => {
+        syncFrame = 0;
+        syncTarget();
+      });
+    };
     syncTarget();
-    const observer = new MutationObserver(syncTarget);
+    const observer = new MutationObserver(scheduleSync);
     for (let node: Element | null = target; node; node = node.parentElement) {
       observer.observe(node, {
         attributes: true,
         attributeFilter: ['inert', 'aria-hidden', 'hidden', 'class', 'style'],
       });
     }
-    const resize = new ResizeObserver(syncTarget);
+    const resize = new ResizeObserver(scheduleSync);
     resize.observe(target);
-    const intersection = new IntersectionObserver(syncTarget, {
+    const intersection = new IntersectionObserver(scheduleSync, {
       threshold: [0, 0.5, 1],
     });
     intersection.observe(target);
-    window.addEventListener('resize', syncTarget);
-    window.addEventListener('scroll', syncTarget, true);
+    window.addEventListener('resize', scheduleSync);
+    window.addEventListener('scroll', scheduleSync, true);
     return () => {
+      cancelAnimationFrame(syncFrame);
       observer.disconnect();
       resize.disconnect();
       intersection.disconnect();
-      window.removeEventListener('resize', syncTarget);
-      window.removeEventListener('scroll', syncTarget, true);
+      window.removeEventListener('resize', scheduleSync);
+      window.removeEventListener('scroll', scheduleSync, true);
     };
-  }, [isOpen, refs, cssAnchored, syncTarget, targetRef, looked]);
+  }, [isOpen, refs, cssAnchored, syncTarget, targetRef, foundTarget]);
 
   useLayoutEffect(() => {
     if (!open) return;

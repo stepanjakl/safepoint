@@ -2,8 +2,6 @@
 
 import { useContext, useId, useRef, useState } from 'react';
 import Link from 'next/link';
-import * as m from 'motion/react-m';
-import type { Transition } from 'motion/react';
 import BoltFilled from 'blode-icons-react/icons/bolt-filled';
 import DotGrid2x3Filled from 'blode-icons-react/icons/dot-grid-2x3-filled';
 
@@ -61,7 +59,6 @@ export function ProcessList({
   current,
   customising,
   showGrip,
-  gripTransition,
   reorder,
   pickHintReady = false,
 }: {
@@ -72,7 +69,6 @@ export function ProcessList({
   current: string;
   customising: boolean;
   showGrip: boolean;
-  gripTransition: Transition;
   reorder: ProcessReorder;
   pickHintReady?: boolean;
 }) {
@@ -87,6 +83,7 @@ export function ProcessList({
     drag,
     scrollRef,
     registerHandle,
+    registerRow,
     startDrag,
     dragMove,
     finishDrag,
@@ -132,6 +129,8 @@ export function ProcessList({
         >
           <ol
             className="relative"
+            data-reordering={drag ? '' : undefined}
+            data-show-grip={showGrip ? '' : undefined}
             aria-label={
               customising ? 'Customise process order' : 'Available processes'
             }
@@ -162,6 +161,7 @@ export function ProcessList({
                   key={id}
                   ref={(element) => {
                     rowAnchor(id).current = element;
+                    registerRow(id, element);
                   }}
                   className="process-menu-row group/row"
                   data-current={destinationPath === item.href || undefined}
@@ -170,14 +170,11 @@ export function ProcessList({
                   style={{ transform: `translateY(${position}px)` }}
                 >
                   <span className={cx(MENU_RAIL, 'process-menu-row-start')}>
-                    <m.span
+                    <span
                       className={cx(
-                        'col-start-1 row-start-1 grid place-items-center',
+                        'process-menu-row-face col-start-1 row-start-1 grid place-items-center',
                         showGrip && 'pointer-events-none',
                       )}
-                      initial={false}
-                      animate={{ opacity: showGrip ? 0 : 1 }}
-                      transition={gripTransition}
                     >
                       <Tooltip
                         label={EVALUATION_LABELS[item.evaluation]}
@@ -200,17 +197,14 @@ export function ProcessList({
                           />
                         </span>
                       </Tooltip>
-                    </m.span>
-                    <m.div
+                    </span>
+                    <div
                       data-grip
                       className={cx(
-                        'col-start-1 row-start-1 grid place-items-center transition-colors duration-(--duration-state) ease-out',
+                        'process-menu-row-grip col-start-1 row-start-1 grid place-items-center',
                         customising ? 'text-commit-ink' : 'text-muted',
                         !showGrip && 'pointer-events-none',
                       )}
-                      initial={false}
-                      animate={{ opacity: showGrip ? 1 : 0 }}
-                      transition={gripTransition}
                     >
                       {customising ? (
                         <button
@@ -254,7 +248,7 @@ export function ProcessList({
                           <Grip />
                         </span>
                       )}
-                    </m.div>
+                    </div>
                   </span>
                   {customising ? (
                     <OverflowTooltip label={item.name}>

@@ -313,11 +313,13 @@ test('a new run opens its row before fading in and taking selection', async ({
   const final = frames.at(-1)!;
   const opening = frames.findIndex(
     (frame) =>
-      frame.height > 0 && frame.height < final.height && frame.opacity === 0,
+      frame.height > 0 && frame.height < final.height && frame.opacity <= 0.001,
   );
   const fading = frames.findIndex(
     (frame) =>
-      frame.height === final.height && frame.opacity > 0 && frame.opacity < 1,
+      frame.height === final.height &&
+      frame.opacity > 0.001 &&
+      frame.opacity < 1,
   );
   expect(opening).toBeGreaterThanOrEqual(0);
   expect(fading).toBeGreaterThan(opening);
@@ -597,11 +599,11 @@ test('a run summary updates and writing can be confirmed or cancelled from the k
       const height = layer.getBoundingClientRect().height;
       const opacity = Number(getComputedStyle(content).opacity);
       if (!content.textContent?.includes('Undo the write')) {
-        if (opacity > 0) heldThroughExit &&= Math.abs(height - initial) < 1;
+        if (opacity > 0.001) heldThroughExit &&= Math.abs(height - initial) < 1;
         continue;
       }
       const hasOutcome = content.textContent.includes('Written to the sheet');
-      if (opacity === 0 && hasOutcome) {
+      if (opacity <= 0.001 && hasOutcome) {
         sawHiddenResize ||= layer
           .getAnimations()
           .some(
@@ -610,7 +612,7 @@ test('a run summary updates and writing can be confirmed or cancelled from the k
               animation.playState === 'running',
           );
       }
-      if (opacity > 0)
+      if (opacity > 0.001)
         resizedBeforeEntrance &&=
           Math.abs(height - content.getBoundingClientRect().height) < 1;
       if (opacity === 1)

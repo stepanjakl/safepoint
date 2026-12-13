@@ -9,7 +9,6 @@ import {
   type ReactNode,
 } from 'react';
 
-import { flushSync } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/ui/pill';
 import { scrollerOf } from './follow-run';
@@ -96,6 +95,9 @@ export function RequestBubble({
   useLayoutEffect(() => {
     const inner = innerRef.current;
     if (!inner) return;
+    let lastInlineSize = -1;
+    let lastBlockSize = -1;
+    let frame = 0;
     const measure = () => {
       if (inner.getClientRects().length === 0) return;
       setMeasured(true);
@@ -110,9 +112,27 @@ export function RequestBubble({
       );
     };
     measure();
-    const observer = new ResizeObserver(() => flushSync(measure));
+    const observer = new ResizeObserver(([entry]) => {
+      const box = entry?.contentBoxSize[0];
+      const inlineSize = box?.inlineSize ?? -1;
+      const blockSize = box?.blockSize ?? -1;
+      if (
+        inlineSize >= 0 &&
+        blockSize >= 0 &&
+        Math.abs(inlineSize - lastInlineSize) < 0.5 &&
+        Math.abs(blockSize - lastBlockSize) < 0.5
+      )
+        return;
+      lastInlineSize = inlineSize;
+      lastBlockSize = blockSize;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
     observer.observe(inner);
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [peekLines]);
   useEffect(() => {
     if (!measured || ready) return;

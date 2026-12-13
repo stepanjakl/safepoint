@@ -125,8 +125,8 @@ export function Arrival({
     <m.div
       className={className}
       initial={fadeIn && !reduceMotion ? { opacity: 0 } : false}
-      animate={{ opacity: !fadeIn || settled ? 1 : 0 }}
-      transition={{ duration: DURATION_PANE }}
+      animate={{ opacity: reduceMotion || !fadeIn || settled ? 1 : 0 }}
+      transition={{ duration: reduceMotion ? 0 : DURATION_PANE }}
     >
       {children}
     </m.div>
@@ -155,8 +155,8 @@ export function EmptyState({
       role={role}
       className="my-auto grid justify-items-center gap-7 py-16 text-center"
       initial={fadeIn && !reduceMotion ? { opacity: 0 } : false}
-      animate={{ opacity: !fadeIn || settled ? 1 : 0 }}
-      transition={{ duration: DURATION_PANE }}
+      animate={{ opacity: reduceMotion || !fadeIn || settled ? 1 : 0 }}
+      transition={{ duration: reduceMotion ? 0 : DURATION_PANE }}
     >
       <StateIllustration name={illustration} className="text-muted" />
       <div className="grid max-w-88 gap-3">

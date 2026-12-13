@@ -9,7 +9,6 @@ import { AnimatePresence, useIsPresent } from 'motion/react';
 import { useReducedMotion } from '@/components/ui/reduced-motion';
 import {
   Fragment,
-  useCallback,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -32,8 +31,6 @@ import {
 import { Fold } from '@/components/ui/fold';
 import { IconButton } from '@/components/ui/icon-button';
 import { Pill } from '@/components/ui/pill';
-import { useHeightSwap } from '@/components/ui/height-swap';
-import { SmoothHeight } from '@/components/ui/smooth-height';
 import { cx } from '@/lib/ui/cx';
 import {
   DURATION_PANE,
@@ -192,10 +189,6 @@ export function ProposalRow({
     transition: { layout: { duration: DURATION_PANE, ease: EASE_OUT_QUAD } },
   };
   const decisionState = changing ? 'changing' : decision ? 'decided' : 'open';
-  const { version, hold, ready, measure, onSettled } = useHeightSwap(
-    decisionState,
-    Boolean(reduceMotion),
-  );
 
   return (
     <Fragment>
@@ -305,123 +298,114 @@ export function ProposalRow({
           <Pill tone={VERDICT[verdict].tone}>{VERDICT[verdict].label}</Pill>
         </td>
         <td className="py-1.5 pr-4 pl-3 text-right align-middle">
-          <SmoothHeight hold={hold} onSettled={onSettled}>
-            <AnimatePresence initial={false} mode="wait">
-              <DecisionControls
-                key={version}
-                focusFallback={toggleRef}
-                ready={ready}
-                measure={measure}
-              >
-                {changing ? (
-                  <>
-                    <DecisionButton
-                      size="small"
-                      decision="accept"
-                      {...(icons
-                        ? { label: `Save ${key}` }
-                        : { children: 'Save' })}
-                      isDisabled={!savable}
-                      onPress={save}
-                    />
-                    {icons ? (
-                      <IconButton
-                        label={`Cancel changing ${key}`}
-                        face="quiet"
-                        placement="top"
-                        onPress={cancel}
-                      >
-                        <Cross aria-hidden size={14} strokeWidth={2.5} />
-                      </IconButton>
-                    ) : (
-                      <Button size="small" onPress={cancel}>
-                        Cancel
-                      </Button>
-                    )}
-                  </>
-                ) : decision ? (
-                  <>
-                    <Pill
-                      tone={decision.kind === 'reject' ? 'neutral' : 'ready'}
+          <AnimatePresence initial={false} mode="wait">
+            <DecisionControls key={decisionState} focusFallback={toggleRef}>
+              {changing ? (
+                <>
+                  <DecisionButton
+                    size="small"
+                    decision="accept"
+                    {...(icons
+                      ? { label: `Save ${key}` }
+                      : { children: 'Save' })}
+                    isDisabled={!savable}
+                    onPress={save}
+                  />
+                  {icons ? (
+                    <IconButton
+                      label={`Cancel changing ${key}`}
+                      face="quiet"
+                      placement="top"
+                      onPress={cancel}
                     >
-                      {decision.kind === 'change'
-                        ? 'Changed'
-                        : decided(decision, fields)}
-                    </Pill>
-                    {icons ? (
-                      <IconButton
-                        label={`Undo the decision on ${key}`}
-                        face="quiet"
-                        placement="top"
-                        onPress={() =>
-                          onDecide({ [key]: null }, `${key} undecided`)
-                        }
-                      >
-                        <ArrowRotateCounterClockwise
-                          aria-hidden
-                          size={14}
-                          strokeWidth={2}
-                        />
-                      </IconButton>
-                    ) : (
-                      <Button
-                        size="small"
-                        onPress={() =>
-                          onDecide({ [key]: null }, `${key} undecided`)
-                        }
-                      >
-                        Undo
-                      </Button>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <DecisionButton
-                      size="small"
-                      decision="accept"
-                      {...(icons
-                        ? { label: `Approve ${key}` }
-                        : { children: 'Approve' })}
-                      isDisabled={record.verdict === 'blocked'}
+                      <Cross aria-hidden size={14} strokeWidth={2.5} />
+                    </IconButton>
+                  ) : (
+                    <Button size="small" onPress={cancel}>
+                      Cancel
+                    </Button>
+                  )}
+                </>
+              ) : decision ? (
+                <>
+                  <Pill tone={decision.kind === 'reject' ? 'neutral' : 'ready'}>
+                    {decision.kind === 'change'
+                      ? 'Changed'
+                      : decided(decision, fields)}
+                  </Pill>
+                  {icons ? (
+                    <IconButton
+                      label={`Undo the decision on ${key}`}
+                      face="quiet"
+                      placement="top"
                       onPress={() =>
-                        onDecide(
-                          { [key]: madeNow('approve', now()) },
-                          `${key} approved`,
-                        )
+                        onDecide({ [key]: null }, `${key} undecided`)
                       }
-                    />
-                    {icons ? (
-                      <IconButton
-                        label={`Change ${key}`}
-                        face="quiet"
-                        placement="top"
-                        onPress={startChange}
-                      >
-                        <Pencil aria-hidden size={14} strokeWidth={2} />
-                      </IconButton>
-                    ) : (
-                      <Button size="small" onPress={startChange}>
-                        Change
-                      </Button>
-                    )}
-                    <DecisionButton
+                    >
+                      <ArrowRotateCounterClockwise
+                        aria-hidden
+                        size={14}
+                        strokeWidth={2}
+                      />
+                    </IconButton>
+                  ) : (
+                    <Button
                       size="small"
-                      decision="deny"
-                      {...(icons
-                        ? { label: `Reject ${key}` }
-                        : { children: 'Reject' })}
                       onPress={() =>
-                        onDecide(
-                          { [key]: madeNow('reject', now()) },
-                          `${key} rejected`,
-                        )
+                        onDecide({ [key]: null }, `${key} undecided`)
                       }
-                    />
-                  </>
-                )}
-              </DecisionControls>
-            </AnimatePresence>
-          </SmoothHeight>
+                    >
+                      Undo
+                    </Button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <DecisionButton
+                    size="small"
+                    decision="accept"
+                    {...(icons
+                      ? { label: `Approve ${key}` }
+                      : { children: 'Approve' })}
+                    isDisabled={record.verdict === 'blocked'}
+                    onPress={() =>
+                      onDecide(
+                        { [key]: madeNow('approve', now()) },
+                        `${key} approved`,
+                      )
+                    }
+                  />
+                  {icons ? (
+                    <IconButton
+                      label={`Change ${key}`}
+                      face="quiet"
+                      placement="top"
+                      onPress={startChange}
+                    >
+                      <Pencil aria-hidden size={14} strokeWidth={2} />
+                    </IconButton>
+                  ) : (
+                    <Button size="small" onPress={startChange}>
+                      Change
+                    </Button>
+                  )}
+                  <DecisionButton
+                    size="small"
+                    decision="deny"
+                    {...(icons
+                      ? { label: `Reject ${key}` }
+                      : { children: 'Reject' })}
+                    onPress={() =>
+                      onDecide(
+                        { [key]: madeNow('reject', now()) },
+                        `${key} rejected`,
+                      )
+                    }
+                  />
+                </>
+              )}
+            </DecisionControls>
+          </AnimatePresence>
         </td>
       </m.tr>
       <m.tr {...rowMotion}>
@@ -555,44 +539,43 @@ const decided = (decision: Decision, fields: ProposalField[]) =>
 function DecisionControls({
   children,
   focusFallback,
-  ready,
-  measure,
 }: {
   children: ReactNode;
-  ready: boolean;
-  measure: (element: HTMLDivElement | null) => void;
   focusFallback: RefObject<HTMLButtonElement | null>;
 }) {
   const present = useIsPresent();
   const reduceMotion = useReducedMotion();
   const controls = useRef<HTMLDivElement>(null);
-  const attach = useCallback(
-    (element: HTMLDivElement | null) => {
-      controls.current = element;
-      measure(element);
-    },
-    [measure],
-  );
+  const focused = useRef(false);
   useLayoutEffect(() => {
     const group = controls.current;
-    if (!group) return;
-    if (!present && group.contains(document.activeElement))
-      focusFallback.current?.focus({ preventScroll: true });
-    group.inert = !present || !ready;
-  }, [present, ready, focusFallback]);
+    if (!group || present) return;
+    const active = document.activeElement;
+    const focusLost =
+      group.contains(active) ||
+      (focused.current &&
+        (!active ||
+          active === document.body ||
+          active === document.documentElement));
+    if (focusLost) focusFallback.current?.focus({ preventScroll: true });
+  }, [present, focusFallback]);
 
   return (
     <m.div
-      ref={attach}
+      ref={controls}
       className="flex items-center justify-end gap-1.5"
-      variants={{
-        hidden: { opacity: 0, transition: { duration: 0 } },
-        departing: { opacity: 0 },
-        shown: { opacity: 1 },
+      onFocusCapture={() => {
+        focused.current = true;
       }}
-      initial={reduceMotion ? false : 'hidden'}
-      animate={ready ? 'shown' : 'hidden'}
-      exit="departing"
+      onBlurCapture={(event) => {
+        if (event.currentTarget.hasAttribute('inert')) return;
+        const next = event.relatedTarget;
+        if (!(next instanceof Node) || !event.currentTarget.contains(next))
+          focused.current = false;
+      }}
+      initial={reduceMotion ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={reduceMotion ? undefined : { opacity: 0 }}
       transition={{
         duration: reduceMotion ? 0 : DURATION_STATE,
         ease: EASE_OUT,

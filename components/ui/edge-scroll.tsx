@@ -5,6 +5,10 @@ import { useCallback } from 'react';
 const MAX_SPEED = 1.2;
 const MIN_SHARE = 0.12;
 
+function pullSpeed(distance: number, zone: number) {
+  return MAX_SPEED * (MIN_SHARE + (1 - MIN_SHARE) * (1 - distance / zone) ** 2);
+}
+
 export function watchScrollBox(element: HTMLElement, update: () => void) {
   const resize = new ResizeObserver(update);
   const watch = () => {
@@ -33,6 +37,18 @@ export function useEdgeScroll<T extends HTMLElement>() {
     let frame = 0;
     let speed = 0;
     let last = 0;
+    let zone = 0;
+    let boxLeft = 0;
+    let boxRight = 0;
+
+    const refreshGeometry = () => {
+      zone = parseFloat(
+        getComputedStyle(element).getPropertyValue('--edge-fade'),
+      );
+      const box = element.getBoundingClientRect();
+      boxLeft = box.left;
+      boxRight = box.right;
+    };
 
     const update = () => {
       const room = element.scrollWidth - element.clientWidth;
@@ -46,6 +62,7 @@ export function useEdgeScroll<T extends HTMLElement>() {
         'data-fade-end',
         scrollable && element.scrollLeft < room - 0.5,
       );
+      if (scrollable) refreshGeometry();
     };
 
     const step = (now: number) => {
@@ -68,31 +85,29 @@ export function useEdgeScroll<T extends HTMLElement>() {
         !element.hasAttribute('data-edge-scrollable')
       )
         return stop();
-      const zone = parseFloat(
-        getComputedStyle(element).getPropertyValue('--edge-fade'),
-      );
-      const box = element.getBoundingClientRect();
-      const fromStart = event.clientX - box.left;
-      const fromEnd = box.right - event.clientX;
-      const pull = (distance: number) =>
-        MAX_SPEED * (MIN_SHARE + (1 - MIN_SHARE) * (1 - distance / zone) ** 2);
+      if (!(zone > 0)) refreshGeometry();
+      if (!(zone > 0)) return stop();
+      const fromStart = event.clientX - boxLeft;
+      const fromEnd = boxRight - event.clientX;
       speed =
         fromStart < zone && element.hasAttribute('data-fade-start')
-          ? -pull(fromStart)
+          ? -pullSpeed(fromStart, zone)
           : fromEnd < zone && element.hasAttribute('data-fade-end')
-            ? pull(fromEnd)
+            ? pullSpeed(fromEnd, zone)
             : 0;
       if (speed === 0) stop();
       else if (!frame) frame = requestAnimationFrame(step);
     };
 
     const unwatch = watchScrollBox(element, update);
+    element.addEventListener('pointerenter', refreshGeometry);
     element.addEventListener('pointermove', onPointerMove);
     element.addEventListener('pointerleave', stop);
     element.addEventListener('pointerdown', stop);
     return () => {
       stop();
       unwatch();
+      element.removeEventListener('pointerenter', refreshGeometry);
       element.removeEventListener('pointermove', onPointerMove);
       element.removeEventListener('pointerleave', stop);
       element.removeEventListener('pointerdown', stop);

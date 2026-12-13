@@ -452,14 +452,14 @@ test('a person decides every record, then writes what Apply shows and can undo i
       ) {
         const opacity = Number(getComputedStyle(section).opacity);
         const end = section.getBoundingClientRect().height;
-        if (opacity > 0) {
+        if (opacity > 0.001) {
           sawEntering ||= opacity < 1;
           resizedBeforeEntrance &&= Math.abs(height - end) < 1;
         }
         const resize = box
           .getAnimations()
           .find((animation) => animation.id === 'smooth-height');
-        if (opacity === 0 && resize?.effect instanceof KeyframeEffect) {
+        if (opacity <= 0.001 && resize?.effect instanceof KeyframeEffect) {
           const keyframes = resize.effect.getKeyframes();
           const from = Number.parseFloat(String(keyframes[0]?.height));
           const to = Number.parseFloat(String(keyframes.at(-1)?.height));
@@ -481,7 +481,7 @@ test('a person decides every record, then writes what Apply shows and can undo i
           );
           return;
         }
-      } else if (section && Number(getComputedStyle(section).opacity) > 0) {
+      } else if (section && Number(getComputedStyle(section).opacity) > 0.001) {
         heldThroughExit &&= Math.abs(height - start) < 1;
       }
       requestAnimationFrame(capture);
@@ -832,7 +832,7 @@ test('the filter shows only what needs a person', async ({ page }) => {
     .getByRole('radiogroup', { name: 'Records to show' })
     .getByRole('radio', { name: /^All records/ })
     .click();
-  await expect(body).toHaveAttribute('data-test-enter', 'true/0');
+  await expect(body).toHaveAttribute('data-test-enter', /^true\/(0|0\.001)$/);
   await expect(removed).toHaveCSS('opacity', '1');
 });
 

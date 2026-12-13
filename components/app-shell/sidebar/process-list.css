@@ -233,6 +233,35 @@
     background: var(--sp-surface-floating);
     border-color: var(--sp-commit-drag-edge);
     transition: none;
+    will-change: transform;
+  }
+  [data-reordering] .process-menu-row:not([data-dragging]) {
+    transition: transform var(--duration-row) var(--ease-out-emphasized);
+    pointer-events: none;
+  }
+  .process-menu-row-face {
+    opacity: 1;
+    transition: opacity var(--duration-state) ease-out;
+  }
+  .process-menu-row-grip {
+    opacity: 0;
+    transition:
+      opacity var(--duration-state) ease-out,
+      color var(--duration-state) ease-out;
+  }
+  [data-show-grip] .process-menu-row-face {
+    opacity: 0;
+    transition-delay: var(--duration-pane);
+  }
+  [data-show-grip] .process-menu-row-grip {
+    opacity: 1;
+    transition-delay: var(--duration-pane), 0s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .process-menu-row-face,
+    .process-menu-row-grip {
+      transition: none;
+    }
   }
   .process-menu-row[data-dragging],
   .process-drop-slot {

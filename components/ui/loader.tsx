@@ -75,8 +75,8 @@ export function Loader({
       className={cx(look.box, className)}
       style={TURN}
       initial={reduceMotion ? false : { opacity: 0 }}
-      animate={{ opacity: settled ? 1 : 0 }}
-      transition={{ duration: DURATION_PANE }}
+      animate={{ opacity: reduceMotion || settled ? 1 : 0 }}
+      transition={{ duration: reduceMotion ? 0 : DURATION_PANE }}
     >
       <WorkingMark className={look.mark} />
       <span className={cx('loader-words', look.words)}>

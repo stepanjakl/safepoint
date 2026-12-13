@@ -180,7 +180,13 @@ function attach(element: HTMLElement) {
     resize.disconnect();
     resize.observe(element);
     resize.observe(slot);
-    for (const child of element.children) resize.observe(child);
+    for (const child of element.children) {
+      if (!(child instanceof HTMLElement)) continue;
+      if (child.classList.contains('os-scrollbar')) continue;
+      const style = getComputedStyle(child);
+      if (style.position !== 'sticky' || parseFloat(style.top) > 0.5) break;
+      resize.observe(child);
+    }
   };
   const children = new MutationObserver(() => {
     watch();

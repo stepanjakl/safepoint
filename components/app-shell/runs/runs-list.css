@@ -48,13 +48,21 @@
 }
 @property --runs-fade-top {
   syntax: '<length>';
-  inherits: true;
+  inherits: false;
   initial-value: 0px;
 }
 @property --runs-fade-bottom {
   syntax: '<length>';
-  inherits: true;
+  inherits: false;
   initial-value: 0px;
+}
+@property --runs-view-height {
+  syntax: '*';
+  inherits: false;
+}
+@property --runs-scroll-y {
+  syntax: '*';
+  inherits: false;
 }
 @utility clip-past-pane-highlight {
   overflow: clip;

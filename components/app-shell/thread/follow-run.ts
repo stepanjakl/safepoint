@@ -188,8 +188,10 @@ export function useFollowRun(
 
     let initialized = false;
     let lastHeight = 0;
-    const growth = new ResizeObserver(() => {
-      const nextHeight = thread.offsetHeight;
+    let growthFrame = 0;
+    const growth = new ResizeObserver(([entry]) => {
+      const nextHeight =
+        entry?.borderBoxSize[0]?.blockSize ?? thread.offsetHeight;
       if (!initialized) {
         initialized = true;
         lastHeight = nextHeight;
@@ -197,7 +199,12 @@ export function useFollowRun(
       }
       const grew = nextHeight > lastHeight;
       lastHeight = nextHeight;
-      if (grew && pinned.current) follow();
+      if (grew && pinned.current && !growthFrame) {
+        growthFrame = requestAnimationFrame(() => {
+          growthFrame = 0;
+          if (pinned.current) follow();
+        });
+      }
     });
     growth.observe(thread);
 
@@ -212,6 +219,7 @@ export function useFollowRun(
       judgePlace.current = null;
       clearTimeout(glideLimit);
       cancelAnimationFrame(initialCheck);
+      cancelAnimationFrame(growthFrame);
       if (clearBehind) clearTimeout(clearBehind);
       growth.disconnect();
       scrollTarget.removeEventListener('scroll', onScroll);

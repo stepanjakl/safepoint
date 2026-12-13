@@ -105,37 +105,139 @@ export function ResizableShell({
   );
   const preferences = parseSidebarPreferences(snapshot);
   const assistantPreferences = parseAssistantPreferences(assistantSnapshot);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const leftNavEl = useRef<HTMLDivElement | null>(null);
+  const rightNavEl = useRef<HTMLDivElement | null>(null);
+  const leftBoundsRef = useRef<{ min: number; max: number } | null>(null);
+  const rightBoundsRef = useRef<{ min: number; max: number } | null>(null);
+  const leftPreviewRef = useRef<{ width: number; opacity: number } | null>(
+    null,
+  );
+  const rightPreviewRef = useRef<{ width: number; opacity: number } | null>(
+    null,
+  );
+  const leftRestingRef = useRef<{ width?: string }>({});
+  const rightRestingRef = useRef<{ width?: string; track: string }>({
+    track: '0px',
+  });
+  const applyLeftPreview = useCallback(
+    (width: number | null, opacity: number) => {
+      leftPreviewRef.current = width === null ? null : { width, opacity };
+      const shell = shellRef.current;
+      const nav = leftNavEl.current;
+      if (width === null) {
+        shell?.style.removeProperty('--sidebar-drag-track');
+        nav?.style.removeProperty('--sidebar-drag-opacity');
+        const resting = leftRestingRef.current.width;
+        if (resting !== undefined) {
+          shell?.style.setProperty('--sidebar-width', resting);
+          nav?.style.setProperty('--sidebar-width', resting);
+        } else {
+          shell?.style.removeProperty('--sidebar-width');
+          nav?.style.removeProperty('--sidebar-width');
+        }
+        return;
+      }
+      shell?.style.setProperty('--sidebar-drag-track', `${width}px`);
+      const clamped = leftBoundsRef.current
+        ? Math.min(
+            leftBoundsRef.current.max,
+            Math.max(leftBoundsRef.current.min, width),
+          )
+        : width;
+      shell?.style.setProperty('--sidebar-width', `${clamped}px`);
+      nav?.style.setProperty('--sidebar-width', `${clamped}px`);
+      nav?.style.setProperty('--sidebar-drag-opacity', String(opacity));
+    },
+    [],
+  );
+  const applyRightPreview = useCallback(
+    (width: number | null, opacity: number) => {
+      rightPreviewRef.current = width === null ? null : { width, opacity };
+      const shell = shellRef.current;
+      const overlay = overlayRef.current;
+      const modal = modalRef.current;
+      const content = rightNavEl.current;
+      if (width === null) {
+        content?.style.removeProperty('--assistant-opacity');
+        const { track, width: restingWidth } = rightRestingRef.current;
+        shell?.style.setProperty('--assistant-track', track);
+        overlay?.style.setProperty('--assistant-track', track);
+        modal?.style.setProperty('--assistant-track', track);
+        if (restingWidth !== undefined)
+          content?.style.setProperty('--assistant-width', restingWidth);
+        else content?.style.removeProperty('--assistant-width');
+        return;
+      }
+      const track = `${width}px`;
+      shell?.style.setProperty('--assistant-track', track);
+      overlay?.style.setProperty('--assistant-track', track);
+      modal?.style.setProperty('--assistant-track', track);
+      const clamped = rightBoundsRef.current
+        ? Math.min(
+            rightBoundsRef.current.max,
+            Math.max(rightBoundsRef.current.min, width),
+          )
+        : width;
+      content?.style.setProperty('--assistant-width', `${clamped}px`);
+      content?.style.setProperty('--assistant-opacity', String(opacity));
+    },
+    [],
+  );
   const left = useResizableSidebar({
     side: 'left',
     label: 'Workspace navigation',
     preferences,
     onChange: saveSidebarPreferences,
+    onPreview: applyLeftPreview,
   });
   const right = useResizableSidebar({
     side: 'right',
     label: 'Assistant width',
     preferences: assistantPreferences,
     onChange: saveAssistantPreferences,
+    onPreview: applyRightPreview,
   });
   const { navigationRef: leftContentRef, handle: leftHandleRef } = left;
-  const workspaceRevealActive =
-    workspaceReveal === 'waiting' ||
-    workspaceReveal === 'opening' ||
-    workspaceReveal === 'fading';
-  const workspaceRevealLocked = workspaceRevealActive && left.bounds !== null;
   const {
     navigationRef: rightContentRef,
     handle: rightHandleRef,
     cancelDrag: cancelAssistantDrag,
   } = right;
+  useLayoutEffect(() => {
+    leftNavEl.current = leftContentRef.current;
+    rightNavEl.current = rightContentRef.current;
+    leftBoundsRef.current = left.bounds;
+    rightBoundsRef.current = right.bounds;
+    leftRestingRef.current = {
+      width: left.bounds ? `${left.width}px` : undefined,
+    };
+    rightRestingRef.current = {
+      width: right.bounds ? `${right.width}px` : undefined,
+      track: !right.collapsed ? `${right.width}px` : '0px',
+    };
+    if (leftPreviewRef.current)
+      applyLeftPreview(
+        leftPreviewRef.current.width,
+        leftPreviewRef.current.opacity,
+      );
+    if (rightPreviewRef.current)
+      applyRightPreview(
+        rightPreviewRef.current.width,
+        rightPreviewRef.current.opacity,
+      );
+  });
+  const workspaceRevealActive =
+    workspaceReveal === 'waiting' ||
+    workspaceReveal === 'opening' ||
+    workspaceReveal === 'fading';
+  const workspaceRevealLocked = workspaceRevealActive && left.bounds !== null;
   const [draft, setDraft] = useState('');
   const [consultation, setConsultation] = useState<Consultation | null>(null);
   const asked = useRef(0);
   const [docked, setDocked] = useState(false);
-  const [viewport, setViewport] = useState<{
-    height: number;
-    top: number;
-  } | null>(null);
   const modeProbe = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -167,16 +269,26 @@ export function ResizableShell({
     return () => window.clearTimeout(completion);
   }, [workspaceReveal, left.reduceMotion, finishWorkspaceFade]);
   useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!open || docked || !viewport) return;
-    const measure = () =>
-      setViewport({ height: viewport.height, top: viewport.offsetTop });
+    const visual = window.visualViewport;
+    if (!open || docked || !visual) return;
+    const measure = () => {
+      const overlay = overlayRef.current;
+      if (!overlay) return;
+      overlay.style.setProperty(
+        '--assistant-viewport-height',
+        `${visual.height}px`,
+      );
+      overlay.style.setProperty(
+        '--assistant-viewport-top',
+        `${visual.offsetTop}px`,
+      );
+    };
     measure();
-    viewport.addEventListener('resize', measure);
-    viewport.addEventListener('scroll', measure);
+    visual.addEventListener('resize', measure);
+    visual.addEventListener('scroll', measure);
     return () => {
-      viewport.removeEventListener('resize', measure);
-      viewport.removeEventListener('scroll', measure);
+      visual.removeEventListener('resize', measure);
+      visual.removeEventListener('scroll', measure);
     };
   }, [open, docked]);
 
@@ -358,10 +470,6 @@ export function ResizableShell({
         : open
           ? `${right.width}px`
           : '0px',
-    '--assistant-viewport-height': viewport
-      ? `${viewport.height}px`
-      : undefined,
-    '--assistant-viewport-top': viewport ? `${viewport.top}px` : undefined,
   };
   const panel = (
     <div
@@ -394,6 +502,7 @@ export function ResizableShell({
     <NavigationDrawerContext value={drawer}>
       <AssistantContext value={assistantContext}>
         <div
+          ref={shellRef}
           className="resizable-shell bg-canvas p-shell-inset max-shell:gap-3.5 shell:h-dvh shell:overflow-hidden relative grid"
           style={style}
           data-collapsed={left.collapsed || undefined}
@@ -468,6 +577,7 @@ export function ResizableShell({
         {!wide ? <NavigationDrawer>{navigation}</NavigationDrawer> : null}
         {!docked ? (
           <ModalOverlay
+            ref={overlayRef}
             isOpen={open}
             onOpenChange={(value) => {
               if (!value) close();
@@ -482,6 +592,7 @@ export function ResizableShell({
             data-dragging={right.isDragging || undefined}
           >
             <Modal
+              ref={modalRef}
               className="assistant-modal relative h-full min-h-0"
               style={{
                 '--assistant-track': style['--assistant-track'],

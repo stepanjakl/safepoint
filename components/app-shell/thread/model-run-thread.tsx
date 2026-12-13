@@ -470,7 +470,10 @@ export function ModelAt({
     initial: reduceMotion ? false : { opacity: 0, y: 4 },
     animate: { opacity: 1, y: 0 },
     exit: reduceMotion ? undefined : { opacity: 0 },
-    transition: { duration: DURATION_STATE, ease: EASE_OUT },
+    transition: {
+      duration: reduceMotion ? 0 : DURATION_STATE,
+      ease: EASE_OUT,
+    },
   };
   const stream = activity?.stream ?? [];
   return (

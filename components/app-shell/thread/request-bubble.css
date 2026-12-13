@@ -1,3 +1,11 @@
+@property --reveal-closed {
+  syntax: '*';
+  inherits: false;
+}
+@property --reveal-open {
+  syntax: '*';
+  inherits: false;
+}
 @layer components {
   .text-reveal {
     --fold-duration: clamp(

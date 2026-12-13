@@ -1,7 +1,7 @@
 'use client';
 
 import * as m from 'motion/react-m';
-import { AnimatePresence, useIsPresent } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import type { ReactNode } from 'react';
 
 import { useReducedMotion } from '@/components/ui/reduced-motion';
@@ -36,7 +36,6 @@ function Faded({
   children: ReactNode;
 }) {
   const reduceMotion = useReducedMotion();
-  const present = useIsPresent();
   const pace = {
     duration: reduceMotion ? 0 : DURATION_STATE,
     ease: EASE_OUT,
@@ -44,7 +43,6 @@ function Faded({
   return (
     <m.span
       className={cx('inline-flex', className)}
-      inert={!present || undefined}
       initial={reduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1, transition: pace }}
       exit={{ opacity: 0, transition: pace }}

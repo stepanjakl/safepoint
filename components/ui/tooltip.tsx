@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -55,26 +56,22 @@ function watchInert(listener: () => void) {
   };
 }
 
-function useInsideInert(ref: RefObject<HTMLElement | null>) {
-  const [inside, setInside] = useState(true);
+function useCloseWhenInert(
+  ref: RefObject<HTMLElement | null>,
+  open: boolean,
+  onClose: () => void,
+) {
+  const close = useEffectEvent(onClose);
   useEffect(() => {
+    if (!open) return;
     const element = ref.current;
     if (!element) return;
-    let frame = 0;
-    const read = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() =>
-        setInside(element.closest('[inert]') !== null),
-      );
+    const check = () => {
+      if (element.closest('[inert]') !== null) close();
     };
-    read();
-    const unwatch = watchInert(read);
-    return () => {
-      cancelAnimationFrame(frame);
-      unwatch();
-    };
-  }, [ref]);
-  return inside;
+    check();
+    return watchInert(check);
+  }, [ref, open]);
 }
 
 export function TooltipArrowShape() {
@@ -129,18 +126,29 @@ export function Tooltip({
   onOpenChange?: (isOpen: boolean) => void;
 }) {
   const focusRef = useRef<HTMLElement>(null);
-  const insideInert = useInsideInert(focusRef);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  if (isDisabled && uncontrolledOpen) setUncontrolledOpen(false);
+  const controlled = isOpen !== undefined;
+  const effectiveOpen = !isDisabled && (controlled ? isOpen : uncontrolledOpen);
+  const handleOpenChange = (next: boolean) => {
+    if (next && focusRef.current?.closest('[inert]') != null) return;
+    if (!controlled) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  };
+  useCloseWhenInert(focusRef, effectiveOpen, () => {
+    if (!controlled) setUncontrolledOpen(false);
+    onOpenChange?.(false);
+  });
   return (
     <TooltipTrigger
       delay={0}
       closeDelay={0}
       isDisabled={isDisabled}
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
+      isOpen={effectiveOpen}
+      onOpenChange={handleOpenChange}
     >
       <Focusable
         ref={focusRef}
-        isDisabled={insideInert}
         onKeyDown={(event) => {
           if (event.key === 'Escape') event.continuePropagation();
         }}
