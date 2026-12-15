@@ -12,6 +12,11 @@
   --sp-tooltip-outline: light-dark(transparent, var(--sp-neutral-925));
   --sp-tooltip-outline-soft: light-dark(transparent, var(--sp-neutral-875));
 }
+@property --tooltip-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
 @property --tooltip-muted {
   syntax: '<color>';
   inherits: true;
@@ -22,7 +27,9 @@
   --color-tooltip-edge: var(--sp-tooltip-edge);
 }
 @utility ground-tooltip {
+  --tooltip-ink: var(--sp-tooltip-ink);
   --tooltip-muted: var(--sp-tooltip-muted);
+  --sp-text-primary: var(--tooltip-ink);
   --sp-text-muted: var(--tooltip-muted);
 }
 
@@ -59,7 +66,7 @@
     overflow-wrap: anywhere;
     transform-origin: var(--trigger-anchor-point);
   }
-  .app-tooltip > :not(.app-tooltip-arrow) {
+  .app-tooltip > :not(.app-tooltip-arrow, .walkthrough-dismiss) {
     color-scheme: dark;
   }
   .app-tooltip:is([data-placement='left'], [data-placement='right']) {

@@ -494,6 +494,80 @@ if (hueRelative.length > 0) {
   process.exit(1);
 }
 
+const COLOR_SCHEME_RESET =
+  /\bcolor-scheme\s*:\s*(inherit|unset|revert|revert-layer|normal)\b/g;
+const colorSchemeResets = [];
+for (const path of cssFiles) {
+  const text = stripComments(read(path));
+  for (const match of text.matchAll(COLOR_SCHEME_RESET)) {
+    const line = text.slice(0, match.index).split('\n').length;
+    colorSchemeResets.push(
+      `${path}:${line}  ${text.split('\n')[line - 1]?.trim()}`,
+    );
+  }
+}
+if (colorSchemeResets.length > 0) {
+  for (const entry of colorSchemeResets) process.stderr.write(`${entry}\n`);
+  process.stderr.write(
+    `\n${colorSchemeResets.length} color-scheme reset in CSS. Lightning CSS's ` +
+      `production light-dark() polyfill does not clear --lightningcss-light/--lightningcss-dark ` +
+      `for color-scheme: inherit/unset/revert/normal, so dev and production drift: ` +
+      `exclude the child from the parent's color-scheme rule with :not(...) instead.\n`,
+  );
+  process.exit(1);
+}
+
+const shadowMismatches = [];
+for (const path of cssFiles) {
+  const text = stripComments(read(path));
+  if (!/transition(?:-property)?\s*:[^;]*\bbox-shadow\b/.test(text)) continue;
+  const layerCounts = new Map();
+  for (const { start, own } of ownDeclarations(text)) {
+    const match = own.match(/\bbox-shadow\s*:\s*([^;]+);/);
+    if (!match) continue;
+    const value = match[1].trim();
+    if (value === 'none') continue;
+    const before = text.slice(0, start - 1);
+    const boundary = Math.max(
+      before.lastIndexOf('}'),
+      before.lastIndexOf('{'),
+      before.lastIndexOf(';'),
+    );
+    const trimmed = before.slice(boundary + 1).trim();
+    if (
+      !trimmed ||
+      trimmed.startsWith('@') ||
+      /::(?:before|after)\b/.test(trimmed)
+    )
+      continue;
+    const base = trimmed.match(/^\.([\w-]+)(?=$|[:[\s])/)?.[1];
+    if (!base) continue;
+    const count = splitTop(value, /,/).length;
+    const line = text.slice(0, start).split('\n').length;
+    const list = layerCounts.get(base) ?? [];
+    list.push({ selector: trimmed.replace(/\s+/g, ' '), count, line });
+    layerCounts.set(base, list);
+  }
+  for (const [base, entries] of layerCounts) {
+    const counts = new Set(entries.map((entry) => entry.count));
+    if (counts.size > 1) {
+      shadowMismatches.push(
+        `${path}  .${base} transitions box-shadow across mismatched layer counts: ` +
+          entries.map((entry) => `L${entry.line} (${entry.count})`).join(', '),
+      );
+    }
+  }
+}
+if (shadowMismatches.length > 0) {
+  for (const entry of shadowMismatches) process.stderr.write(`${entry}\n`);
+  process.stderr.write(
+    `\n${shadowMismatches.length} transitioned box-shadow with mismatched layer counts. ` +
+      `Keep the same number of shadow layers between resting and interactive states so ` +
+      `transitions interpolate without snapping.\n`,
+  );
+  process.exit(1);
+}
+
 const provided = fromPackages.size;
 process.stdout.write(
   `${cssFiles.length} stylesheets, ${defined.size} properties in scope` +
@@ -502,5 +576,6 @@ process.stdout.write(
     `every component class styled in one file, every role read, ` +
     `no faded white or black, every duration, curve and weight named in CSS and source, ` +
     `state-paced motion on ease-out, ` +
-    `no relative colour through a hue\n`,
+    `no relative colour through a hue, ` +
+    `no color-scheme resets, consistent box-shadow transition layers\n`,
 );

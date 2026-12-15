@@ -149,10 +149,11 @@
           var(--sp-walkthrough-dismiss-highlight-hover) var(--highlight-pane-cover),
           transparent
         ),
-      0 0 0 1px var(--sp-tooltip-outline);
+      0 0 0 var(--highlight-outline-solid) var(--sp-tooltip-outline),
+      0 0 0 var(--highlight-outline-soft)
+        color-mix(in srgb, var(--sp-tooltip-outline) var(--highlight-outline-cover), transparent);
   }
   .walkthrough-hint > .walkthrough-dismiss {
-    color-scheme: inherit;
     position: absolute;
     top: calc(var(--spacing) - var(--walkthrough-edge));
     right: calc(var(--spacing) - var(--walkthrough-edge));
