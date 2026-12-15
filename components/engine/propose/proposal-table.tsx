@@ -136,7 +136,7 @@ export function ProposalTable({
   };
 
   return (
-    <div className="grid gap-3">
+    <div className="grid min-w-0 gap-3">
       <div className="flex">
         <FilterTabs
           trackRef={filterBarRef}
@@ -343,8 +343,7 @@ export function ProposalTable({
                             }
                           >
                             <Pill tone={VERDICT[verdict].tone}>
-                              <MorphingText text={String(count)} />{' '}
-                              {VERDICT[verdict].label.toLowerCase()}
+                              {`${count} ${VERDICT[verdict].label.toLowerCase()}`}
                             </Pill>
                           </m.span>
                         ))}

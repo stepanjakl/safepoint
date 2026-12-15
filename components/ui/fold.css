@@ -13,6 +13,7 @@
     );
     display: grid;
     grid-template-rows: 0fr;
+    min-width: 0;
     transition: grid-template-rows var(--fold-duration) var(--ease-fold) var(--fold-fade);
   }
   .fold[data-open] {
@@ -20,6 +21,7 @@
     transition-delay: 0s;
   }
   .fold-clip {
+    min-width: 0;
     min-height: 0;
     overflow: clip;
     overflow-clip-margin: 0.25rem;

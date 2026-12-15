@@ -1256,6 +1256,7 @@
     transition-delay: 0s;
   }
   .thread-step-body {
+    min-width: 0;
     padding-top: 1rem;
     opacity: 0;
     transition: opacity var(--thread-fade) ease-out;
@@ -1279,6 +1280,7 @@
     }
   }
   .thread-step-clip {
+    min-width: 0;
     min-height: 0;
     overflow-x: visible;
     overflow-y: clip;

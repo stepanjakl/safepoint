@@ -318,6 +318,68 @@ export function WalkthroughHintBody({
     };
   }, [open, preferredPlacement, cssAnchored, update]);
 
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const bodyRef = useRef<HTMLParagraphElement>(null);
+
+  useLayoutEffect(() => {
+    if (!present) return;
+    const node = floatingNodeRef.current;
+    const heading = headingRef.current;
+    const body = bodyRef.current;
+    if (!node || !heading || !body) return;
+
+    const lineBoxes = () => {
+      const range = document.createRange();
+      range.selectNodeContents(body);
+      const lines: Array<{ y: number; left: number; right: number }> = [];
+      for (const rect of range.getClientRects()) {
+        if (rect.width === 0 && rect.height === 0) continue;
+        const match = lines.find((line) => Math.abs(line.y - rect.y) < 4);
+        if (match) {
+          match.left = Math.min(match.left, rect.left);
+          match.right = Math.max(match.right, rect.right);
+        } else {
+          lines.push({ y: rect.y, left: rect.left, right: rect.right });
+        }
+      }
+      return lines;
+    };
+
+    const fitWidth = () => {
+      node.style.removeProperty('--walkthrough-width');
+      body.style.removeProperty('text-wrap');
+      const cap = node.getBoundingClientRect().width;
+      const style = getComputedStyle(node);
+      const chrome =
+        parseFloat(style.paddingLeft) +
+        parseFloat(style.paddingRight) +
+        parseFloat(style.borderLeftWidth) +
+        parseFloat(style.borderRightWidth);
+      const initial = lineBoxes();
+      if (!initial.length) return;
+      const content = Math.max(
+        heading.getBoundingClientRect().width,
+        ...initial.map((line) => line.right - line.left),
+      );
+      let width = Math.min(cap, Math.ceil(content + chrome));
+      node.style.setProperty('--walkthrough-width', `${width}px`);
+      body.style.textWrap = 'wrap';
+      while (lineBoxes().length > initial.length && width < cap) {
+        width = Math.min(cap, width + 1);
+        node.style.setProperty('--walkthrough-width', `${width}px`);
+      }
+    };
+
+    fitWidth();
+    let cancelled = false;
+    void document.fonts?.ready.then(() => {
+      if (!cancelled) fitWidth();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [present, title, children]);
+
   useEffect(() => {
     if (!open) return;
     function onKeyDown(event: KeyboardEvent) {
@@ -482,14 +544,19 @@ export function WalkthroughHintBody({
             >
               <TooltipArrowShape />
             </div>
-            <h2 className="text-body font-semibold">{title}</h2>
+            <h2 ref={headingRef} className="text-body w-fit font-semibold">
+              {title}
+            </h2>
             <WalkthroughDismiss
               onPress={() => {
                 (focusRef ?? targetRef).current?.focus({ preventScroll: true });
                 onDismiss();
               }}
             />
-            <p className="text-dense font-book text-muted mt-1.5 leading-normal text-pretty">
+            <p
+              ref={bodyRef}
+              className="text-dense font-book text-muted mt-1.5 leading-normal text-balance"
+            >
               {children}
             </p>
           </div>,
