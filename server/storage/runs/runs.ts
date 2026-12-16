@@ -26,6 +26,16 @@ export const PROGRESS_STATUSES = [
 ] as const;
 export type ProgressStatus = (typeof PROGRESS_STATUSES)[number];
 
+const LEAVES_COMPLETED: ReadonlySet<ProgressStatus> = new Set([
+  'completed',
+  'approved',
+  'held',
+]);
+
+const firstStep = (kept: RunProcess) =>
+  kept.summary.steps?.find((step) => step.id !== 'instructions')?.id ??
+  'instructions';
+
 export type KeptRun = {
   process: string;
   id: string;
@@ -179,9 +189,7 @@ export async function startRun(
       'These instructions are not kept on the server. Publish them first.',
       'NOT_FOUND',
     );
-  const first =
-    kept.summary.steps?.find((step) => step.id !== 'instructions')?.id ??
-    'instructions';
+  const first = firstStep(kept);
   const id = `run-${randomUUID()}`;
   await db.insert(runs).values({
     process,
@@ -258,6 +266,24 @@ export async function recordProgress(
     if (!read)
       throw new Refused('This read is not kept on the server.', 'NOT_FOUND');
   }
+  const rulebookMoves =
+    progress.rulebook === undefined
+      ? undefined
+      : sql`${runs.rulebookId} is distinct from ${progress.rulebook}`;
+  const stage =
+    progress.stage !== undefined
+      ? progress.stage
+      : rulebookMoves
+        ? sql`case when ${rulebookMoves} then ${firstStep(kept)} else ${runs.stage} end`
+        : undefined;
+  const status =
+    progress.status === undefined
+      ? rulebookMoves
+        ? sql`case when ${rulebookMoves} and ${runs.status} in ('approved', 'completed') then 'running' else ${runs.status} end`
+        : undefined
+      : LEAVES_COMPLETED.has(progress.status)
+        ? progress.status
+        : sql`case when ${runs.status} = 'completed' then ${runs.status} else ${progress.status} end`;
   const changed = await db
     .update(runs)
     .set({
@@ -265,8 +291,8 @@ export async function recordProgress(
       ...(progress.rulebook === undefined
         ? {}
         : { rulebookId: progress.rulebook }),
-      ...(progress.stage === undefined ? {} : { stage: progress.stage }),
-      ...(progress.status === undefined ? {} : { status: progress.status }),
+      ...(stage === undefined ? {} : { stage }),
+      ...(status === undefined ? {} : { status }),
       updatedAt: sql`now()`,
     })
     .where(and(ofRun(process, id), isNull(runs.discardedAt)))

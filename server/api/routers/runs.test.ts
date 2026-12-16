@@ -160,6 +160,44 @@ describe('runs router', () => {
     ).toMatchObject({ readId: 'live', rulebook: null, stage: 'calculate' });
   });
 
+  it('forgets a confirmation when the run moves to another rulebook', async () => {
+    await keepStandInRead(db(), 'live');
+    const { id } = await caller().runs.start({
+      process: 'brunch-orders',
+      instructions: V3,
+    });
+    const at = { process: 'brunch-orders' as const, runId: id };
+    await keepRulesRevision();
+    await caller().runs.record({
+      ...at,
+      readId: 'live',
+      rulebook: rulesFingerprint,
+    });
+    await caller().runs.record({ ...at, stage: 'apply', status: 'approved' });
+    expect(
+      await caller().runs.record({ ...at, rulebook: rulesFingerprint }),
+    ).toMatchObject({ stage: 'apply', status: 'approved' });
+    expect(await caller().runs.record({ ...at, rulebook: null })).toMatchObject(
+      { rulebook: null, stage: 'read', status: 'running' },
+    );
+  });
+
+  it('keeps a completed run completed against a view that has not caught up', async () => {
+    const { id } = await caller().runs.start({
+      process: 'brunch-orders',
+      instructions: V3,
+    });
+    const at = { process: 'brunch-orders' as const, runId: id };
+    await caller().runs.record({ ...at, status: 'completed' });
+    for (const status of ['running', 'awaiting_review', 'failed'] as const)
+      expect(await caller().runs.record({ ...at, status })).toMatchObject({
+        status: 'completed',
+      });
+    expect(
+      await caller().runs.record({ ...at, status: 'approved' }),
+    ).toMatchObject({ status: 'approved' });
+  });
+
   it('refuses progress a run cannot make', async () => {
     await keepStandInRead(db(), 'live');
     const rules = await caller().runs.start({

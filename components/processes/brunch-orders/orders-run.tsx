@@ -320,6 +320,7 @@ function OrdersThread({
                       () => {
                         setCalculated(undefined);
                         setProposed(undefined);
+                        setApplied(undefined);
                         setMoves((count) => count + 1);
                       },
                       () => undefined,
