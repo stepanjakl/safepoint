@@ -47,8 +47,10 @@ export function ShellPageTransitionProvider({
   const router = useRouter();
   const [pending, setPending] = useState<PendingRoute | null>(null);
   const [journey, setJourney] = useState({ current: path, previous: path });
-  if (journey.current !== path)
+  if (journey.current !== path) {
     setJourney({ current: path, previous: journey.current });
+    setPending(null);
+  }
   const [workspaceIntro, setWorkspaceIntro] = useState<WorkspaceIntroState>(
     () => ({
       path,

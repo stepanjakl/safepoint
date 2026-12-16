@@ -446,7 +446,7 @@ everything below it by a line in one frame.
 A control or note that leaves a row of controls, where nothing below it moves,
 fades in place with `FadeInPlace` (`components/ui/fade-in-place.tsx`): Deny and
 Write beside an Accept that has just been pressed fade out while Accept morphs,
-rather than vanishing under it.
+rather than vanishing under it. A mark or badge that a query or a stored preference adds after the first render -- a process's run badge in the sidebar, the schedule dot on a header button -- uses it too: the server cannot know either, so it draws them absent and the client adds them at hydration or when the query answers. `FadeInPlace` leaves what was there at the first render still, and fades what arrives later.
 
 **Every height container follows one rule** (`lib/ui/height-ease.ts`, used by
 `ThreadStep` for a step's body and by `SmoothHeight`, and so `HeightSwap`). A

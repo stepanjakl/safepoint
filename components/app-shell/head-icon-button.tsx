@@ -2,6 +2,7 @@
 
 import type { ComponentProps, ReactNode, Ref } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
+import { FadeInPlace } from '@/components/ui/fade-in-place';
 import { Tooltip } from '@/components/ui/tooltip';
 
 const SIZES = {
@@ -68,11 +69,12 @@ export function HeadIconButton({
         } ${className}`}
       >
         {children}
-        {mark ? (
-          <span aria-hidden className="absolute inset-0 rotate-45">
-            <span className="mark-on absolute top-0 left-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full" />
-          </span>
-        ) : null}
+        <FadeInPlace show={mark} className="absolute inset-0 rotate-45">
+          <span
+            aria-hidden
+            className="mark-on absolute top-0 left-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
+          />
+        </FadeInPlace>
       </AriaButton>
     </Tooltip>
   );

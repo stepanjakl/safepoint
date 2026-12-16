@@ -14,6 +14,7 @@ import {
 } from '@/components/app-shell/runs/mock-run-launch';
 import { EVALUATION_LABELS } from '@/lib/shell/model';
 import type { ProcessNavigationItem } from '@/lib/shell/navigation';
+import { MorphingLabel } from '@/components/ui/morphing-text';
 import { Reveal } from '@/components/ui/reveal';
 import { OverflowTooltip, Tooltip } from '@/components/ui/tooltip';
 import { WalkthroughHint } from '@/components/ui/walkthrough-hint';
@@ -293,7 +294,7 @@ export function ProcessList({
                           current === item.href ? 'page' : undefined
                         }
                       >
-                        {item.name}
+                        <MorphingLabel text={item.name} />
                       </Link>
                     </OverflowTooltip>
                   )}

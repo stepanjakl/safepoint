@@ -532,6 +532,71 @@ test('rows wait for a process navigation fade', async ({ page }) => {
   );
 });
 
+test('a run badge and a schedule mark that arrive after load fade in', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'safepoint.schedules.v1',
+      JSON.stringify({ 'brunch-orders-direct': { enabled: true } }),
+    );
+    const first: Record<string, number> = {};
+    Object.assign(window, { firstOpacity: first });
+    const watch = () => {
+      const faces = {
+        badge: document.querySelector('[aria-label$="for you"]'),
+        mark: document.querySelector('[aria-label^="Schedule:"] .mark-on'),
+      };
+      for (const [name, face] of Object.entries(faces)) {
+        const fade = face?.parentElement;
+        if (fade && first[name] === undefined)
+          first[name] = Number(getComputedStyle(fade).opacity);
+      }
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
+  await mockProcedure(page, 'runs.list', (input) => ({
+    data:
+      input.process === 'brunch-orders-direct'
+        ? [
+            {
+              id: 'run-badge-fade',
+              process: 'brunch-orders-direct',
+              startedAt: '2026-11-18T10:00:00.000Z',
+              updatedAt: '2026-11-18T10:00:00.000Z',
+              startedBy: null,
+              discardedAt: null,
+              stage: 'propose',
+              status: 'awaiting_review',
+              trigger: 'manual',
+              instructions: { version: 'v1', hash: 'test-hash' },
+              additionalInstructions: null,
+              modelPlan: null,
+              ownRulebook: false,
+              readId: null,
+              rulebook: null,
+            },
+          ]
+        : [],
+  }));
+  await page.goto('/processes/brunch-orders-direct');
+  const badge = page.getByRole('img', { name: /1 run waits for you$/ });
+  const mark = page
+    .getByRole('button', { name: /^Schedule:/ })
+    .locator('.mark-on');
+  await expect(badge.locator('..')).toHaveCSS('opacity', '1');
+  await expect(mark.locator('..')).toHaveCSS('opacity', '1');
+  const first = await page.evaluate(
+    () =>
+      (window as unknown as { firstOpacity: Record<string, number> })
+        .firstOpacity,
+  );
+  expect(first.badge).toBeLessThan(1);
+  expect(first.mark).toBeLessThan(1);
+});
+
 test('reduced motion shows section rows immediately', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openTab(page, 'Inputs');

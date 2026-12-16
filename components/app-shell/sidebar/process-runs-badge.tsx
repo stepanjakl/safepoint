@@ -8,6 +8,7 @@ import {
   type RunProcessId,
 } from '@/components/app-shell/runs/kept-runs';
 import { useTRPC } from '@/components/trpc/provider';
+import { FadeInPlace } from '@/components/ui/fade-in-place';
 import { Glyph } from '@/components/ui/glyph';
 import { MorphingText } from '@/components/ui/morphing-text';
 import { playSound } from '@/components/ui/sound';
@@ -34,28 +35,29 @@ export function ProcessRunsBadge({
   );
   const tally = runs.data ? runsTally(runs.data) : null;
   useTurnSound(tally?.waiting ?? null);
-  if (!tally) return null;
-  const { waiting, working } = tally;
-  if (!waiting && !working) return null;
+  const waiting = tally?.waiting ?? 0;
+  const working = tally?.working ?? false;
   const label = waiting
     ? `${name}: ${plural(waiting, 'run waits', 'runs wait')} for you`
     : `${name}: a run is working`;
   return (
-    <span
-      role="img"
-      aria-label={label}
-      className={className}
-      data-tone={waiting ? 'decision' : undefined}
-    >
-      {waiting ? (
-        <>
-          <Glyph name="circle" size={9} />
-          <MorphingText text={String(waiting)} />
-        </>
-      ) : (
-        <WorkingMark className="size-3" />
-      )}
-    </span>
+    <FadeInPlace show={waiting > 0 || working} className="flex-none">
+      <span
+        role="img"
+        aria-label={label}
+        className={className}
+        data-tone={waiting ? 'decision' : undefined}
+      >
+        {waiting ? (
+          <>
+            <Glyph name="circle" size={9} />
+            <MorphingText text={String(waiting)} />
+          </>
+        ) : (
+          <WorkingMark className="size-3" />
+        )}
+      </span>
+    </FadeInPlace>
   );
 }
 
