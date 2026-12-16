@@ -29,7 +29,7 @@ export async function listedRuns(
 
 type Asked = { running: boolean; error: string | null } | null;
 
-export async function runActivities(
+async function runActivities(
   kept: RunProcess,
   runs: KeptRun[],
 ): Promise<Map<string, RunActivity>> {
