@@ -12,6 +12,7 @@ import {
   brunchOrdersDirectProcess,
 } from '@/lib/processes/brunch-orders/process';
 import { SHEET_INPUTS, SHEET_USE } from '@/lib/processes/brunch-orders/data';
+import { listedRuns } from '@/server/operations/run-activity';
 import { lastWrite } from '@/server/storage/writes/applications';
 import { latestSummary } from '@/server/storage/reads/source-reads';
 
@@ -20,6 +21,7 @@ export default async function BrunchOrdersDirectPage({
 }: PageProps<'/processes/brunch-orders-direct'>) {
   const run = (await searchParams).run;
   const written = await lastWrite(BRUNCH_ORDERS_DEFINITIONS);
+  const runs = await listedRuns(brunchOrdersDirectProcess.id);
   const sheets = {
     [SHEET_USE.source]: await latestSummary(SHEET_USE.source),
   };
@@ -29,6 +31,7 @@ export default async function BrunchOrdersDirectPage({
       <ProcessView
         process={brunchOrdersDirectProcess}
         initialRunId={typeof run === 'string' ? run : null}
+        initialRuns={runs}
         liveThread={
           <DirectOrdersRun key="live" process={brunchOrdersDirectProcess} />
         }

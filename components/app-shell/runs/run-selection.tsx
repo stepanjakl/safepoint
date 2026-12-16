@@ -195,10 +195,12 @@ function createMockRun(
 export function useRunSelectionState({
   process,
   initialRunId,
+  initialRuns,
   liveThread = false,
 }: {
   process: ProcessSummary;
   initialRunId: string | null;
+  initialRuns?: KeptRun[];
   liveThread?: boolean;
 }): RunSelection {
   const trpc = useTRPC();
@@ -229,7 +231,12 @@ export function useRunSelectionState({
     if (next === current) return;
     writeStoredMockRuns(process.id, next);
   };
-  const kept = useKeptRuns(process.id, liveThread, (run) => showNewRun(run.id));
+  const kept = useKeptRuns(
+    process.id,
+    liveThread,
+    (run) => showNewRun(run.id),
+    initialRuns,
+  );
   const hydrated = useSyncExternalStore(
     noSubscription,
     () => true,

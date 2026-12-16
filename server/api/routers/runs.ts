@@ -9,17 +9,12 @@ import {
   runProcess,
   runProcessIdSchema,
 } from '@/server/operations/kept-processes';
-import {
-  runActivities,
-  type RunActivity,
-} from '@/server/operations/run-activity';
+import { listedRuns } from '@/server/operations/run-activity';
 import { readIdSchema, rulebookIdSchema } from '@/server/storage/ids';
 import { Refused } from '@/server/storage/refused';
 import { versionByHash } from '@/server/storage/rules/instructions';
 import {
   discardRun,
-  type KeptRun,
-  listRuns,
   PROGRESS_STATUSES,
   recordProgress,
   runOrRefuse,
@@ -80,16 +75,9 @@ export const runsRouter = router({
         discarded: z.boolean().default(false),
       }),
     )
-    .query(async ({ input }) => {
-      const runs = await listRuns(input.process, {
-        discarded: input.discarded,
-      });
-      const activities = await runActivities(runProcess(input.process), runs);
-      return runs.map((run): KeptRun & { activity?: RunActivity } => {
-        const activity = activities.get(run.id);
-        return activity ? { ...run, activity } : run;
-      });
-    }),
+    .query(({ input }) =>
+      listedRuns(input.process, { discarded: input.discarded }),
+    ),
 
   get: gatedProcedure
     .input(z.strictObject(keptRunFields))

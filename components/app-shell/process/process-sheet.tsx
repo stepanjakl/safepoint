@@ -32,6 +32,7 @@ import {
   RunSelectionProvider,
   useRunSelectionState,
 } from '@/components/app-shell/runs/run-selection';
+import type { KeptRun } from '@/components/app-shell/runs/kept-runs';
 import { RunView } from '@/components/app-shell/runs/run-view';
 import { StartRunButton } from '@/components/app-shell/runs/start-run-button';
 import { SECTION } from './panel-parts';
@@ -89,6 +90,7 @@ export function ProcessSheet({
   inputs = [],
   run,
   initialRunId = null,
+  initialRuns,
   policy,
   liveThread,
   rulesPanel,
@@ -105,6 +107,7 @@ export function ProcessSheet({
   policy?: ProcessPolicy;
   liveThread?: ReactNode;
   initialRunId?: string | null;
+  initialRuns?: KeptRun[];
   savedTabs?: string | null;
 }) {
   const { navigated } = useShellPageNavigation();
@@ -173,6 +176,7 @@ export function ProcessSheet({
   const selection = useRunSelectionState({
     process,
     initialRunId: asksForMockRun ? null : initialRunId,
+    initialRuns,
     liveThread: hasLiveThread,
   });
   const walkthrough = useWalkthrough();

@@ -61,12 +61,13 @@ export function useKeptRuns(
   processId: string,
   enabled: boolean,
   onStarted: (run: KeptRun) => void,
+  initialRuns?: KeptRun[],
 ) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const listing = trpc.runs.list.queryOptions(
     { process: processId as RunProcessId },
-    { enabled },
+    { enabled, initialData: initialRuns, initialDataUpdatedAt: 0 },
   );
   const runs = useQuery(listing);
   const change = (apply: (list: KeptRun[]) => KeptRun[]) =>

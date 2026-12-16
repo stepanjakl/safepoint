@@ -6,12 +6,26 @@ import { proposalProgress } from '@/server/jobs/proposal';
 import { currentProposalOf, runKeyOf } from '@/server/storage/reads/proposals';
 import { versionByHash } from '@/server/storage/rules/instructions';
 import { loadSet } from '@/server/storage/rules/rulebooks';
-import type { KeptRun } from '@/server/storage/runs/runs';
+import { type KeptRun, listRuns } from '@/server/storage/runs/runs';
 
-import type { RunProcess } from './kept-processes';
+import { runProcess, type RunProcess } from './kept-processes';
 
 export type RunActivity =
   { working: true } | { working: false; at: string; stopped?: true };
+
+export type ListedRun = KeptRun & { activity?: RunActivity };
+
+export async function listedRuns(
+  process: string,
+  options: { discarded?: boolean } = {},
+): Promise<ListedRun[]> {
+  const runs = await listRuns(process, options);
+  const activities = await runActivities(runProcess(process), runs);
+  return runs.map((run) => {
+    const activity = activities.get(run.id);
+    return activity ? { ...run, activity } : run;
+  });
+}
 
 type Asked = { running: boolean; error: string | null } | null;
 

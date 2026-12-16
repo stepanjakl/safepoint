@@ -19,6 +19,7 @@ import {
   SHEET_USE,
   SUBJECT,
 } from '@/lib/processes/brunch-orders/data';
+import { listedRuns } from '@/server/operations/run-activity';
 import { lastWrite } from '@/server/storage/writes/applications';
 import { latestSummary } from '@/server/storage/reads/source-reads';
 
@@ -27,6 +28,7 @@ export default async function BrunchOrdersPage({
 }: PageProps<'/processes/brunch-orders'>) {
   const run = (await searchParams).run;
   const written = await lastWrite(BRUNCH_ORDERS_DEFINITIONS);
+  const runs = await listedRuns(brunchOrdersProcess.id);
   const sheets = {
     [SHEET_USE.source]: await latestSummary(SHEET_USE.source),
   };
@@ -37,6 +39,7 @@ export default async function BrunchOrdersPage({
         <ProcessView
           process={brunchOrdersProcess}
           initialRunId={typeof run === 'string' ? run : null}
+          initialRuns={runs}
           liveThread={<OrdersRun key="live" process={brunchOrdersProcess} />}
           inputs={SHEET_INPUTS}
           inputsPanel={
