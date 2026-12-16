@@ -279,6 +279,7 @@ export function InstructionDetail({
   const review = () => {
     if (!isEdit || !changed) return;
     setConfirming(false);
+    setAlready(null);
     setStep('review');
   };
   const publish = () => {

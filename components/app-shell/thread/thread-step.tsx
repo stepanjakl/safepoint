@@ -182,6 +182,29 @@ export function SegmentedRing({
   );
 }
 
+function afterTransitions(
+  element: Element,
+  matches: (transition: CSSTransition) => boolean,
+  done: () => void,
+) {
+  let live = true;
+  const frame = requestAnimationFrame(() => {
+    const running = element
+      .getAnimations({ subtree: true })
+      .filter(
+        (animation): animation is CSSTransition =>
+          animation instanceof CSSTransition && matches(animation),
+      );
+    void Promise.allSettled(running.map((one) => one.finished)).then(() => {
+      if (live) done();
+    });
+  });
+  return () => {
+    live = false;
+    cancelAnimationFrame(frame);
+  };
+}
+
 function Marker({
   step,
   arrived,
@@ -503,14 +526,24 @@ export function ThreadStep({
   useEffect(() => {
     const above = stepRef.current?.previousElementSibling;
     if (!filling || !above) return;
-    const filled = (event: Event) => {
-      const { pseudoElement, propertyName } = event as TransitionEvent;
-      if (pseudoElement === '::before' && propertyName === '--thread-fill')
-        setFilling(false);
-    };
-    above.addEventListener('transitionend', filled);
-    return () => above.removeEventListener('transitionend', filled);
+    return afterTransitions(
+      above,
+      (transition) =>
+        transition.transitionProperty === '--thread-fill' &&
+        (transition.effect as KeyframeEffect | null)?.pseudoElement ===
+          '::before',
+      () => setFilling(false),
+    );
   }, [filling]);
+  useEffect(() => {
+    const fold = foldRef.current;
+    if (!closing || !fold) return;
+    return afterTransitions(
+      fold,
+      (transition) => transition.transitionProperty === 'grid-template-rows',
+      () => setClosing(false),
+    );
+  }, [closing]);
   const busy = leaving || closing || filling;
   const trailed = travelled || arrived;
   const fixed =
