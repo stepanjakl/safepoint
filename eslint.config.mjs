@@ -1,5 +1,6 @@
 import nextCoreWebVitals from 'eslint-config-next/core-web-vitals';
 import nextTypeScript from 'eslint-config-next/typescript';
+import betterTailwind from 'eslint-plugin-better-tailwindcss';
 
 const PROCESSES = {
   group: ['@/lib/processes', '@/lib/processes/*'],
@@ -116,6 +117,29 @@ const client = (extra = [], fenced = false) => ({
     ...extra,
   ],
 });
+
+const PLAIN_CSS_CLASSES = [
+  '^spi-',
+  '^sp-devctl',
+  '^hc-btn-svg-',
+  '^popover-halo',
+  '^assistant-option',
+  '^assistant-mark$',
+  '^decision-morph-control$',
+  '^draft-controls$',
+  '^outer-line-arrow$',
+  '^request-bubble-card$',
+];
+
+const HOOK_CLASSES = [
+  '^process-runs-detail$',
+  '^process-menu-row-start$',
+  '^shell-header-row$',
+  '^shell-profile-row$',
+  '^workspace-menu-entry$',
+  '^thread-player-bar$',
+  '^rules-review$',
+];
 
 const server = (extra = []) => ({
   patterns: [
@@ -241,6 +265,24 @@ const config = [
       'server/**/*.{test,fixture}.{ts,tsx}',
     ],
     rules: { 'no-restricted-imports': ['error', server([PROCESSES])] },
+  },
+  {
+    files: ['**/*.tsx'],
+    ignores: FENCED,
+    plugins: { 'better-tailwindcss': betterTailwind },
+    settings: {
+      'better-tailwindcss': {
+        entryPoint: 'app/styles/index.css',
+        detectComponentClasses: true,
+      },
+    },
+    rules: {
+      'better-tailwindcss/no-conflicting-classes': 'error',
+      'better-tailwindcss/no-unknown-classes': [
+        'error',
+        { ignore: [...PLAIN_CSS_CLASSES, ...HOOK_CLASSES] },
+      ],
+    },
   },
 ];
 

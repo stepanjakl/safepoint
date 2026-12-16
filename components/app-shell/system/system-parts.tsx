@@ -48,13 +48,9 @@ export function SystemMeta({ link }: { link: SystemLink }) {
       </span>
     ) : null;
   }
+  const tone = freshness.state === 'unavailable' ? 'blocked' : 'caution';
   return (
-    <span
-      className={cx(
-        'text-meta whitespace-nowrap',
-        toneText[freshness.state === 'unavailable' ? 'blocked' : 'caution'],
-      )}
-    >
+    <span className={cx('text-meta whitespace-nowrap', toneText[tone])}>
       {freshness.label}
     </span>
   );

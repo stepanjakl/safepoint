@@ -70,7 +70,7 @@ function makeLayer(header: Header, content: Content, item = 1): AsideLayer {
     headless: header === 'headless',
     leading:
       header === 'leading' ? (
-        <span className="control-face surface-inset rounded-control text-meta grid size-8 shrink-0 place-items-center">
+        <span className="control-face surface-recessed rounded-control text-meta grid size-8 shrink-0 place-items-center">
           01
         </span>
       ) : undefined,

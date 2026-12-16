@@ -98,7 +98,7 @@ export function ProposingStepsWorkbench({
           </Button>
         </div>
 
-        <section className="surface-pane border-raised-ring rounded-shell grid content-start gap-4 border p-6">
+        <section className="control-face surface-raised rounded-shell grid content-start gap-4 p-6">
           <ModelAt
             key={runKey}
             activity={current.activity}

@@ -853,6 +853,10 @@ Closed panels and the sidebar's other levels stay mounted and `inert`. React Ari
 
 `cx(BASE, 'pl-0')` where `BASE` contains `pl-2.5` is a coin flip — Tailwind emits utilities in its own order, not the string's, so the winner is whichever it happens to write last. Keep the property in one place, or use a variant that cannot collide.
 
+`pnpm lint` holds part of this, through `eslint-plugin-better-tailwindcss`: `no-conflicting-classes` refuses two utilities for one property inside a single class string, and `no-unknown-classes` refuses a class that Tailwind cannot generate from `app/styles/index.css` — a role that was renamed or never existed paints nothing, without any error. Both read `className` and the arguments of `cx`, one string at a time. So the plugin misses the example above, where the two classes sit in different arguments and one of them is in a constant; that case still needs a careful reader.
+
+`no-unknown-classes` also reports a class that only plain CSS defines (a rule outside `@utility` and `@layer components`, or a class used only in a compound selector) and a class that exists only for a test or a script to find. Those classes are listed by name in `eslint.config.mjs`, as `PLAIN_CSS_CLASSES` and `HOOK_CLASSES`. A new one goes into the matching list; never ignore a class that is shaped like a utility. Keep a lookup key out of `cx(...)` (compute `toneText[tone]` first): a key written inside the call is read as a class.
+
 ### Reach for a token before an arbitrary value
 
 Markup carries no arbitrary sizing or typography values. Before writing `text-[13px]`, check for a role; before `rounded-[8px]`, check the ladder. If nothing fits, the scale is missing a step — add it in `app/styles/` rather than a bracket in markup.

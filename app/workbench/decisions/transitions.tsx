@@ -51,7 +51,7 @@ function DecisionTrial({ action, title, detail }: (typeof CASES)[number]) {
   return (
     <section className="control-face surface-floating rounded-shell grid gap-4 p-5">
       <div className="grid gap-1">
-        <h2 className="text-heading font-semibold">{title}</h2>
+        <h2 className="text-title font-semibold">{title}</h2>
         <p className="text-dense text-muted max-w-prose">{detail}</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">

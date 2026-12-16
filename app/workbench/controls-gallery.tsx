@@ -650,7 +650,7 @@ function RunRowGallery() {
     <div className="flex flex-wrap gap-6">
       <div className="grid gap-2">
         <span className={LABEL}>Rest (click to select)</span>
-        <div className="ground-raised bg-surface-primary border-edge-subtle rounded-shell w-72 overflow-hidden border">
+        <div className="ground-raised bg-surface-primary border-raised-ring rounded-shell w-72 overflow-hidden border">
           <ol className="sheet-list">
             {SAMPLE_RUNS.map((run) => (
               <li key={run.id}>
@@ -671,7 +671,7 @@ function RunRowGallery() {
       </div>
       <div className="grid gap-2">
         <span className={LABEL}>Selected</span>
-        <div className="ground-raised bg-surface-primary border-edge-subtle rounded-shell w-72 overflow-hidden border">
+        <div className="ground-raised bg-surface-primary border-raised-ring rounded-shell w-72 overflow-hidden border">
           <ol className="sheet-list">
             {SAMPLE_RUNS.map((run) => (
               <li key={run.id}>
